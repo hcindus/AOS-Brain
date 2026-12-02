@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PSD — Paper &amp; Ribbon Supplies</title>
+<style>
+  :root{
+    --navy:#0a0f1e;
+    --navy2:#101a30;
+    --navy3:#16223c;
+    --red:#e01e2e;
+    --red-bright:#ff3b4e;
+    --blue:#2f6bff;
+    --blue-soft:#4d8dff;
+    --white:#ffffff;
+    --off:#dbe3f4;
+    --gold:#f6c453;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    font-family:'Segoe UI',system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;
+    background:radial-gradient(1200px 700px at 50% -10%, #1a2a4a 0%, var(--navy) 55%, #070a14 100%);
+    color:var(--white);
+    display:flex;align-items:center;justify-content:center;
+    padding:24px;min-height:100vh;overflow-x:hidden;
+  }
+
+  /* ==== FLYER CARD ==== */
+  .flyer{
+    position:relative;
+    width:100%;max-width:760px;
+    border-radius:22px;
+    background:linear-gradient(160deg,var(--navy2) 0%,var(--navy) 55%,#0c1226 100%);
+    border:1px solid rgba(255,255,255,.08);
+    box-shadow:0 40px 90px -20px rgba(0,0,0,.85), 0 0 0 1px rgba(47,107,255,.10) inset;
+    overflow:hidden;
+    padding:0;
+  }
+  .flyer::before{
+    content:"";position:absolute;inset:0;
+    background:
+      radial-gradient(600px 300px at 15% 0%, rgba(47,107,255,.16), transparent 60%),
+      radial-gradient(500px 320px at 100% 12%, rgba(224,30,46,.18), transparent 60%);
+    pointer-events:none;
+  }
+
+  /* ==== TOP STRIPE (red/white/blue) ==== */
+  .stripe{
+    height:7px;width:100%;
+    background:linear-gradient(90deg,var(--red) 0 33.3%, var(--white) 33.3% 66.6%, var(--blue) 66.6% 100%);
+    position:relative;z-index:2;
+  }
+
+  .inner{position:relative;z-index:2;padding:34px 38px 30px;}
+
+  /* ==== HEADER ==== */
+  .brand-row{
+    display:flex;align-items:center;justify-content:space-between;
+    gap:16px;flex-wrap:wrap;margin-bottom:8px;
+  }
+  .logo{
+    display:flex;align-items:center;gap:12px;
+  }
+  .logo-badge{
+    width:46px;height:46px;border-radius:12px;flex:0 0 auto;
+    background:linear-gradient(140deg,var(--red),#a31220);
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:0 8px 20px -6px rgba(224,30,46,.7);
+    animation:float 5s ease-in-out infinite;
+  }
+  .logo-badge svg{width:26px;height:26px;}
+  .brand-name{font-size:1.05rem;font-weight:800;letter-spacing:.16em;text-transform:uppercase;line-height:1.15;}
+  .brand-name small{display:block;font-size:.62rem;letter-spacing:.22em;color:var(--off);font-weight:500;text-transform:uppercase;}
+  .est{
+    font-size:.68rem;color:var(--gold);border:1px solid rgba(246,196,83,.5);
+    padding:4px 10px;border-radius:999px;white-space:nowrap;letter-spacing:.06em;
+  }
+
+  .title{
+    font-size:clamp(1.9rem,5.5vw,3rem);font-weight:900;line-height:1.02;
+    margin:18px 0 6px;letter-spacing:-.01em;
+  }
+  .title .grad{
+    background:linear-gradient(100deg,#fff 20%, var(--blue-soft) 40%, var(--red-bright) 55%, #fff 75%);
+    background-size:220% auto;
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    animation:sheen 6s linear infinite;
+  }
+  .subtitle{
+    font-size:clamp(1rem,2.4vw,1.25rem);color:var(--off);font-weight:600;
+    margin-bottom:4px;
+  }
+  .tagline{
+    display:inline-flex;align-items:center;gap:8px;
+    color:#cdd8ef;font-size:.86rem;font-weight:600;letter-spacing:.04em;
+  }
+  .tagline::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--red-bright);box-shadow:0 0 0 4px rgba(255,59,78,.25);animation:pulse 2s infinite;}
+
+  /* ==== DECO: floating paper rolls & ribbons ==== */
+  .float-layer{position:absolute;inset:0;pointer-events:none;z-index:1;}
+  .roll{
+    position:absolute;opacity:.55;
+    animation:float 7s ease-in-out infinite;
+  }
+  .roll svg{filter:drop-shadow(0 10px 20px rgba(0,0,0,.5));}
+  .r1{top:16%;right:-22px;width:110px;animation-delay:.4s;}
+  .r2{bottom:20%;left:-26px;width:90px;animation-delay:1.2s;transform:rotate(-8deg);}
+  .r3{top:40%;left:-10px;width:64px;opacity:.35;animation-delay:2s;}
+
+  /* ==== PRODUCT GRID ==== */
+  .grid{
+    display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin:26px 0 24px;
+  }
+  .card{
+    position:relative;border-radius:16px;padding:18px 16px;
+    background:linear-gradient(150deg,rgba(255,255,255,.055),rgba(255,255,255,.015));
+    border:1px solid rgba(255,255,255,.09);
+    transition:transform .35s ease, border-color .35s ease, box-shadow .35s ease;
+    overflow:hidden;
+  }
+  .card:hover{
+    transform:translateY(-6px);
+    border-color:rgba(77,141,255,.55);
+    box-shadow:0 18px 40px -18px rgba(47,107,255,.6);
+  }
+  .card::after{
+    content:"";position:absolute;top:0;left:0;height:3px;width:100%;
+    background:linear-gradient(90deg,var(--red),var(--blue));
+    opacity:.85;
+  }
+  .card .icon{
+    width:42px;height:42px;border-radius:11px;display:flex;align-items:center;justify-content:center;
+    background:rgba(47,107,255,.16);border:1px solid rgba(77,141,255,.3);margin-bottom:10px;
+  }
+  .card .icon svg{width:22px;height:22px;}
+  .card h3{font-size:.98rem;font-weight:800;margin-bottom:6px;letter-spacing:.01em;}
+  .card p{font-size:.82rem;color:#b9c6e2;line-height:1.5;}
+
+  /* ==== CTA ==== */
+  .cta{
+    display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;
+    background:linear-gradient(140deg,rgba(224,30,46,.18),rgba(47,107,255,.14));
+    border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:18px 20px;
+  }
+  .cta .call{font-size:.8rem;color:var(--off);letter-spacing:.03em;margin-bottom:8px;}
+  .cta .phone{font-size:1.6rem;font-weight:900;letter-spacing:.02em;}
+  .btn{
+    display:inline-flex;align-items:center;gap:10px;
+    background:linear-gradient(140deg,var(--red-bright),var(--red));
+    color:#fff;font-weight:800;text-decoration:none;letter-spacing:.03em;
+    padding:14px 22px;border-radius:999px;font-size:.92rem;
+    box-shadow:0 12px 30px -8px rgba(224,30,46,.8);
+    animation:pulse 2.4s ease-in-out infinite;
+    transition:transform .2s ease;
+  }
+  .btn:hover{transform:scale(1.05);}
+
+  /* ==== FOOTER ==== */
+  .foot{
+    margin-top:20px;padding-top:18px;border-top:1px solid rgba(255,255,255,.08);
+    display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;
+    font-size:.76rem;color:#8b9abf;letter-spacing:.04em;
+  }
+  .foot b{color:#dbe3f4;}
+  .holiday{
+    display:inline-flex;align-items:center;gap:7px;color:var(--gold);font-weight:700;
+    letter-spacing:.06em;font-size:.74rem;text-transform:uppercase;
+  }
+
+  /* ==== PARTICLES (sparkles) ==== */
+  .spark{position:absolute;border-radius:50%;background:#fff;opacity:0;pointer-events:none;
+    animation:twinkle 5s infinite;}
+  .s1{width:4px;height:4px;top:18%;left:8%;animation-delay:.2s;}
+  .s2{width:3px;height:3px;top:30%;right:6%;animation-delay:1.4s;}
+  .s3{width:5px;height:5px;bottom:24%;left:12%;animation-delay:2.6s;}
+  .s4{width:3px;height:3px;top:12%;right:22%;animation-delay:3.4s;}
+  .s5{width:4px;height:4px;bottom:16%;right:14%;animation-delay:.9s;}
+
+  /* ==== ANIMATIONS ==== */
+  @keyframes sheen{to{background-position:220% center;}}
+  @keyframes float{0%,100%{transform:translateY(0) rotate(0deg);}50%{transform:translateY(-14px) rotate(3deg);}}
+  @keyframes pulse{
+    0%,100%{box-shadow:0 0 0 0 rgba(255,59,78,.5), 0 12px 30px -8px rgba(224,30,46,.8);}
+    50%{box-shadow:0 0 0 12px rgba(255,59,78,0), 0 12px 30px -8px rgba(224,30,46,.8);}
+  }
+  @keyframes twinkle{0%,100%{opacity:0;transform:scale(.6);}50%{opacity:.9;transform:scale(1.4);}}
+
+  @media (max-width:560px){
+    .inner{padding:26px 20px 22px;}
+    .grid{grid-template-columns:1fr;}
+    .cta .phone{font-size:1.3rem;}
+  }
+  @media (prefers-reduced-motion: reduce){
+    *{animation:none !important;}
+  }
+</style>
+</head>
+<body>
+  <div class="flyer">
+    <div class="stripe"></div>
+
+    <!-- floating deco -->
+    <div class="float-layer">
+      <div class="roll r1">
+        <svg viewBox="0 0 120 120" fill="none">
+          <circle cx="60" cy="60" r="30" fill="#f4f6fb" stroke="#cdd6ea" stroke-width="2"/>
+          <circle cx="60" cy="60" r="8" fill="#0a0f1e"/>
+          <circle cx="60" cy="60" r="40" stroke="rgba(77,141,255,.4)" stroke-width="2" stroke-dasharray="4 6"/>
+        </svg>
+      </div>
+      <div class="roll r2">
+        <svg viewBox="0 0 120 120" fill="none">
+          <rect x="30" y="20" width="60" height="80" rx="8" fill="#f4f6fb" stroke="#cdd6ea" stroke-width="2"/>
+          <path d="M30 46h60M30 60h60" stroke="#0a0f1e" stroke-width="2"/>
+          <rect x="30" y="20" width="60" height="12" rx="4" fill="#e01e2e"/>
+        </svg>
+      </div>
+      <div class="roll r3">
+        <svg viewBox="0 0 120 120" fill="none">
+          <circle cx="60" cy="60" r="34" fill="none" stroke="#f6c453" stroke-width="6" stroke-dasharray="8 8"/>
+          <circle cx="60" cy="60" r="12" fill="#e01e2e"/>
+        </svg>
+      </div>
+      <span class="spark s1"></span><span class="spark s2"></span><span class="spark s3"></span>
+      <span class="spark s4"></span><span class="spark s5"></span>
+    </div>
+
+    <div class="inner">
+      <!-- header -->
+      <div class="brand-row">
+        <div class="logo">
+          <div class="logo-badge">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M3 6h18v12H3z" fill="#fff"/>
+              <path d="M6 3h12v3H6z" fill="#fff"/>
+              <path d="M8 9h8v6H8z" fill="#e01e2e"/>
+            </svg>
+          </div>
+          <div class="brand-name">Performance Supply Depot<small>Point of Sale &amp; Restaurant Supplies</small></div>
+        </div>
+        <span class="est">California · Est. 2024</span>
+      </div>
+
+      <h1 class="title">Paper &amp; Ribbon,<br><span class="grad">Stocked. Sharp. Shipped.</span></h1>
+      <p class="subtitle">Receipt paper &amp; printer ribbons that keep your registers running.</p>
+      <span class="tagline">Founder-led with 30+ years of hands-on POS expertise.</span>
+
+      <!-- products -->
+      <div class="grid">
+        <div class="card">
+          <div class="icon">
+            <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" fill="#fff"/><circle cx="12" cy="12" r="2.5" fill="#0a0f1e"/></svg>
+          </div>
+          <h3>Thermal Receipt Paper</h3>
+          <p>3-1/8″ standard &amp; custom sizes. Crisp prints, BPA-free options, bulk &amp; case pricing.</p>
+        </div>
+        <div class="card">
+          <div class="icon">
+            <svg viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="16" rx="2" fill="#fff"/><path d="M7 8h10M7 12h10" stroke="#0a0f1e" stroke-width="1.6"/></svg>
+          </div>
+          <h3>POS Printer Ribbons</h3>
+          <p>Epson, Star, NCR &amp; Citizen compatible — ERC-30, ERC-38, ERC-32 and more, always in stock.</p>
+        </div>
+        <div class="card">
+          <div class="icon">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M4 6h16v12H4z" fill="#fff"/><circle cx="12" cy="12" r="3" fill="#0a0f1e"/></svg>
+          </div>
+          <h3>Thermal Transfer Ribbons</h3>
+          <p>Wax, wax/resin &amp; resin for label printers — Zebra, TSC, Datamax and more.</p>
+        </div>
+        <div class="card">
+          <div class="icon">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M12 2l2 5 5 .5-4 3.5 1 5L12 14l-4 2 1-5-4-3.5L10 7z" fill="#fff"/></svg>
+          </div>
+          <h3>Kitchen &amp; Bar Paper</h3>
+          <p>Grease-resistant, high-contrast rolls built for the heat of a busy kitchen.</p>
+        </div>
+      </div>
+
+      <!-- CTA -->
+      <div class="cta">
+        <div>
+          <div class="call">CALL FOR A QUOTE · FREE CONSULTATION</div>
+          <div class="phone">📞 888-881-6834</div>
+          <div class="call" style="margin:6px 0 0;">psdepot.com · info@psdepot.com</div>
+        </div>
+        <a class="btn" href="https://psdepot.com" target="_blank" rel="noopener">
+          Get Your Quote →
+        </a>
+      </div>
+
+      <!-- footer -->
+      <div class="foot">
+        <span><b>Performance Supply Depot LLC</b> · 1880 Oak Point Court, Fairfield, CA 94534</span>
+        <span class="holiday">✦ Stock up before year-end ✦</span>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
