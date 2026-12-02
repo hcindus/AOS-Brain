@@ -103,7 +103,7 @@ footer{{background:var(--primary);color:#fff;padding:24px;text-align:center;font
 <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center">
 <a href="tel:888-881-6834">📞 (888) 881-6834</a>
 <a href="mailto:info@psdepot.com">✉️ info@psdepot.com</a>
-<a href="/checkout.html" style="background:#c53030;color:#fff;padding:8px 16px;border-radius:20px;font-weight:600;text-decoration:none">🛒 Cart</a>
+<a href="/checkout.html" style="background:#c53030;color:#fff;padding:8px 16px;border-radius:20px;font-weight:600;text-decoration:none">🛒 Cart (<span id="cart-count">0</span>)</a>
 </div>
 </header>
 <div class="breadcrumb"><a href="/">Home</a> &rsaquo; <a href="/products/index.html">Products</a> &rsaquo; <a href="/categories/{slugify(category or division)}/index.html">{esc(category or division)}</a> &rsaquo; {esc(name)}</div>
@@ -117,7 +117,7 @@ footer{{background:var(--primary);color:#fff;padding:24px;text-align:center;font
 <p class="spec">{esc(spec)}</p>
 <div class="price">${sell:.2f}<span class="price-unit"> / each</span></div>
 <p style="color:var(--muted);font-size:13px">Plus shipping &amp; tax. Quantity pricing available.</p>
-<a class="btn" href="/checkout.html?sku={esc(sku)}">Add to Cart</a>
+<button class="btn" id="addToCartBtn" data-sku="{esc(sku)}" onclick="addToCart()">Add to Cart</button>
 <div class="card" style="margin-top:20px">
 <h3>Specifications</h3>
 <table>
@@ -130,6 +130,13 @@ footer{{background:var(--primary);color:#fff;padding:24px;text-align:center;font
 </div>
 </div>
 <footer>Performance Supply Depot LLC &bull; 1880 Oak Point Court, Fairfield, CA 94534 &bull; (888) 881-6834 &bull; info@psdepot.com</footer>
+<script>
+function psdGetCart(){{try{{return JSON.parse(localStorage.getItem('psdepot_cart')||'[]');}}catch(e){{return[];}}}}
+function psdSave(c){{localStorage.setItem('psdepot_cart',JSON.stringify(c));psdCount();}}
+function psdCount(){{var el=document.getElementById('cart-count');if(!el)return;var c=psdGetCart();el.textContent=c.reduce(function(s,i){{return s+(i.quantity||0);}},0);}}
+function addToCart(){{var b=document.getElementById('addToCartBtn');var sku=b&&b.getAttribute('data-sku');var h=document.querySelector('h1');var name=h?h.textContent.trim():'';var p=document.querySelector('.price');var m=p?p.textContent.match(/[\d]+(?:\.[\d]+)?/):null;var price=m?parseFloat(m[0]):0;if(!sku)return;var c=psdGetCart();var e=c.find(function(i){{return i.sku===sku;}});if(e){{e.quantity=(e.quantity||0)+1;}}else{{c.push({{sku:sku,name:name,price:price,quantity:1}});}}psdSave(c);if(b){{var t=b.textContent;b.textContent='\u2713 Added!';b.style.background='#48bb78';setTimeout(function(){{b.textContent=t;b.style.background='';}},1500);}}}}
+psdCount();
+</script>
 </body>
 </html>"""
 
