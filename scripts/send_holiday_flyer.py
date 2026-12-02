@@ -27,7 +27,15 @@ FROM_EMAIL = "performancesupplydepotsales@gmail.com"
 FROM_NAME = "Sales Performance Supply Depot"
 BCC = "info@psdepot.com"
 THROTTLE = 3.0
-EXCLUDE = {"antonio.hudnall@gmail.com"}
+UNSUB_PATH = f"{ROOT}/data/depot_chaos/unsubscribed.txt"
+def _load_unsubscribed():
+    s = set()
+    if os.path.exists(UNSUB_PATH):
+        for line in open(UNSUB_PATH):
+            e = line.strip().lower()
+            if e: s.add(e)
+    return s
+EXCLUDE = {"antonio.hudnall@gmail.com"} | _load_unsubscribed()
 
 def load_app_pass():
     env = {}
