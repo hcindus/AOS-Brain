@@ -60,7 +60,7 @@ LIVE data/depot_chaos/unified.db:
     - datadepot_intelligence: 77,390  🟢 (deduped, holding)
 
 LIVE DepotChaos/depot_chaos.db (canonical CRM):
-    - vendors:               36,508  (was 36,060 → +448)
+    - vendors:               36,699  (was 36,060 → +639)
     - sales_contacts:            37  (was 33 → +4)
     - psd_clients:              848
     - psd_client_products:    1,542
