@@ -262,7 +262,7 @@ async def _respond(body):
     if any(k in speech for k in ["i don't know", "dont know", "get a human", "real person",
                                  "representative", "talk to someone", "speak to", "operator",
                                  "transfer", "human", "agent",
-                                 "something else", "something different", "not sure", "question"]):
+                                 "something else", "something different", "not sure"]):
         _log_contact(from_number, "interested", "caller requested a human — transferred")
         return _xml(
             _say("Thanks for calling. Let me connect you with someone now.") +
