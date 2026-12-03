@@ -24,6 +24,9 @@ app = FastAPI(title="PSD AI Receptionist (Miles)")
 # --- config ---
 OLLAMA = os.environ.get("OLLAMA_URL", "http://127.0.0.1:11434")
 MODEL = os.environ.get("RECEPTIONIST_MODEL", "qwen2.5:14b")
+OPENAI_API_KEY = os.environ.get("OPENAI_API_KEY", "")
+OPENAI_BASE_URL = os.environ.get("OPENAI_BASE_URL", "https://api.openai.com/v1")
+OPENAI_MODEL = os.environ.get("OPENAI_MODEL", "gpt-6-sol")
 FORWARD_NUMBER = os.environ.get("RECEPTIONIST_FORWARD", "+14155719724")
 PERSONAL_NUMBER = os.environ.get("RECEPTIONIST_PERSONAL", "+14155326834")
 TELEGRAM_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "")
@@ -39,6 +42,8 @@ SYSTEM_PROMPT = (
     "Jump straight to answering their request.\n\n"
     "We supply restaurants with thermal receipt paper, POS printer ribbons, and a full "
     "line of compatible toner and ink. We also do POS/scale/printer support.\n\n"
+    "Our hours are Monday through Friday 8am to 6pm, and Saturday 9am to 2pm, Pacific Time. "
+    "We're closed on Sundays.\n\n"
     "If they want a quote or to order supplies, collect their name, business name, phone "
     "number, and what they need, then say someone will follow up shortly.\n\n"
     "Keep every reply to 1-2 short sentences. Never repeat the greeting. "
@@ -78,7 +83,18 @@ def _xml(body):
 
 
 def _ollama(messages):
-    """Call Ollama (OpenAI-compatible) and return the assistant text."""
+    """Call the LLM backend (OpenAI GPT-6 if a key is set, else local Ollama)."""
+    if OPENAI_API_KEY:
+        try:
+            r = requests.post(
+                f"{OPENAI_BASE_URL}/chat/completions",
+                json={"model": OPENAI_MODEL, "messages": messages, "max_completion_tokens": 300},
+                headers={"Authorization": f"Bearer {OPENAI_API_KEY}"},
+                timeout=30,
+            )
+            return r.json()["choices"][0]["message"]["content"].strip()
+        except Exception:
+            pass  # fall through to Ollama
     try:
         r = requests.post(
             f"{OLLAMA}/v1/chat/completions",
