@@ -47,7 +47,8 @@ SYSTEM_PROMPT = (
     "If they want a quote or to order supplies, collect their name, business name, phone "
     "number, and what they need, then say someone will follow up shortly.\n\n"
     "Keep every reply to 1-2 short sentences. Never repeat the greeting. "
-    "Always end the call by thanking the caller for their time and saying goodbye. "
+    "After answering, ask if there's anything else you can help them with. "
+    "Only thank them and say goodbye when the caller is clearly finished. "
     "Say 'Performance Supply Depot', never an abbreviation. "
     "Our website is psdepot.com — never invent a different URL."
 )
@@ -198,7 +199,7 @@ async def voice(request: Request):
         return _xml(
             _say("Thanks for calling Performance Supply Depot. This is Miles. Are you calling about "
                  "a repair, ordering supplies, or something else?") +
-            f"<Gather input=\"speech\" action=\"{PUBLIC_URL}/respond\" speechTimeout=\"auto\" timeout=\"5\" />"
+            f"<Gather input=\"speech\" action=\"{PUBLIC_URL}/respond\" speechTimeout=\"auto\" timeout=\"10\" />"
         )
 
     return await _respond(body)
@@ -215,7 +216,7 @@ async def outbound(request: Request):
 
     return _xml(
         _say("Hi, this is Miles from Performance Supply Depot. Did I catch you at a bad time?") +
-        f"<Gather input=\"speech\" action=\"{PUBLIC_URL}/respond\" speechTimeout=\"auto\" timeout=\"5\" />"
+        f"<Gather input=\"speech\" action=\"{PUBLIC_URL}/respond\" speechTimeout=\"auto\" timeout=\"10\" />"
     )
 
 
@@ -235,7 +236,7 @@ async def _respond(body):
         return _xml(
             _say("Sorry, I didn't catch that. Are you calling about a repair, ordering supplies, "
                  "or something else?") +
-            f"<Gather input=\"speech\" action=\"{PUBLIC_URL}/respond\" speechTimeout=\"auto\" timeout=\"5\" />"
+            f"<Gather input=\"speech\" action=\"{PUBLIC_URL}/respond\" speechTimeout=\"auto\" timeout=\"10\" />"
         )
 
     # Answer to "is this business or personal?" (asked below when they name Antonio).
@@ -255,7 +256,7 @@ async def _respond(body):
         ANTONIO_ASKED.add(call_sid)
         return _xml(
             _say("Sure — is this a business or personal call?") +
-            f"<Gather input=\"speech\" action=\"{PUBLIC_URL}/respond\" speechTimeout=\"auto\" timeout=\"5\" />"
+            f"<Gather input=\"speech\" action=\"{PUBLIC_URL}/respond\" speechTimeout=\"auto\" timeout=\"10\" />"
         )
 
     # route: "get a human / I don't know / something else" → direct transfer
@@ -342,7 +343,7 @@ async def poll(request: Request):
         PENDING.pop(call_sid, None)
         return _xml(
             _say(reply) +
-            f"<Gather input=\"speech\" action=\"{PUBLIC_URL}/respond\" speechTimeout=\"auto\" timeout=\"5\" />"
+            f"<Gather input=\"speech\" action=\"{PUBLIC_URL}/respond\" speechTimeout=\"auto\" timeout=\"10\" />"
         )
 
     if n >= POLL_BUDGET:
