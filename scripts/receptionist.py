@@ -12,7 +12,7 @@ Endpoints:
 
 Run: uvicorn receptionist:app --host 127.0.0.1 --port 8100
 """
-import os, json, sqlite3
+import os, json, sqlite3, asyncio
 import requests
 from datetime import datetime, timezone
 from fastapi import FastAPI, Request, Response
@@ -50,6 +50,8 @@ SYSTEM_PROMPT = (
 HISTORY = {}
 OUTBOUND_CALLS = set()  # CallSids that originated as outbound cold-calls
 ANTONIO_ASKED = set()   # CallSids where we've asked "business or personal?"
+PENDING = {}            # CallSid -> the finished LLM reply (two-phase)
+POLL_BUDGET = int(os.environ.get("RECEPTIONIST_POLL_BUDGET", "25"))  # 25 polls * 2s = ~50s
 
 
 OUTBOUND_SYSTEM_PROMPT = (
@@ -85,6 +87,13 @@ def _ollama(messages):
         return r.json()["choices"][0]["message"]["content"].strip()
     except Exception as e:
         return "One moment, I'll have someone follow up with you shortly."
+
+
+async def _background_llm(call_sid, prompt, history):
+    """Compute the LLM reply in a thread, then park it for the poll endpoint (two-phase)."""
+    reply = await asyncio.to_thread(_ollama, [{"role": "system", "content": prompt}] + history)
+    HISTORY.setdefault(call_sid, []).append({"role": "assistant", "content": reply})
+    PENDING[call_sid] = reply
 
 
 def _push_order(from_number, speech):
@@ -272,17 +281,17 @@ async def _respond(body):
             f"<Dial timeout=\"20\">{FORWARD_NUMBER}</Dial>"
         )
 
-    # otherwise: conversational turn via Ollama
+    # otherwise: conversational turn via Ollama — two-phase. Answer fast with a hold,
+    # compute in the background, serve the reply once the poll endpoint sees it ready.
     HISTORY.setdefault(call_sid, []).append({"role": "user", "content": speech})
     history = HISTORY[call_sid][-6:]
     prompt = OUTBOUND_SYSTEM_PROMPT if call_sid in OUTBOUND_CALLS else SYSTEM_PROMPT
-    messages = [{"role": "system", "content": prompt}] + history
-    reply = _ollama(messages)
-    HISTORY[call_sid].append({"role": "assistant", "content": reply})
+    PENDING.pop(call_sid, None)  # clear any stale answer from a prior turn
+    asyncio.create_task(_background_llm(call_sid, prompt, history))
 
     return _xml(
-        _say(reply) +
-        f"<Gather input=\"speech\" action=\"{PUBLIC_URL}/respond\" speechTimeout=\"auto\" timeout=\"5\" />"
+        _say("One moment, let me check that.") +
+        f"<Redirect method=\"POST\">{PUBLIC_URL}/poll?n=0</Redirect>"
     )
 
 
@@ -302,6 +311,34 @@ async def recording(request: Request):
     _notify_captain("📞 Missed call", f"Missed call (no message)\nFrom: {from_number}")
     _log_contact(from_number, "voicemail", "missed call, no message")
     return _xml(_say("Thank you. Goodbye.") + "<Hangup/>")
+
+
+@app.post("/receptionist/poll")
+async def poll(request: Request):
+    """Two-phase phase 2: serve the background LLM reply when ready, else hold/redirect."""
+    form = await request.form()
+    call_sid = form.get("CallSid", "")
+    n = int(request.query_params.get("n", "0") or "0")
+
+    reply = PENDING.get(call_sid)
+    if reply is not None:
+        PENDING.pop(call_sid, None)
+        return _xml(
+            _say(reply) +
+            f"<Gather input=\"speech\" action=\"{PUBLIC_URL}/respond\" speechTimeout=\"auto\" timeout=\"5\" />"
+        )
+
+    if n >= POLL_BUDGET:
+        PENDING.pop(call_sid, None)
+        return _xml(
+            _say("This is taking longer than expected. Please leave your name and number after "
+                 "the tone, and we'll call you back.") +
+            f"<Record action=\"{PUBLIC_URL}/recording\" maxLength=\"60\" playBeep=\"true\" transcribe=\"true\" />"
+        )
+
+    return _xml(
+        f"<Pause length=\"2\"/><Redirect method=\"POST\">{PUBLIC_URL}/poll?n={n + 1}</Redirect>"
+    )
 
 
 @app.get("/receptionist/health")
