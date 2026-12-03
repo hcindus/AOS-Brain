@@ -43,7 +43,8 @@ SYSTEM_PROMPT = (
     "number, and what they need, then say someone will follow up shortly.\n\n"
     "Keep every reply to 1-2 short sentences. Never repeat the greeting. "
     "Always end the call by thanking the caller for their time and saying goodbye. "
-    "Say 'Performance Supply Depot', never an abbreviation."
+    "Say 'Performance Supply Depot', never an abbreviation. "
+    "Our website is psdepot.com — never invent a different URL."
 )
 
 # in-memory conversation history (CallSid -> list of messages)
