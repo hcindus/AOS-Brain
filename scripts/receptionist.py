@@ -25,6 +25,7 @@ app = FastAPI(title="PSD AI Receptionist (Miles)")
 OLLAMA = os.environ.get("OLLAMA_URL", "http://127.0.0.1:11434")
 MODEL = os.environ.get("RECEPTIONIST_MODEL", "qwen2.5:14b")
 FORWARD_NUMBER = os.environ.get("RECEPTIONIST_FORWARD", "+14155719724")
+PERSONAL_NUMBER = os.environ.get("RECEPTIONIST_PERSONAL", "+14155326834")
 TELEGRAM_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "")
 TELEGRAM_CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID", "")
 PUBLIC_URL = os.environ.get("RECEPTIONIST_PUBLIC_URL", "https://psdepot.com/receptionist")
@@ -41,12 +42,14 @@ SYSTEM_PROMPT = (
     "If they want a quote or to order supplies, collect their name, business name, phone "
     "number, and what they need, then say someone will follow up shortly.\n\n"
     "Keep every reply to 1-2 short sentences. Never repeat the greeting. "
+    "Always end the call by thanking the caller for their time and saying goodbye. "
     "Say 'Performance Supply Depot', never an abbreviation."
 )
 
 # in-memory conversation history (CallSid -> list of messages)
 HISTORY = {}
 OUTBOUND_CALLS = set()  # CallSids that originated as outbound cold-calls
+ANTONIO_ASKED = set()   # CallSids where we've asked "business or personal?"
 
 
 OUTBOUND_SYSTEM_PROMPT = (
@@ -201,20 +204,49 @@ async def _respond(body):
     from_number = body.get("From", "")
     speech = (body.get("SpeechResult") or "").strip().lower()
 
-    # route: "get a human / I don't know" → direct transfer; repair/support → forward
+    # No speech detected (caller was silent or too quiet). Re-ask once, then transfer.
+    if not speech:
+        return _xml(
+            _say("Sorry, I didn't catch that. Are you calling about a repair, ordering supplies, "
+                 "or something else?") +
+            f"<Gather input=\"speech\" action=\"{PUBLIC_URL}/respond\" speechTimeout=\"auto\" timeout=\"5\" />"
+        )
+
+    # Answer to "is this business or personal?" (asked below when they name Antonio).
+    if call_sid in ANTONIO_ASKED:
+        ANTONIO_ASKED.discard(call_sid)
+        personal = any(k in speech for k in ["personal", "private", "home"])
+        target = PERSONAL_NUMBER if personal else FORWARD_NUMBER
+        _log_contact(from_number, "interested",
+                     "caller asked for Antonio — routed to " + ("personal" if personal else "business"))
+        return _xml(
+            _say("Thanks for calling. Let me connect you now.") +
+            f"<Dial timeout=\"20\">{target}</Dial>"
+        )
+
+    # Caller specifically asked for Antonio → ask business or personal.
+    if "antonio" in speech:
+        ANTONIO_ASKED.add(call_sid)
+        return _xml(
+            _say("Sure — is this a business or personal call?") +
+            f"<Gather input=\"speech\" action=\"{PUBLIC_URL}/respond\" speechTimeout=\"auto\" timeout=\"5\" />"
+        )
+
+    # route: "get a human / I don't know / something else" → direct transfer
     if any(k in speech for k in ["i don't know", "dont know", "get a human", "real person",
                                  "representative", "talk to someone", "speak to", "operator",
-                                 "transfer", "human", "agent", "antonio"]):
+                                 "transfer", "human", "agent",
+                                 "something else", "something different", "not sure", "question"]):
         _log_contact(from_number, "interested", "caller requested a human — transferred")
         return _xml(
-            _say("Of course, let me connect you with someone.") +
+            _say("Thanks for calling. Let me connect you with someone now.") +
             f"<Dial timeout=\"20\">{FORWARD_NUMBER}</Dial>"
         )
 
     if any(k in speech for k in ["repair", "support", "technician", "broken", "printer", "scale", "register"]):
         _log_contact(from_number, "interested", "caller wanted support — forwarded")
         return _xml(
-            _say("One moment, connecting you now.") +
+            _say("Thanks for calling. One moment, connecting you now.") +
             f"<Dial timeout=\"20\">{FORWARD_NUMBER}</Dial>"
         )
 
@@ -236,7 +268,7 @@ async def _respond(body):
                  f"\nSubtotal ${quote['subtotal']:.2f} + ship ${quote['shipping']:.2f} = ${quote['total']:.2f}")
         _notify_captain("🛒 Voice order", f"Voice order\nFrom: {from_number}\n{speech}{q}")
         return _xml(
-            _say("Of course — let me connect you with Antonio to take your order.") +
+            _say("Thanks for calling. Let me connect you with Antonio to take your order.") +
             f"<Dial timeout=\"20\">{FORWARD_NUMBER}</Dial>"
         )
 
