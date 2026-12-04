@@ -38,7 +38,7 @@ def process_order(items):
     return {
         "lines": lines, "subtotal": round(subtotal, 2), "tax": tax,
         "shipping": shipping, "total": total, "cost": round(cost, 2), "margin": margin,
-        "margin_pct": round((margin / subtotal * 100), 1) if subtotal else 0,
+        "margin_pct": round((margin / cost * 100), 1) if cost else 0,
         "tax_rate": tax_rate,
     }
 
@@ -81,20 +81,23 @@ def order_email(order):
     po = _next_po()
     order["po"] = po
     ship = f"{order.get('address','')}\n{order.get('city','')}, {order.get('state','')} {order.get('zip','')}"
-    ordered_items = "\n".join(f"{l['name']} ({l['pack']}): {l['qty']}" for l in lines)
+    ordered_items = "\n".join(f"{l['sku']} {l['name']} ({l['pack']}): {l['qty']}" for l in lines)
 
     profit_blocks = []
     for l in lines:
-        p = l["sell"] - l["cost"]
-        pct = round(p / l["sell"] * 100, 1) if l["sell"] else 0
+        p = l["sell"] - l["cost"]                       # line profit
+        unit_cost = l["cost"] / l["qty"] if l["qty"] else 0
+        unit_sell = l["sell"] / l["qty"] if l["qty"] else 0
+        pct = round(p / l["cost"] * 100, 1) if l["cost"] else 0   # markup %
         profit_blocks.append(
-            f"{l['name']} ({l['pack']})\nQty: {l['qty']}\nCost: ${l['cost']:.2f}\n"
-            f"Sell: ${l['sell']:.2f}\nLine Profit: ${p:.2f} ({pct}%)"
+            f"{l['sku']} {l['name']} ({l['pack']})\nQty: {l['qty']}\nCost: ${unit_cost:.2f}\n"
+            f"Sell: ${unit_sell:.2f}\nLine Profit: ${p:.2f} ({pct}%)"
         )
     profit = "\n\n".join(profit_blocks)
 
-    vendor = "\n".join(
-        f"{l['vendor']} {l['name'].upper()}\n{l['qty']}.00 CT {l['cost']:.2f}" for l in lines if l.get("vendor")
+    vendor = "\n\n".join(
+        f"{DESC_VENDOR.get(l['sku'], l['name'])}\n{l['qty']}.00 CT {l['cost'] / l['qty']:.2f}"
+        for l in lines
     )
 
     tax_pct = f"{order['tax_rate'] * 100:g}%"
