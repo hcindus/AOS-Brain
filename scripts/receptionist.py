@@ -398,6 +398,46 @@ def _open_ticket(call_sid, from_number, customer):
         return None
 
 
+# --- order-taking step sequence (what the "sales" flow collects, in order) ---
+_ORDER_STEPS = [
+    ("business", "Great, let's get that order set up. What's the name of your business?"),
+    ("address", "What's the street address for delivery?"),
+    ("city", "What city?"),
+    ("state", "What state?"),
+    ("zip", "And the zip code?"),
+    ("items", "And what would you like to order?"),
+]
+
+
+def _order_missing(ot):
+    """Return (field, prompt) for the first missing order field, or None if complete."""
+    for field, prompt in _ORDER_STEPS:
+        if field == "items":
+            if not ot.get("items"):
+                return (field, prompt)
+        elif not (ot.get(field) or "").strip():
+            return (field, prompt)
+    return None
+
+
+def _parse_items(speech):
+    """Parse spoken order text into (items, quote) without creating a second desk entry."""
+    import sys as _sys
+    if "/root/.openclaw/workspace/scripts" not in _sys.path:
+        _sys.path.insert(0, "/root/.openclaw/workspace/scripts")
+    import order_processor as _op
+    items = _op.parse_order(speech)
+    quote = _op.process_order(items) if items else None
+    return items, quote
+
+
+def _order_gather(prompt):
+    return _xml(
+        _say(prompt) +
+        f"<Gather input=\"speech\" action=\"{PUBLIC_URL}/respond\" speechTimeout=\"auto\" timeout=\"10\" />"
+    )
+
+
 def _finalize_order(call_sid, from_number, ot):
     """Sales has collected the order — fire invoice + recap SMS + close the ticket."""
     quote = ot.get("quote") or {}
@@ -512,16 +552,16 @@ async def _respond(body):
     # Sales is mid-way through collecting an order.
     if call_sid in ORDER_TAKING:
         ot = ORDER_TAKING[call_sid]
-        if ot.get("stage") == "address":
-            ot["address"] = speech
-            if not ot["business"]:
-                ot["stage"] = "business"
-                return _xml(
-                    _say("Thanks. And the business name?") +
-                    f"<Gather input=\"speech\" action=\"{PUBLIC_URL}/respond\" speechTimeout=\"auto\" timeout=\"10\" />"
-                )
-        elif ot.get("stage") == "business":
-            ot["business"] = speech
+        stage = ot.get("stage")
+        if stage == "items":
+            ot["items"], ot["quote"] = _parse_items(speech)
+        elif stage:
+            ot[stage] = speech
+        missing = _order_missing(ot)
+        if missing:
+            field, prompt = missing
+            ot["stage"] = field
+            return _order_gather(prompt)
         ORDER_TAKING.pop(call_sid, None)
         return _finalize_order(call_sid, from_number, ot)
 
@@ -582,20 +622,13 @@ async def _respond(body):
               "address": c.get("address", "") or c.get("shipping_address", ""),
               "city": c.get("city", ""), "state": c.get("state", ""), "zip": c.get("zip", ""),
               "phone": c.get("phone", ""), "stage": None}
-        if not ot["address"]:
-            ot["stage"] = "address"
+        # Walk through any missing fields (business, address, city, state, zip, items).
+        missing = _order_missing(ot)
+        if missing:
+            field, prompt = missing
+            ot["stage"] = field
             ORDER_TAKING[call_sid] = ot
-            return _xml(
-                _say("Great, let's get that order set up. What's the shipping address?") +
-                f"<Gather input=\"speech\" action=\"{PUBLIC_URL}/respond\" speechTimeout=\"auto\" timeout=\"10\" />"
-            )
-        if not ot["business"]:
-            ot["stage"] = "business"
-            ORDER_TAKING[call_sid] = ot
-            return _xml(
-                _say("Great, let's get that order set up. What's the business name?") +
-                f"<Gather input=\"speech\" action=\"{PUBLIC_URL}/respond\" speechTimeout=\"auto\" timeout=\"10\" />"
-            )
+            return _order_gather(prompt)
         # All customer info known — finalize immediately.
         return _finalize_order(call_sid, from_number, ot)
 
