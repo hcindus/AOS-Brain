@@ -20,6 +20,13 @@ ALERT_DAYS = 7
 CRITICAL_DAYS = 14
 ESCALATION_DAYS = 30
 
+# Agents that run a continuous controller loop (and therefore SHOULD have a
+# fresh .heartbeat_trigger). These are the only agents whose heartbeat staleness
+# is meaningful. Every other agent is event-driven / on-demand: it sleeps between
+# tasks by design and must NOT be flagged as "Heartbeat N days old" — that is a
+# false positive, not a real outage. Keep this in sync with heartbeat_monitor.py.
+CONTINUOUS_AGENTS = {"patricia", "forge", "jordan", "chelios", "aurora"}
+
 def log(message):
     timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     log_line = f"[Patricia Automation] {timestamp}: {message}"
@@ -44,17 +51,19 @@ def check_task_freshness():
         tasks_dir = agent_dir / "tasks"
         heartbeat_file = agent_dir / ".heartbeat_trigger"
         
-        # Check heartbeat
-        if heartbeat_file.exists():
-            mtime = datetime.fromtimestamp(heartbeat_file.stat().st_mtime)
-            age_days = (datetime.now() - mtime).days
-            
-            if age_days > CRITICAL_DAYS:
-                criticals.append(f"{agent_name}: Heartbeat {age_days} days old")
-            elif age_days > ALERT_DAYS:
-                alerts.append(f"{agent_name}: Heartbeat {age_days} days old")
-        else:
-            warnings.append(f"{agent_name}: No heartbeat file")
+        # Check heartbeat — ONLY for continuous agents (running controllers).
+        # On-demand/event-driven agents sleep by design; skip heartbeat check.
+        if agent_name in CONTINUOUS_AGENTS:
+            if heartbeat_file.exists():
+                mtime = datetime.fromtimestamp(heartbeat_file.stat().st_mtime)
+                age_days = (datetime.now() - mtime).days
+                
+                if age_days > CRITICAL_DAYS:
+                    criticals.append(f"{agent_name}: Heartbeat {age_days} days old")
+                elif age_days > ALERT_DAYS:
+                    alerts.append(f"{agent_name}: Heartbeat {age_days} days old")
+            else:
+                warnings.append(f"{agent_name}: No heartbeat file")
         
         # Check tasks
         if tasks_dir.exists():
