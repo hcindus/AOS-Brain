@@ -83,108 +83,42 @@ def _smtp_send(to, subject, body_plain, html=None, attachments=None, bcc="info@p
         return {"ok": False, "error": str(e)}
 
 
-def cost_summary_email(order):
-    """Internal cost/profit summary (no vendor format) — the 'margin' email."""
-    lines = order["lines"]
-    po = order.get("po", "")
-    ordered_items = "\n".join(f"{l['sku']} {l['name']} ({l['pack']}): {l['qty']}" for l in lines)
-    profit_blocks = []
-    for l in lines:
-        p = l["sell"] - l["cost"]
-        unit_cost = l["cost"] / l["qty"] if l["qty"] else 0
-        unit_sell = l["sell"] / l["qty"] if l["qty"] else 0
-        pct = round(p / l["cost"] * 100, 1) if l["cost"] else 0
-        profit_blocks.append(
-            f"{l['sku']} {l['name']} ({l['pack']})\nQty: {l['qty']}\nCost: ${unit_cost:.2f}\n"
-            f"Sell: ${unit_sell:.2f}\nLine Profit: ${p:.2f} ({pct}%)")
-    profit = "\n\n".join(profit_blocks)
-    tax_pct = f"{order['tax_rate'] * 100:g}%"
-    ship = f"{order.get('address','')}\n{order.get('city','')}, {order.get('state','')} {order.get('zip','')}"
-    return f"""Performance Supply Depot LLC
-psdepot.com • 888-881-6834 • info@psdepot.com
-
-PO Number: {po}
-
-COST / PROFIT SUMMARY (INTERNAL ONLY)
-
-Business: {order.get('business_name','')}
-Manager: {order.get('manager_name','')}
-Ship To: {ship}
-Order Date: {order.get('date','')}
-
-Ordered Items:
-{ordered_items}
-
-----------------------------------------
-PROFIT SUMMARY
-----------------------------------------
-{profit}
-
-----------------------------------------
-TOTALS
-----------------------------------------
-Subtotal (Sell): ${order['subtotal']:.2f}
-Shipping: ${order['shipping']:.2f}
-Tax ({tax_pct}): ${order['tax']:.2f}
-Grand Total: ${order['total']:.2f}
-Total Cost: ${order['cost']:.2f}
-Total Profit: ${order['margin']:.2f} ({order['margin_pct']}%)"""
-
-
-def vendor_review_email(order):
-    """Vendor order block for owner review (blind-drop PO)."""
-    vendor = op.vendor_order_email(order)
-    po = order.get("po", "")
-    ship_to = order.get("business_name") or order.get("address") or ""
-    attention = order.get("manager_name") or ""
-    parts = [f"Performance Supply Depot LLC — VENDOR ORDER (FOR REVIEW)\n\nPO Number: {po}\nShip To: {ship_to}\nAttention: {attention}\n"]
-    if vendor.get("domtar"):
-        d = vendor["domtar"]
-        parts.append(f"DOMTAR → to {d['to']} (cc {d['cc']})\nSubject: {d['subject']}\n\n{d['body']}")
-    if vendor.get("acm"):
-        parts.append("ACM items (SOAP API, not emailed):")
-        for l, desc in vendor["acm"]:
-            parts.append(f"  - {desc}  Qty {l['qty']}")
-    return "\n\n".join(parts)
-
-
-def fire_invoice(order, customer_email=None, send_vendor_to_review=True):
-    """Fire the three order emails. `order` must have 'lines' + customer fields.
-    Returns {'po', 'cost_summary', 'vendor', 'customer'}."""
-    # 1. Assign SLS PO (idempotent)
-    if not order.get("po"):
-        order["po"] = op._next_po()
+def fire_invoice(order, customer_email=None):
+    """Fire the order emails — SAME flow as CLOSETER (closeter_reply_handler.py ORDER):
+    1. Summary = order_processor.order_email (profit + totals + vendor format at bottom) → info@psdepot.com
+    2. Vendor blind-drop PO → vendor (if switch ON) + review copy → info@psdepot.com
+    3. Customer courtesy invoice → customer (references the SLS- PO)
+    Returns {'po', 'summary', 'vendor', 'customer'}."""
+    # 1. Assign SLS PO + build the full summary (has "what vendor receives" at the bottom).
+    body = op.order_email(order)  # sets order['po'] = SLS-MMDDYY###
     po = order["po"]
-
     results = {}
 
-    # 2. Cost summary → owner
-    r = _smtp_send(OWNER_EMAIL, f"Cost Summary — PO {po}", cost_summary_email(order))
-    results["cost_summary"] = r
+    subj = f"New order — {order.get('business_name','') or order.get('manager_name','') or 'customer'}"
+    results["summary"] = _smtp_send(OWNER_EMAIL, subj, body)
 
-    # 3. Vendor review → owner (+ blind-drop to vendor if enabled)
-    if send_vendor_to_review:
-        r = _smtp_send(OWNER_EMAIL, f"Vendor Order (review) — PO {po}", vendor_review_email(order))
-        results["vendor"] = r
-    if op.vendor_emails_enabled():
-        vendor = op.vendor_order_email(order)
-        if vendor.get("domtar"):
-            d = vendor["domtar"]
-            r = _smtp_send(d["to"], d["subject"], d["body"], bcc=OWNER_EMAIL)
-            results["vendor_blind_drop"] = r
+    # 2. Vendor blind-drop PO → vendor (if enabled) + review copy to info@psdepot.com
+    vendor = op.vendor_order_email(order)
+    if vendor.get("domtar"):
+        d = vendor["domtar"]
+        if op.vendor_emails_enabled():
+            results["vendor"] = _smtp_send(d["to"], d["subject"], d["body"], bcc=OWNER_EMAIL)
+        else:
+            results["vendor_review"] = _smtp_send(OWNER_EMAIL, f"Vendor PO (held for review) — {po}", d["body"])
+    if vendor.get("acm"):
+        results["acm_items"] = [desc for _l, desc in vendor["acm"]]
 
-    # 4. Customer courtesy invoice (thank-you + HTML + PDF), references SLS PO
+    # 3. Customer courtesy invoice (thank-you + HTML + PDF), references SLS PO
     if customer_email:
-        body = op.customer_email(order)
+        cust = op.customer_email(order)
         html = op.courtesy_invoice_html(order)
         pdf = f"/tmp/invoice_{po}.pdf"
         try:
             op.courtesy_invoice_pdf(order, pdf)
         except Exception:
             pdf = None
-        r = _smtp_send(customer_email, f"Courtesy Invoice — PO {po}", body,
-                       html=html, attachments=[pdf] if pdf else None)
-        results["customer"] = r
+        results["customer"] = _smtp_send(customer_email, f"Courtesy Invoice — PO {po}", cust,
+                                         html=html, attachments=[pdf] if pdf else None)
 
     return {"po": po, **results}
 
