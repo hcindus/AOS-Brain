@@ -1,26 +1,32 @@
 # Model Budget — RESOLVED, follow-up for Jordan
 
-**Status:** ✅ APPROVED (DeepSeek API available)
-**Date:** 2026-09-29
+**Status:** ✅ RESOLVED (Captain answered 2026-12-04)
+**Date:** 2026-09-29 (raised) → 2026-12-04 (closed)
 
 ## Resolution
 
-The Q3 model budget is already approved. Captain confirmed:
+The Q3 model budget is already approved. Captain confirmed (2026-09-29):
 > "Was already approved and we have Deepseek model api available."
 
 Current available models:
 - **DeepSeek API** (`deepseek-chat` / `deepseek-reasoner` — key in `/root/.deepseek_env`)
 - **Ollama local** (deepseek-r1:7b, qwen3.5, qwen2.5:14b, gemma2:2b, tinyllama, nomic-embed-text, Mort_II, nous-hermes2)
-- **Qwen vision** — `qwen3.5:latest` is multimodal (capabilities: completion · vision · tools · thinking) — the vision model is live
+- **Qwen vision** — `qwen3.5:latest` is multimodal
 
 ---
 
-## ❓ Question for Jordan — what else do you need?
+## ✅ Captain's final answer (2026-12-04)
 
-The budget is approved and DeepSeek is live. Please specify concretely:
+> **"I have spent $800 on Jordan's model budget this year so far."**
 
-1. **Which models/tasks** are still unserved by the current set? (e.g., a specific capability gap, a model you need for a task, higher throughput, longer context?)
-2. **Any API spend** you need authorized (beyond the already-available DeepSeek key)?
-3. **Any local model** you want pulled/loaded into Ollama that's currently missing?
+This closes the budget line. Jordan's model/runtime spend for the current year
+totals **$800 to date**. No additional authorization was flagged by the Captain —
+the existing DeepSeek key + local Ollama set is the approved stack.
 
-If the current DeepSeek + Ollama set already covers your needs, we can formally **close** this line as resolved and stop re-flagging it in the standup.
+---
+
+## Outcome
+
+- ✅ Model budget question answered (spend: $800 YTD).
+- ✅ No further action required from Jordan on this line.
+- ✅ Follow-up formally closed — no longer re-flagged in standup/escalation.
