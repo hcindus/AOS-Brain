@@ -453,7 +453,15 @@ DESC_VENDOR = {
 def vendor_order_email(order):
     """Build blind-drop vendor PO emails (Domtar for paper; ACM items flagged for API)."""
     po = order.get("po")
-    ship_to = order.get("business_name") or order.get("address") or ""
+    business = order.get("business_name", "")
+    addr = order.get("address", "")
+    city = order.get("city", "")
+    state = order.get("state", "")
+    zip_ = order.get("zip", "")
+    cityline = ", ".join(x for x in [city, (state + " " + zip_).strip()] if x)
+    # full multi-line ship-to for the body; single-line for the subject
+    ship_to_full = "\n".join(x for x in [business, addr, cityline] if x)
+    ship_to_short = ", ".join(x for x in [business, addr, cityline] if x) or "PSD"
     attention = order.get("manager_name") or ""
     notes = order.get("special_instructions") or ""
 
@@ -477,14 +485,14 @@ def vendor_order_email(order):
                         for l, desc in domtar_lines)
         body = (f"Please process the following blind drop order:\n\n"
                 f"PO Number: {po}\n"
-                f"Ship To: {ship_to}\n"
+                f"Ship To: {ship_to_full}\n"
                 f"Attention: {attention}\n\n"
                 f"Items:\n------\n{items}"
                 f"Special Instructions: {notes or 'None'}\n\n"
                 f"Thank you,\nPerformance Supply Depot LLC")
         out["domtar"] = {
             "to": VENDORS["DOMTAR"]["to"], "cc": VENDORS["DOMTAR"]["cc"],
-            "subject": f"Blind Drop PO {po} - {ship_to}",
+            "subject": f"Blind Drop PO {po} - {ship_to_short}",
             "body": body,
         }
     return out
