@@ -68,6 +68,9 @@ expeditions/2026-06-01/
 agent_sandboxes/patricia/reports/factory_assessment_*.json
 agent_sandboxes/*/reports/factory_assessment_*.json
 
+# Auto-generated expedition crew state snapshots (one emitted per tick; 3800+ already in repo)
+expeditions/crew_report_*.json
+
 # Nognog runtime state files
 nognog/crew/storage/crew/*.json
 push_report_*.txt
