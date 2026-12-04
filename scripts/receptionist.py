@@ -550,6 +550,22 @@ async def _respond(body):
                                      "speak to", "talk to"]):
             _log_contact(from_number, "interested", "caller chose Antonio for order")
             _ticket(call_sid, status="Sent to: Antonio (order) — pending")
+            # Notify the Captain (Telegram) with the items + total so he has the order in
+            # hand the moment the call transfers, instead of asking the caller to repeat it.
+            try:
+                _items, _quote = _push_order(from_number, order_speech)
+                _lines = (_quote or {}).get("lines") or []
+                _items_s = ", ".join(f"{l.get('name')} x{l.get('qty')}" for l in _lines if l.get("qty")) or "see call"
+                _total = (_quote or {}).get("total")
+                _total_s = f"${_total:,.2f}" if _total is not None else "TBD"
+                _telegram(
+                    f"📞 Order — customer wants to speak with you\n"
+                    f"Caller: {from_number}\n"
+                    f"Items: {_items_s}\n"
+                    f"Total: {_total_s}"
+                )
+            except Exception:
+                pass
             return _xml(
                 _say("Sure, let me get Antonio for you now.") +
                 f"<Dial timeout=\"20\">{FORWARD_NUMBER}</Dial>"
