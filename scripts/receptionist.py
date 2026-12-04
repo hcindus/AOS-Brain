@@ -238,6 +238,7 @@ def _courtesy(call_sid, from_number, quote=None):
 def _courtesy_order(_sc, from_number, customer, quote):
     try:
         import order_processor as _op
+        import fire_invoice as _fi
     except Exception:
         return
     c = customer or {}
@@ -250,21 +251,17 @@ def _courtesy_order(_sc, from_number, customer, quote):
     q["date"] = datetime.now().strftime("%m/%d/%Y")
     q["special_instructions"] = ""
     q["tax_rate"] = 0.09
+    # Fire the three order emails (cost summary → info@psdepot.com, vendor review →
+    # info@psdepot.com, customer courtesy invoice → customer), all on one SLS- PO.
+    customer_email = c.get("email") or ""
     try:
-        email = _op.order_email(q)
-        _sc.send_order_email(f"New Customer Order Submitted — {q.get('po','')}", email)
-    except Exception:
-        pass
-    # customer-facing courtesy PDF
-    try:
-        order_for_pdf = {"id": q.get("po", ""), "name": q.get("manager_name", ""),
-                         "phone": from_number,
-                         "items": [{"key": l["sku"], "name": l["name"], "qty": l["qty"],
-                                    "unit_cents": int(round(l["sell"] / l["qty"] * 100))}
-                                   for l in q.get("lines", []) if l.get("qty")]}
-        _sc.generate_courtesy_invoice(customer, order_for_pdf, phone=from_number)
-    except Exception:
-        pass
+        result = _fi.fire_invoice(q, customer_email=customer_email)
+        for k in ("cost_summary", "vendor", "customer"):
+            r = result.get(k)
+            if r and r.get("ok") is False:
+                print(f"[order] {k} email failed: {r.get('error')}")
+    except Exception as e:
+        print("[order] fire_invoice error:", e)
 
 
 def _order_recap_sms(from_number, customer, quote):
