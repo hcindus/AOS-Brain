@@ -83,18 +83,22 @@ def _smtp_send(to, subject, body_plain, html=None, attachments=None, bcc="info@p
         return {"ok": False, "error": str(e)}
 
 
-def fire_invoice(order, customer_email=None):
+def fire_invoice(order, customer_email=None, source="manual"):
     """Fire the order emails — SAME flow as CLOSETER (closeter_reply_handler.py ORDER):
     1. Summary = order_processor.order_email (profit + totals + vendor format at bottom) → info@psdepot.com
     2. Vendor blind-drop PO → vendor (if switch ON) + review copy → info@psdepot.com
     3. Customer courtesy invoice → customer (references the SLS- PO)
+
+    `source` is the order origin: "voice" (phone), "email" (CLOSETER), or "manual" (Captain).
+    It's stamped on the summary so the Captain can tell auto-generated vs. human-entered.
     Returns {'po', 'summary', 'vendor', 'customer'}."""
     # 1. Assign SLS PO + build the full summary (has "what vendor receives" at the bottom).
     body = op.order_email(order)  # sets order['po'] = SLS-MMDDYY###
     po = order["po"]
     results = {}
 
-    subj = f"New order — {order.get('business_name','') or order.get('manager_name','') or 'customer'}"
+    body = f"Source: {source}\n{body}"
+    subj = f"[{source.upper()}] New order — {order.get('business_name','') or order.get('manager_name','') or 'customer'}"
     results["summary"] = _smtp_send(OWNER_EMAIL, subj, body)
 
     # 2. Vendor blind-drop PO → vendor (if enabled) + review copy to info@psdepot.com

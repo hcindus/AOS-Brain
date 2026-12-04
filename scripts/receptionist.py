@@ -412,7 +412,7 @@ def _finalize_order(call_sid, from_number, ot):
     _order_recap_sms(from_number, customer, quote)
     try:
         import fire_invoice as _fi
-        _fi.fire_invoice(q, customer_email="")  # no customer email on voice orders (SMS confirms)
+        _fi.fire_invoice(q, customer_email="", source="voice")  # voice origin (auto-generated)
     except Exception as e:
         print("[order] fire_invoice error:", e)
     if quote and quote.get("lines"):
