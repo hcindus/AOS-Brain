@@ -476,7 +476,7 @@ async def _respond(body):
         target = PERSONAL_NUMBER if personal else FORWARD_NUMBER
         _log_contact(from_number, "interested",
                      "caller asked for Antonio — routed to " + ("personal" if personal else "business"))
-        _close_ticket(call_sid, "Sent to: Antonio (" + ("personal" if personal else "business") + ")")
+        _ticket(call_sid, status="Sent to: Antonio (" + ("personal" if personal else "business") + ") — pending")
         return _xml(
             _say("Thanks for calling. Let me connect you now.") +
             f"<Dial timeout=\"20\">{target}</Dial>"
@@ -487,7 +487,7 @@ async def _respond(body):
         order_speech = ORDER_PENDING.pop(call_sid)
         if _is_frustrated(speech):
             _log_contact(from_number, "interested", "frustrated during order — forwarded to Antonio")
-            _close_ticket(call_sid, "Sent to: Antonio (frustrated)")
+            _ticket(call_sid, status="Sent to: Antonio (frustrated) — pending")
             return _xml(
                 _say("I'm sorry for the trouble. Let me get Antonio on the line for you right now.") +
                 f"<Dial timeout=\"20\">{FORWARD_NUMBER}</Dial>"
@@ -495,7 +495,7 @@ async def _respond(body):
         if any(k in speech for k in ["antonio", "him", "owner", "manager", "person", "human",
                                      "speak to", "talk to"]):
             _log_contact(from_number, "interested", "caller chose Antonio for order")
-            _close_ticket(call_sid, "Sent to: Antonio (order)")
+            _ticket(call_sid, status="Sent to: Antonio (order) — pending")
             return _xml(
                 _say("Sure, let me get Antonio for you now.") +
                 f"<Dial timeout=\"20\">{FORWARD_NUMBER}</Dial>"
@@ -506,7 +506,7 @@ async def _respond(body):
         _log_contact(from_number, "order", f"voice order (agent): {combined[:200]}")
         customer = _courtesy(call_sid, from_number, quote)
         _order_recap_sms(from_number, customer, quote)
-        _close_ticket(call_sid, "Order confirmed (agent)")
+        _ticket(call_sid, status="Order — awaiting invoice")
         return _xml(
             _say("Thanks. I've noted your order and I'm sending you a confirmation text now. "
                  "Thank you for choosing Performance Supply Depot. Have a great day!") +
@@ -516,7 +516,7 @@ async def _respond(body):
     # Frustrated caller → acknowledge + get Antonio.
     if _is_frustrated(speech):
         _log_contact(from_number, "interested", "caller frustrated — forwarded to Antonio")
-        _close_ticket(call_sid, "Sent to: Antonio (frustrated)")
+        _ticket(call_sid, status="Sent to: Antonio (frustrated) — pending")
         return _xml(
             _say("I'm really sorry about that. Let me get Antonio on the line for you right now.") +
             f"<Dial timeout=\"20\">{FORWARD_NUMBER}</Dial>"
@@ -537,7 +537,7 @@ async def _respond(body):
                                  "transfer", "human", "agent",
                                  "something else", "something different", "not sure"]):
         _log_contact(from_number, "interested", "caller requested a human — transferred")
-        _close_ticket(call_sid, "Sent to: Antonio (human request)")
+        _ticket(call_sid, status="Sent to: Antonio (human request) — pending")
         return _xml(
             _say("Thanks for calling. Let me connect you with someone now.") +
             f"<Dial timeout=\"20\">{FORWARD_NUMBER}</Dial>"
@@ -545,7 +545,7 @@ async def _respond(body):
 
     if any(k in speech for k in ["repair", "support", "technician", "broken", "printer", "scale", "register"]):
         _log_contact(from_number, "interested", "caller wanted support — forwarded")
-        _close_ticket(call_sid, "Sent to: Antonio (support)")
+        _ticket(call_sid, status="Repair — pending")
         return _xml(
             _say("Thanks for calling. One moment, connecting you now.") +
             f"<Dial timeout=\"20\">{FORWARD_NUMBER}</Dial>"
