@@ -162,6 +162,8 @@ import re as _re
 # Order matters: list specific phrases before generic ones so a longer match
 # (e.g. "star ribbons") consumes the phrase before "ribbons" can re-match it.
 NAME_ALIASES = [
+    # test item (Stripe / payment testing).
+    (r'\btest\s+item\b', 'TEST-001'),
     # 2¼" / 57mm thermal — short 74' = credit card (PF-175), long 230' (PF-157).
     (r'\bcredit\s+card\s+paper\b', 'PF-175'),
     (r'\b(?:2\.25|2\s*1/4|2¼|57\s*mm)\s*(?:x|×|by)\s*74\b', 'PF-175'),

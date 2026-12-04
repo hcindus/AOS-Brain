@@ -24624,6 +24624,18 @@
       "vendor_name": "Capton",
       "division": "Beverage Pour Control",
       "category": "PourLink"
+    },
+    {
+      "sku": "TEST-001",
+      "name": "Test Item",
+      "spec": "Stripe test item",
+      "pack": "each",
+      "cost": 0.1,
+      "sell": 0.5,
+      "vendor": "TEST",
+      "vendor_name": "DOMTAR",
+      "division": "Paper",
+      "category": "Test"
     }
   ]
 }
