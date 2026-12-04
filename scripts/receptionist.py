@@ -438,6 +438,25 @@ def _order_gather(prompt):
     )
 
 
+def _yes(speech):
+    t = (speech or "").lower()
+    return any(k in t for k in ["yes", "yeah", "yep", "correct", "right", "good", "ok", "okay",
+                                "that's right", "thats right", "confirm", "perfect", "sure"])
+
+
+def _no(speech):
+    t = (speech or "").lower()
+    return any(k in t for k in ["no", "wrong", "not correct", "not right", "change", "incorrect", "nope"])
+
+
+def _notify_incoming_call(from_number, customer):
+    """Telegram the Captain that a customer called (name/business if known)."""
+    c = customer or {}
+    biz = c.get("business") or c.get("name") or ""
+    tag = biz or "unknown caller"
+    _telegram(f"📞 Incoming call — {tag}\nCaller: {from_number}")
+
+
 def _finalize_order(call_sid, from_number, ot):
     """Sales has collected the order — fire invoice + recap SMS + close the ticket."""
     quote = ot.get("quote") or {}
@@ -462,6 +481,14 @@ def _finalize_order(call_sid, from_number, ot):
         _fi.fire_invoice(q, customer_email="", source="voice")  # voice origin (auto-generated)
     except Exception as e:
         print("[order] fire_invoice error:", e)
+    # Telegram the Captain with the completed order.
+    if quote and quote.get("lines"):
+        _lines = ", ".join(f"{l.get('name')} x{l.get('qty')}" for l in quote["lines"] if l.get("qty"))
+        _total = quote.get("total")
+        _total_s = f"${_total:,.2f}" if _total is not None else "TBD"
+        _loc = ", ".join(x for x in [address, ot.get("city", ""), ot.get("state", ""), ot.get("zip", "")] if x)
+        _telegram(f"🛒 New voice order — {business or from_number}\n"
+                  f"Items: {_lines}\nTotal: {_total_s}\nShip to: {_loc}")
     if quote and quote.get("lines"):
         _close_ticket(call_sid, "Order — invoiced", disposition="closed",
                       log_entry={"ts": datetime.now(timezone.utc).isoformat(),
@@ -485,6 +512,10 @@ async def voice(request: Request):
 
     # Reverse lookup + phone log: know who called, no matter what.
     customer = _courtesy(call_sid, from_number)
+
+    # Telegram the Captain that a customer called (once per call, on first turn).
+    if not speech and (call_sid not in TICKET_IDS):
+        _notify_incoming_call(from_number, customer)
 
     if call_sid and call_sid not in HISTORY:
         HISTORY[call_sid] = []
@@ -553,6 +584,26 @@ async def _respond(body):
     if call_sid in ORDER_TAKING:
         ot = ORDER_TAKING[call_sid]
         stage = ot.get("stage")
+        if stage == "confirm_address":
+            if _yes(speech):
+                # Address confirmed → advance to the next missing field (items).
+                missing = _order_missing(ot)
+                if missing:
+                    field, prompt = missing
+                    ot["stage"] = field
+                    return _order_gather(prompt)
+                ORDER_TAKING.pop(call_sid, None)
+                return _finalize_order(call_sid, from_number, ot)
+            if _no(speech):
+                # Address changed → re-collect address/city/state/zip.
+                ot["address"] = ""; ot["city"] = ""; ot["state"] = ""; ot["zip"] = ""
+                ot["stage"] = "address"
+                return _order_gather(_ORDER_STEPS[1][1])
+            # Ambiguous → re-ask.
+            return _xml(
+                _say("Sorry, I didn't catch that. Is the address still correct? Say yes or no.") +
+                f"<Gather input=\"speech\" action=\"{PUBLIC_URL}/respond\" speechTimeout=\"auto\" timeout=\"10\" />"
+            )
         if stage == "items":
             ot["items"], ot["quote"] = _parse_items(speech)
         elif stage:
@@ -622,7 +673,17 @@ async def _respond(body):
               "address": c.get("address", "") or c.get("shipping_address", ""),
               "city": c.get("city", ""), "state": c.get("state", ""), "zip": c.get("zip", ""),
               "phone": c.get("phone", ""), "stage": None}
-        # Walk through any missing fields (business, address, city, state, zip, items).
+        # EXISTING customer (business + address on file): acknowledge + read back for confirmation.
+        if c.get("business") and ot["address"]:
+            ot["stage"] = "confirm_address"
+            ORDER_TAKING[call_sid] = ot
+            loc = ", ".join(x for x in [ot["address"], ot["city"], ot["state"], ot["zip"]] if x)
+            return _xml(
+                _say(f"Welcome back, {c['business']}. I have your shipping address as {loc}. "
+                     f"Is that still correct?") +
+                f"<Gather input=\"speech\" action=\"{PUBLIC_URL}/respond\" speechTimeout=\"auto\" timeout=\"10\" />"
+            )
+        # NEW customer (or missing fields): collect business, address, city, state, zip, items.
         missing = _order_missing(ot)
         if missing:
             field, prompt = missing
