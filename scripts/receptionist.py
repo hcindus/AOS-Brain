@@ -65,6 +65,8 @@ PENDING = {}            # CallSid -> the finished LLM reply (two-phase)
 POLL_BUDGET = int(os.environ.get("RECEPTIONIST_POLL_BUDGET", "25"))  # 25 polls * 2s = ~50s
 ORDER_PENDING = {}      # CallSid -> original order utterance (awaiting "agent or Antonio?")
 TEXT_FALLBACK_SENT = set()  # CallSids already texted the "reply with details" fallback
+TICKET_IDS = {}         # CallSid -> ticket row id
+INITIAL_REQUESTS = {}   # CallSid -> first utterance (the ticket's "initial request")
 
 
 OUTBOUND_SYSTEM_PROMPT = (
@@ -339,6 +341,56 @@ def _send_call_confirmation(from_number):
             "and we'll take care of it. Reply STOP to opt out.")
     try:
         return send_sms(from_number, body)
+    except Exception:
+        return None
+
+
+# --- ticket helpers (every call is ticketed, no matter what) ---
+def _ticket(call_sid, **fields):
+    tid = TICKET_IDS.get(call_sid)
+    if not tid:
+        return
+    try:
+        import tickets
+        tickets.update_ticket(tid, **fields)
+    except Exception:
+        pass
+
+
+def _ticket_log(call_sid, entry):
+    tid = TICKET_IDS.get(call_sid)
+    if not tid:
+        return
+    try:
+        import tickets
+        tickets._append_log(tid, entry)
+    except Exception:
+        pass
+
+
+def _close_ticket(call_sid, status, disposition="closed"):
+    tid = TICKET_IDS.get(call_sid)
+    if not tid:
+        return
+    try:
+        import tickets
+        tickets.close_ticket(tid, status, disposition=disposition)
+    except Exception:
+        pass
+
+
+def _open_ticket(call_sid, from_number, customer):
+    """Open a ticket at the start of a call; returns ticket id."""
+    try:
+        import tickets
+        c = customer or {}
+        tid, ticket_no = tickets.open_ticket(
+            call_sid, from_number,
+            caller_name=c.get("name", ""), business_name=c.get("business", ""))
+        TICKET_IDS[call_sid] = tid
+        _ticket_log(call_sid, {"ts": datetime.now(timezone.utc).isoformat(),
+                               "who": "system", "text": f"ticket opened {ticket_no}"})
+        return tid
     except Exception:
         return None
 
