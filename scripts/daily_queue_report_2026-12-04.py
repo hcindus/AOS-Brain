@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Daily Queue Email Report - December 4, 2026 (live data @ 06:00 UTC)."""
+"""Daily Queue Email Report - December 4, 2026 (live data @ 09:41 UTC)."""
 import smtplib, ssl
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
@@ -12,22 +12,22 @@ PASSWORD = "Myl0n.R0s"
 RECIPIENT = "Antonio.hudnall@gmail.com"
 
 now = datetime.utcnow()
-subject = f"📊 Daily Queue Report — {now.strftime('%B %d, %Y')} (06:00 UTC)"
+subject = f"📊 Daily Queue Report — {now.strftime('%B %d, %Y')} (09:41 UTC)"
 
 body = f"""Good morning, Captain!
 
-Daily queue & system status report for {now.strftime('%A, %B %d, %Y')} (06:00 UTC).
+Daily queue & system status report for {now.strftime('%A, %B %d, %Y')} (09:41 UTC).
 
 Generated: {now.strftime('%Y-%m-%d %H:%M UTC')}
 
 ════════════════════════════════════════════
   SYSTEM HEALTH
 ════════════════════════════════════════════
-• Uptime:   26 days, 5h12m
-• CPU Load: 3.19 / 1.86 / 1.45  🟡 up from 2.50/1.80/1.56 on 12-02
-• Memory:   9.2 Gi used / 15 Gi total  🟢
-• Available: 6.4 Gi  🟢 (down from 8.1 Gi, still comfortable)
-• Swap:     4.1 Gi / 29 Gi  🟢
+• Uptime:   26 days, 8h53m
+• CPU Load: 1.03 / 1.15 / 1.21  🟢 back to normal (was 3.19/1.86/1.45 earlier)
+• Memory:   7.0 Gi used / 15 Gi total  🟢
+• Available: 8.6 Gi  🟢 (recovered from 6.4 Gi earlier today)
+• Swap:     4.7 Gi / 29 Gi  🟢
 • Disk:     160G / 193G (83%)  🟡 flat (unchanged)
 
 ════════════════════════════════════════════
@@ -38,16 +38,16 @@ Generated: {now.strftime('%Y-%m-%d %H:%M UTC')}
     - 59 SENT 🟢 (unchanged)
     - 148 "synthetic"  ⚠️ unchanged (do not send)
 
-• PENDING_TASKS.json:  5,300 tasks  (+100 from 5,200)
+• PENDING_TASKS.json:  5,300 tasks  (unchanged)
     - source: CA_SOS_Scraper (synthetic/mock leads, do not send)
-    - lastUpdated: 12-03 12:23 UTC 🟢 (fresh, was 2-days stale)
+    - lastUpdated: 12-03 12:23 UTC 🟡 (~21h old, still same-day fresh)
 
 ════════════════════════════════════════════
   DepotChaos — LIVE vs DEMO split
 ════════════════════════════════════════════
 LIVE data/depot_chaos/unified.db:
     - unified_leads:         1,460
-    - leads:                17,877  (was 16,986 on 12-02 → +891)
+    - leads:                17,877  (unchanged)
     - ca_abc_licenses:      77,390
     - enriched_leads:          919
     - verified_leads:            1
@@ -55,11 +55,11 @@ LIVE data/depot_chaos/unified.db:
     - datadepot_intelligence: 77,390  🟢 (deduped, holding)
 
 LIVE DepotChaos/depot_chaos.db (canonical CRM):
-    - vendors:               37,392  (was 36,699 → +693)
-    - sales_contacts:            74  (was 37 → +37)
+    - vendors:               37,583  (was 37,392 → +191)
+    - sales_contacts:            90  (was 74 → +16)
     - psd_clients:              848
     - psd_client_products:    1,542
-    - orders:                    17  (was 7 → +10)
+    - orders:                    21  (was 17 → +4)
     - calls:                      0
     - new tables: tickets, write_offs, vendor_interactions 🆕
 
@@ -72,40 +72,37 @@ DEMO (synthetic, kept for demos):
   ACTION ITEMS
 ════════════════════════════════════════════
 🟢 TRENDING WELL
-  1. Demo vendors RESOLVED — the 120,966 synthetic demo vendors reported as
-     "dropped out" on 12-02 were NOT lost. They live at
-     DepotChaos/depot_chaos_demo.db (capital-D "DepotChaos"), not
-     data/depot_chaos/. The prior "empty" flag was a path mix-up. Synthetic
-     demo data is fully intact across all three demo stores. ✅
+  1. Live CRM keeps growing — vendors +191 (37,392 → 37,583),
+     sales_contacts +16 (74 → 90), orders +4 (17 → 21). Steady, healthy
+     ingestion continuing across the day.
 
-  2. Live CRM grew again — vendors +693 (36,699 → 37,392), sales_contacts +37
-     (37 → 74), orders +10 (7 → 17). Steady, healthy ingestion.
+  2. System load recovered — the 3.19 CPU spike and 6.4 Gi available-memory
+     dip observed earlier today have settled back to normal (1.03 load,
+     8.6 Gi available). Transient, not sustained.
 
-  3. New CRM tables appeared (tickets, write_offs, vendor_interactions) —
-     signal of an active AR/ticketing workflow expansion.
+  3. Demo data confirmed intact again — 120,966 demo vendors, 23,533 demo
+     leads, 79,060 demo intelligence records all present. No synthetic-data
+     loss.
 
 🟡 WATCH
-  4. leads +891 (16,986 → 17,877), continuing the CA_SOS_V3 surge first flagged
-     on 12-02. Same open question: confirm these are landing in LIVE
-     intentionally and not via the synthetic feed crossing over.
+  4. leads holding at 17,877 (unchanged since 12-02's +891 surge). Still the
+     open question: confirm these CA_SOS_V3 leads are landing in LIVE
+     intentionally, not via the synthetic feed crossing over.
 
-  5. CPU load ticked up (3.19 vs 2.50) and available memory down (6.4 vs 8.1 Gi)
-     — still in range, but trending the wrong direction since 12-02.
+  5. Disk holding at 83% — flat for 3 days, still safe; watch the trend.
 
-  6. Disk holding at 83% — flat for 2 days, still safe; watch trend.
-
-  7. 2 services still FAILED (unchanged, multi-week) — certbot (SSL renewals)
+  6. 2 services still FAILED (unchanged, multi-week) — certbot (SSL renewals)
      + dailyaidecheck. certbot is the priority: renew before certs lapse.
 
 🟢 NOTE
-  8. Email queue unchanged — 148 synthetic, no new sends. Sender path working
-     but idle; nothing queued to push.
+  7. Email queue unchanged — 148 synthetic, 59 sent, no new sends. Sender
+     path working but idle; nothing queued to push.
 
-All core systems operational. Headline: healthy and growing — demo vendors
-confirmed intact (prior "loss" was a path mix-up), live CRM grew again (+693
-vendors, +37 contacts, +10 orders), and a new AR/ticketing schema is emerging.
-The leads surge (+891, CA_SOS_V3) and the 2 failed services remain the items
-worth a quick look. Standing by.
+All core systems operational. Headline: healthy and growing — the morning CPU
+spike was transient (back to normal), live CRM grew again (+191 vendors, +16
+contacts, +4 orders), and demo data remains fully intact. The leads-surge
+confirmation question and the 2 failed services (certbot first) remain the
+items worth a look. Standing by.
 
 — Miles 🚀
 Autonomous Operations Engine
