@@ -404,13 +404,16 @@ async def voice(request: Request):
     speech = (body.get("SpeechResult") or "").strip()
 
     # Reverse lookup + phone log: know who called, no matter what.
-    _courtesy(call_sid, from_number)
+    customer = _courtesy(call_sid, from_number)
 
     if call_sid and call_sid not in HISTORY:
         HISTORY[call_sid] = []
 
     # First turn: greeting. Subsequent turns: hand to the LLM responder.
     if not speech:
+        # Open the ticket (every call, no matter what) + proactive confirmation text.
+        if call_sid and call_sid not in TICKET_IDS:
+            _open_ticket(call_sid, from_number, customer)
         if call_sid and call_sid not in TEXT_FALLBACK_SENT:
             TEXT_FALLBACK_SENT.add(call_sid)
             _send_call_confirmation(from_number)
@@ -460,6 +463,12 @@ async def _respond(body):
             f"<Gather input=\"speech\" action=\"{PUBLIC_URL}/respond\" speechTimeout=\"auto\" timeout=\"10\" />"
         )
 
+    # Record the initial request (first utterance) + log every caller utterance on the ticket.
+    if call_sid not in INITIAL_REQUESTS:
+        INITIAL_REQUESTS[call_sid] = speech
+        _ticket(call_sid, initial_request=speech)
+    _ticket_log(call_sid, {"ts": datetime.now(timezone.utc).isoformat(), "who": "caller", "text": speech})
+
     # Answer to "is this business or personal?" (asked below when they name Antonio).
     if call_sid in ANTONIO_ASKED:
         ANTONIO_ASKED.discard(call_sid)
@@ -467,6 +476,7 @@ async def _respond(body):
         target = PERSONAL_NUMBER if personal else FORWARD_NUMBER
         _log_contact(from_number, "interested",
                      "caller asked for Antonio — routed to " + ("personal" if personal else "business"))
+        _close_ticket(call_sid, "Sent to: Antonio (" + ("personal" if personal else "business") + ")")
         return _xml(
             _say("Thanks for calling. Let me connect you now.") +
             f"<Dial timeout=\"20\">{target}</Dial>"
@@ -477,6 +487,7 @@ async def _respond(body):
         order_speech = ORDER_PENDING.pop(call_sid)
         if _is_frustrated(speech):
             _log_contact(from_number, "interested", "frustrated during order — forwarded to Antonio")
+            _close_ticket(call_sid, "Sent to: Antonio (frustrated)")
             return _xml(
                 _say("I'm sorry for the trouble. Let me get Antonio on the line for you right now.") +
                 f"<Dial timeout=\"20\">{FORWARD_NUMBER}</Dial>"
@@ -484,6 +495,7 @@ async def _respond(body):
         if any(k in speech for k in ["antonio", "him", "owner", "manager", "person", "human",
                                      "speak to", "talk to"]):
             _log_contact(from_number, "interested", "caller chose Antonio for order")
+            _close_ticket(call_sid, "Sent to: Antonio (order)")
             return _xml(
                 _say("Sure, let me get Antonio for you now.") +
                 f"<Dial timeout=\"20\">{FORWARD_NUMBER}</Dial>"
@@ -494,6 +506,7 @@ async def _respond(body):
         _log_contact(from_number, "order", f"voice order (agent): {combined[:200]}")
         customer = _courtesy(call_sid, from_number, quote)
         _order_recap_sms(from_number, customer, quote)
+        _close_ticket(call_sid, "Order confirmed (agent)")
         return _xml(
             _say("Thanks. I've noted your order and I'm sending you a confirmation text now. "
                  "Thank you for choosing Performance Supply Depot. Have a great day!") +
@@ -503,6 +516,7 @@ async def _respond(body):
     # Frustrated caller → acknowledge + get Antonio.
     if _is_frustrated(speech):
         _log_contact(from_number, "interested", "caller frustrated — forwarded to Antonio")
+        _close_ticket(call_sid, "Sent to: Antonio (frustrated)")
         return _xml(
             _say("I'm really sorry about that. Let me get Antonio on the line for you right now.") +
             f"<Dial timeout=\"20\">{FORWARD_NUMBER}</Dial>"
@@ -511,6 +525,7 @@ async def _respond(body):
     # Caller specifically asked for Antonio → ask business or personal.
     if "antonio" in speech:
         ANTONIO_ASKED.add(call_sid)
+        _ticket(call_sid, status="Antonio (pending)")
         return _xml(
             _say("Sure — is this a business or personal call?") +
             f"<Gather input=\"speech\" action=\"{PUBLIC_URL}/respond\" speechTimeout=\"auto\" timeout=\"10\" />"
@@ -522,6 +537,7 @@ async def _respond(body):
                                  "transfer", "human", "agent",
                                  "something else", "something different", "not sure"]):
         _log_contact(from_number, "interested", "caller requested a human — transferred")
+        _close_ticket(call_sid, "Sent to: Antonio (human request)")
         return _xml(
             _say("Thanks for calling. Let me connect you with someone now.") +
             f"<Dial timeout=\"20\">{FORWARD_NUMBER}</Dial>"
@@ -529,6 +545,7 @@ async def _respond(body):
 
     if any(k in speech for k in ["repair", "support", "technician", "broken", "printer", "scale", "register"]):
         _log_contact(from_number, "interested", "caller wanted support — forwarded")
+        _close_ticket(call_sid, "Sent to: Antonio (support)")
         return _xml(
             _say("Thanks for calling. One moment, connecting you now.") +
             f"<Dial timeout=\"20\">{FORWARD_NUMBER}</Dial>"
@@ -536,6 +553,7 @@ async def _respond(body):
 
     if any(k in speech for k in ["message", "leave a message", "voicemail"]):
         _log_contact(from_number, "reengage", "caller left a message")
+        _ticket(call_sid, status="Voicemail (pending)")
         return _xml(
             _say("Please leave your name, business name, phone number, and what you need after the tone.") +
             f"<Record action=\"{PUBLIC_URL}/recording\" maxLength=\"60\" playBeep=\"true\" transcribe=\"true\" />"
@@ -546,6 +564,7 @@ async def _respond(body):
         # Offer the choice: agent takes the order, or speak to Antonio.
         ORDER_PENDING[call_sid] = speech
         _log_contact(from_number, "order", f"voice order intent: {speech[:200]}")
+        _ticket(call_sid, status="Order — awaiting choice")
         return _xml(
             _say("Sure. Would you like to place that order with me now, or would you prefer "
                  "to speak with Antonio?") +
@@ -568,19 +587,26 @@ async def _respond(body):
 
 @app.post("/receptionist/recording")
 async def recording(request: Request):
-    """Voicemail callback — transcribe → Telegram + log."""
+    """Voicemail callback — transcribe → Telegram + log + ticket."""
     body = await request.form()
     from_number = body.get("From", "")
+    call_sid = body.get("CallSid", "")
     transcript = (body.get("TranscriptionText") or "").strip()
 
     if transcript:
         _notify_captain("📞 New voicemail", f"New voicemail\nFrom: {from_number}\nTranscript: {transcript}")
         _log_contact(from_number, "reengage", f"voicemail: {transcript[:200]}")
+        if call_sid:
+            _ticket_log(call_sid, {"ts": datetime.now(timezone.utc).isoformat(),
+                                   "who": "caller", "text": f"voicemail: {transcript}"})
+            _close_ticket(call_sid, "Voicemail left", disposition="open")
         return _xml(_say("Thank you. Your message has been sent. Goodbye.") + "<Hangup/>")
 
     # no transcript → still notify of the missed call
     _notify_captain("📞 Missed call", f"Missed call (no message)\nFrom: {from_number}")
     _log_contact(from_number, "voicemail", "missed call, no message")
+    if call_sid:
+        _close_ticket(call_sid, "Missed call", disposition="open")
     return _xml(_say("Thank you. Goodbye.") + "<Hangup/>")
 
 
