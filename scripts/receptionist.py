@@ -183,6 +183,61 @@ def _log_contact(phone, outcome, note, want_prices=None):
         pass
 
 
+# --- reverse lookup + courtesy loop (reuses order_processor's order_email) ---
+_CUSTOMERS = {}  # CallSid -> reverse-lookup result
+
+
+def _courtesy(call_sid, from_number, quote=None):
+    """Reverse lookup + phone log on every call; full order email + PDF on order."""
+    import sys as _sys
+    if "/root/.openclaw/workspace/soa-swooah/soa" not in _sys.path:
+        _sys.path.insert(0, "/root/.openclaw/workspace/soa-swooah/soa")
+    try:
+        import soa_courtesy as _sc
+    except Exception:
+        return None
+    customer = _CUSTOMERS.get(call_sid)
+    if customer is None:
+        customer = _sc.reverse_lookup(from_number)
+        _sc.log_call(from_number, customer=customer, outcome="call")
+        _CUSTOMERS[call_sid] = customer
+    if quote is not None:
+        _courtesy_order(_sc, from_number, customer, quote)
+    return customer
+
+
+def _courtesy_order(_sc, from_number, customer, quote):
+    try:
+        import order_processor as _op
+    except Exception:
+        return
+    c = customer or {}
+    q = dict(quote)
+    q["business_name"] = c.get("business", "")
+    q["manager_name"] = c.get("name", "")
+    q["email"] = c.get("email", "")
+    q["address"] = c.get("shipping_address", "") or ""
+    q["city"] = q["state"] = q["zip"] = ""
+    q["date"] = datetime.now().strftime("%m/%d/%Y")
+    q["special_instructions"] = ""
+    q["tax_rate"] = 0.09
+    try:
+        email = _op.order_email(q)
+        _sc.send_order_email(f"New Customer Order Submitted — {q.get('po','')}", email)
+    except Exception:
+        pass
+    # customer-facing courtesy PDF
+    try:
+        order_for_pdf = {"id": q.get("po", ""), "name": q.get("manager_name", ""),
+                         "phone": from_number,
+                         "items": [{"key": l["sku"], "name": l["name"], "qty": l["qty"],
+                                    "unit_cents": int(round(l["sell"] / l["qty"] * 100))}
+                                   for l in q.get("lines", []) if l.get("qty")]}
+        _sc.generate_courtesy_invoice(customer, order_for_pdf, phone=from_number)
+    except Exception:
+        pass
+
+
 @app.post("/receptionist/voice")
 async def voice(request: Request):
     """Greeting + route by intent (Miles)."""
@@ -190,6 +245,9 @@ async def voice(request: Request):
     call_sid = body.get("CallSid", "")
     from_number = body.get("From", "")
     speech = (body.get("SpeechResult") or "").strip()
+
+    # Reverse lookup + phone log: know who called, no matter what.
+    _courtesy(call_sid, from_number)
 
     if call_sid and call_sid not in HISTORY:
         HISTORY[call_sid] = []
@@ -288,12 +346,8 @@ async def _respond(body):
                                  "supplies", "supply", "thermal paper", "paper", "ribbons", "ribbon"]):
         items, quote = _push_order(from_number, speech)
         _log_contact(from_number, "order", f"voice order: {speech[:200]}")
-        q = ""
-        if quote:
-            items_str = ", ".join(f"{l['qty']}x {l['sku']}" for l in quote["lines"])
-            q = (f"\n\nItems: {items_str}"
-                 f"\nSubtotal ${quote['subtotal']:.2f} + ship ${quote['shipping']:.2f} = ${quote['total']:.2f}")
-        _notify_captain("🛒 Voice order", f"Voice order\nFrom: {from_number}\n{speech}{q}")
+        # Full 'New Customer Order Submitted' email (cost + profit) + courtesy PDF.
+        _courtesy(call_sid, from_number, quote)
         return _xml(
             _say("Thanks for calling. Let me connect you with Antonio to take your order.") +
             f"<Dial timeout=\"20\">{FORWARD_NUMBER}</Dial>"
