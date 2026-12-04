@@ -27,6 +27,9 @@ MODEL = os.environ.get("RECEPTIONIST_MODEL", "qwen2.5:14b")
 OPENAI_API_KEY = os.environ.get("OPENAI_API_KEY", "")
 OPENAI_BASE_URL = os.environ.get("OPENAI_BASE_URL", "https://api.openai.com/v1")
 OPENAI_MODEL = os.environ.get("OPENAI_MODEL", "gpt-6-sol")
+DEEPSEEK_API_KEY = os.environ.get("DEEPSEEK_API_KEY", "")
+DEEPSEEK_BASE_URL = os.environ.get("DEEPSEEK_BASE_URL", "https://api.deepseek.com")
+DEEPSEEK_MODEL = os.environ.get("DEEPSEEK_MODEL", "deepseek-chat")
 FORWARD_NUMBER = os.environ.get("RECEPTIONIST_FORWARD", "+14155719724")
 PERSONAL_NUMBER = os.environ.get("RECEPTIONIST_PERSONAL", "+14155326834")
 TELEGRAM_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "")
@@ -48,7 +51,8 @@ SYSTEM_PROMPT = (
     "number, and what they need, then say someone will follow up shortly.\n\n"
     "Keep every reply to 1-2 short sentences. Never repeat the greeting. "
     "After answering, ask if there's anything else you can help them with. "
-    "Only thank them and say goodbye when the caller is clearly finished. "
+    "When the caller is clearly finished, thank them for their call and say goodbye — "
+    "close with 'Thank you for choosing Performance Supply Depot. Have a great day!' "
     "Say 'Performance Supply Depot', never an abbreviation. "
     "Our website is psdepot.com — never invent a different URL."
 )
@@ -83,28 +87,49 @@ def _xml(body):
                              media_type="application/xml")
 
 
+def _openai_chat(messages):
+    r = requests.post(
+        f"{OPENAI_BASE_URL}/chat/completions",
+        json={"model": OPENAI_MODEL, "messages": messages, "max_completion_tokens": 300},
+        headers={"Authorization": f"Bearer {OPENAI_API_KEY}"},
+        timeout=30,
+    )
+    return r.json()["choices"][0]["message"]["content"].strip()
+
+
+def _deepseek_chat(messages):
+    r = requests.post(
+        f"{DEEPSEEK_BASE_URL}/chat/completions",
+        json={"model": DEEPSEEK_MODEL, "messages": messages, "max_tokens": 300},
+        headers={"Authorization": f"Bearer {DEEPSEEK_API_KEY}"},
+        timeout=30,
+    )
+    return r.json()["choices"][0]["message"]["content"].strip()
+
+
+def _ollama_chat(messages):
+    r = requests.post(
+        f"{OLLAMA}/v1/chat/completions",
+        json={"model": MODEL, "messages": messages, "temperature": 0.4, "max_tokens": 150},
+        timeout=30,
+    )
+    return r.json()["choices"][0]["message"]["content"].strip()
+
+
 def _ollama(messages):
-    """Call the LLM backend (OpenAI GPT-6 if a key is set, else local Ollama)."""
+    """LLM backend chain: OpenAI (primary) -> DeepSeek -> Ollama (Mort_II)."""
+    backends = []
     if OPENAI_API_KEY:
+        backends.append(_openai_chat)
+    if DEEPSEEK_API_KEY:
+        backends.append(_deepseek_chat)
+    backends.append(_ollama_chat)
+    for fn in backends:
         try:
-            r = requests.post(
-                f"{OPENAI_BASE_URL}/chat/completions",
-                json={"model": OPENAI_MODEL, "messages": messages, "max_completion_tokens": 300},
-                headers={"Authorization": f"Bearer {OPENAI_API_KEY}"},
-                timeout=30,
-            )
-            return r.json()["choices"][0]["message"]["content"].strip()
+            return fn(messages)
         except Exception:
-            pass  # fall through to Ollama
-    try:
-        r = requests.post(
-            f"{OLLAMA}/v1/chat/completions",
-            json={"model": MODEL, "messages": messages, "temperature": 0.4, "max_tokens": 150},
-            timeout=30,
-        )
-        return r.json()["choices"][0]["message"]["content"].strip()
-    except Exception as e:
-        return "One moment, I'll have someone follow up with you shortly."
+            continue
+    return "One moment, I'll have someone follow up with you shortly."
 
 
 async def _background_llm(call_sid, prompt, history):
@@ -238,6 +263,37 @@ def _courtesy_order(_sc, from_number, customer, quote):
         pass
 
 
+def _order_recap_sms(from_number, customer, quote):
+    """Send the caller a recap SMS (approved wording) with order details. Returns SID or None."""
+    import sys as _sys
+    if "/root/.openclaw/workspace/scripts" not in _sys.path:
+        _sys.path.insert(0, "/root/.openclaw/workspace/scripts")
+    try:
+        from sms import send_sms
+    except Exception:
+        return None
+    c = customer or {}
+    q = quote or {}
+    business = c.get("business") or c.get("name") or "your business"
+    location = c.get("shipping_address") or "your shipping location"
+    lines = q.get("lines") or []
+    items = ", ".join(f"{l.get('name')} x{l.get('qty')}" for l in lines if l.get("qty")) or "your items"
+    total = q.get("total")
+    total_s = f"${total:,.2f}" if total is not None else "TBD"
+    body = (
+        "Performance Supply Depot — Thank you for your call today! Here's what we noted:\n\n"
+        "Supply order\n\n"
+        f"Call from {from_number}, {business}, your call back number is {from_number}.\n\n"
+        f"Your order: {business}, shipping to {location}. Items: {items}. Total due: {total_s}.\n\n"
+        "Thank you for choosing Performance Supply Depot.\n\n"
+        "Reply to this text if anything needs changing or adding. Reply STOP to opt out."
+    )
+    try:
+        return send_sms(from_number, body)
+    except Exception:
+        return None
+
+
 @app.post("/receptionist/voice")
 async def voice(request: Request):
     """Greeting + route by intent (Miles)."""
@@ -347,10 +403,13 @@ async def _respond(body):
         items, quote = _push_order(from_number, speech)
         _log_contact(from_number, "order", f"voice order: {speech[:200]}")
         # Full 'New Customer Order Submitted' email (cost + profit) + courtesy PDF.
-        _courtesy(call_sid, from_number, quote)
+        customer = _courtesy(call_sid, from_number, quote)
+        # Recap SMS to the caller (approved wording) + verbal thank-you to close the call.
+        _order_recap_sms(from_number, customer, quote)
         return _xml(
-            _say("Thanks for calling. Let me connect you with Antonio to take your order.") +
-            f"<Dial timeout=\"20\">{FORWARD_NUMBER}</Dial>"
+            _say("Thanks for calling. I've noted your order and I'm sending you a confirmation text now. "
+                 "Thank you for choosing Performance Supply Depot. Have a great day!") +
+            "<Hangup/>"
         )
 
     # otherwise: conversational turn via Ollama — two-phase. Answer fast with a hold,
