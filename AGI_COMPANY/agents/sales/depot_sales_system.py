@@ -125,10 +125,10 @@ class DepotSalesSystem:
                 "email": "info@psdepot.com",
                 "website": "https://psdepot.com",
                 "years_in_business": 19,  # Since 2005
-                "location": "Las Vegas, NV",
+                "location": "California",
                 "customers_served": "10,000+",
                 "same_day_delivery": True,
-                "service_area": "Las Vegas metro area"
+                "service_area": "United States"
             },
             "objection_handling": {
                 "too_expensive": [
