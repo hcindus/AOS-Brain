@@ -64,6 +64,7 @@ ANTONIO_ASKED = set()   # CallSids where we've asked "business or personal?"
 PENDING = {}            # CallSid -> the finished LLM reply (two-phase)
 POLL_BUDGET = int(os.environ.get("RECEPTIONIST_POLL_BUDGET", "25"))  # 25 polls * 2s = ~50s
 ORDER_PENDING = {}      # CallSid -> original order utterance (awaiting "agent or Antonio?")
+ORDER_TAKING = {}       # CallSid -> {items, quote, business, address, stage} (sales collects order)
 TEXT_FALLBACK_SENT = set()  # CallSids already texted the "reply with details" fallback
 TICKET_IDS = {}         # CallSid -> ticket row id
 INITIAL_REQUESTS = {}   # CallSid -> first utterance (the ticket's "initial request")
@@ -392,6 +393,41 @@ def _open_ticket(call_sid, from_number, customer):
         return None
 
 
+def _finalize_order(call_sid, from_number, ot):
+    """Sales has collected the order — fire invoice + recap SMS + close the ticket."""
+    quote = ot.get("quote") or {}
+    business = ot.get("business", "")
+    address = ot.get("address", "")
+    q = dict(quote)
+    q["business_name"] = business
+    q["manager_name"] = ot.get("name", "")
+    q["email"] = ""
+    q["address"] = address
+    q["city"] = q["state"] = q["zip"] = ""
+    q["date"] = datetime.now().strftime("%m/%d/%Y")
+    q["special_instructions"] = ""
+    q["tax_rate"] = 0.09
+    customer = {"business": business, "shipping_address": address,
+                "name": ot.get("name", ""), "email": ""}
+    _order_recap_sms(from_number, customer, quote)
+    try:
+        import fire_invoice as _fi
+        _fi.fire_invoice(q, customer_email="")  # no customer email on voice orders (SMS confirms)
+    except Exception as e:
+        print("[order] fire_invoice error:", e)
+    if quote and quote.get("lines"):
+        _close_ticket(call_sid, "Order — invoiced", disposition="closed",
+                      log_entry={"ts": datetime.now(timezone.utc).isoformat(),
+                                 "who": "system", "text": "invoice generated"})
+    else:
+        _ticket(call_sid, status="Order — awaiting invoice")
+    return _xml(
+        _say("Perfect, I've got your order and I'm sending you a confirmation text now. "
+             "Thank you for choosing Performance Supply Depot. Have a great day!") +
+        "<Hangup/>"
+    )
+
+
 @app.post("/receptionist/voice")
 async def voice(request: Request):
     """Greeting + route by intent (Miles)."""
@@ -466,6 +502,22 @@ async def _respond(body):
         _ticket(call_sid, initial_request=speech)
     _ticket_log(call_sid, {"ts": datetime.now(timezone.utc).isoformat(), "who": "caller", "text": speech})
 
+    # Sales is mid-way through collecting an order.
+    if call_sid in ORDER_TAKING:
+        ot = ORDER_TAKING[call_sid]
+        if ot.get("stage") == "address":
+            ot["address"] = speech
+            if not ot["business"]:
+                ot["stage"] = "business"
+                return _xml(
+                    _say("Thanks. And the business name?") +
+                    f"<Gather input=\"speech\" action=\"{PUBLIC_URL}/respond\" speechTimeout=\"auto\" timeout=\"10\" />"
+                )
+        elif ot.get("stage") == "business":
+            ot["business"] = speech
+        ORDER_TAKING.pop(call_sid, None)
+        return _finalize_order(call_sid, from_number, ot)
+
     # Answer to "is this business or personal?" (asked below when they name Antonio).
     if call_sid in ANTONIO_ASKED:
         ANTONIO_ASKED.discard(call_sid)
@@ -497,24 +549,30 @@ async def _respond(body):
                 _say("Sure, let me get Antonio for you now.") +
                 f"<Dial timeout=\"20\">{FORWARD_NUMBER}</Dial>"
             )
-        # Agent takes the order: combine the original order utterance with this turn's reply.
+        # Agent takes the order: parse + reverse lookup, then SALES collects any missing info.
         combined = (order_speech + " " + speech).strip()
         items, quote = _push_order(from_number, combined)
         _log_contact(from_number, "order", f"voice order (agent): {combined[:200]}")
-        customer = _courtesy(call_sid, from_number, quote)  # generates invoice (email + courtesy PDF)
-        _order_recap_sms(from_number, customer, quote)
-        if quote and quote.get("lines"):
-            # Invoice generated — resolve the ticket.
-            _close_ticket(call_sid, "Order — invoiced", disposition="closed",
-                          log_entry={"ts": datetime.now(timezone.utc).isoformat(),
-                                     "who": "system", "text": "invoice generated"})
-        else:
-            _ticket(call_sid, status="Order — awaiting invoice")
-        return _xml(
-            _say("Thanks. I've noted your order and I'm sending you a confirmation text now. "
-                 "Thank you for choosing Performance Supply Depot. Have a great day!") +
-            "<Hangup/>"
-        )
+        customer = _courtesy(call_sid, from_number)  # reverse lookup only (no invoice yet)
+        c = customer or {}
+        ot = {"items": items, "quote": quote, "business": c.get("business", ""),
+              "address": c.get("shipping_address", ""), "stage": None}
+        if not ot["address"]:
+            ot["stage"] = "address"
+            ORDER_TAKING[call_sid] = ot
+            return _xml(
+                _say("Great, let's get that order set up. What's the shipping address?") +
+                f"<Gather input=\"speech\" action=\"{PUBLIC_URL}/respond\" speechTimeout=\"auto\" timeout=\"10\" />"
+            )
+        if not ot["business"]:
+            ot["stage"] = "business"
+            ORDER_TAKING[call_sid] = ot
+            return _xml(
+                _say("Great, let's get that order set up. What's the business name?") +
+                f"<Gather input=\"speech\" action=\"{PUBLIC_URL}/respond\" speechTimeout=\"auto\" timeout=\"10\" />"
+            )
+        # All customer info known — finalize immediately.
+        return _finalize_order(call_sid, from_number, ot)
 
     # Frustrated caller → acknowledge + get Antonio.
     if _is_frustrated(speech):
