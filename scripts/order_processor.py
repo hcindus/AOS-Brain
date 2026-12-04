@@ -114,7 +114,7 @@ Business Name:
 
 Manager:
 {order.get('manager_name','')}
-{order.get('email','')}
+{order.get('email','')} {order.get('phone','')}
 
 Ship To:
 {ship}

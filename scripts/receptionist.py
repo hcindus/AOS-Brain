@@ -247,13 +247,14 @@ def _courtesy_order(_sc, from_number, customer, quote):
     q["business_name"] = c.get("business", "")
     q["manager_name"] = c.get("name", "")
     q["email"] = c.get("email", "")
+    q["phone"] = c.get("phone", "") or ""
     q["address"] = c.get("address", "") or c.get("shipping_address", "") or ""
     q["city"] = c.get("city", "") or ""
     q["state"] = c.get("state", "") or ""
     q["zip"] = c.get("zip", "") or ""
     q["date"] = datetime.now().strftime("%m/%d/%Y")
     q["special_instructions"] = ""
-    q["tax_rate"] = 0.09
+    # tax_rate flows from the catalog (single source of truth) via process_order().
     # Fire the three order emails (cost summary → info@psdepot.com, vendor review →
     # info@psdepot.com, customer courtesy invoice → customer), all on one SLS- PO.
     customer_email = c.get("email") or ""
@@ -404,13 +405,13 @@ def _finalize_order(call_sid, from_number, ot):
     q["business_name"] = business
     q["manager_name"] = ot.get("name", "")
     q["email"] = ""
+    q["phone"] = ot.get("phone", "") or ""
     q["address"] = address
     q["city"] = ot.get("city", "") or ""
     q["state"] = ot.get("state", "") or ""
     q["zip"] = ot.get("zip", "") or ""
     q["date"] = datetime.now().strftime("%m/%d/%Y")
     q["special_instructions"] = ""
-    q["tax_rate"] = 0.09
     customer = {"business": business, "shipping_address": address,
                 "name": ot.get("name", ""), "email": ""}
     _order_recap_sms(from_number, customer, quote)
@@ -562,7 +563,7 @@ async def _respond(body):
         ot = {"items": items, "quote": quote, "business": c.get("business", ""),
               "address": c.get("address", "") or c.get("shipping_address", ""),
               "city": c.get("city", ""), "state": c.get("state", ""), "zip": c.get("zip", ""),
-              "stage": None}
+              "phone": c.get("phone", ""), "stage": None}
         if not ot["address"]:
             ot["stage"] = "address"
             ORDER_TAKING[call_sid] = ot

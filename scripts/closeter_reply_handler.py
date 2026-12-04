@@ -174,9 +174,24 @@ def main():
             summ = None
             if items:
                 summ = op.process_order(items)
+                # Reverse-lookup the customer (by reply-to email, then sender name) so the
+                # order carries their real business/address/phone — not empty placeholders.
+                cust = {}
+                try:
+                    import customer_lookup as _cl
+                    cust = _cl.lookup_customer(email=to_email) \
+                        or _cl.lookup_customer(name=frm) or {}
+                except Exception:
+                    cust = {}
                 summ.update({
-                    "business_name": "", "manager_name": "", "email": to_email or frm,
-                    "address": "", "city": "", "state": "", "zip": "",
+                    "business_name": cust.get("name") or cust.get("dba_name") or "",
+                    "manager_name": cust.get("contact_name") or "",
+                    "email": to_email or cust.get("email") or frm,
+                    "phone": cust.get("phone") or "",
+                    "address": cust.get("address") or "",
+                    "city": cust.get("city") or "",
+                    "state": cust.get("state") or "",
+                    "zip": cust.get("zip") or "",
                     "date": datetime.now().strftime("%m/%d/%Y"),
                     "special_instructions": "",
                 })
