@@ -149,7 +149,14 @@ Special Instructions:
 VENDOR ORDER FORMAT (COPY & PASTE BELOW)
 ----------------------------------------
 
+Ship To:
+{order.get('business_name','')}
+{ship}
+
+Items:
 {vendor}
+
+Special Instructions: {order.get('special_instructions','') or 'None'}
 
 Thank you,
 Performance Supply Depot LLC"""

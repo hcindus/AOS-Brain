@@ -247,8 +247,10 @@ def _courtesy_order(_sc, from_number, customer, quote):
     q["business_name"] = c.get("business", "")
     q["manager_name"] = c.get("name", "")
     q["email"] = c.get("email", "")
-    q["address"] = c.get("shipping_address", "") or ""
-    q["city"] = q["state"] = q["zip"] = ""
+    q["address"] = c.get("address", "") or c.get("shipping_address", "") or ""
+    q["city"] = c.get("city", "") or ""
+    q["state"] = c.get("state", "") or ""
+    q["zip"] = c.get("zip", "") or ""
     q["date"] = datetime.now().strftime("%m/%d/%Y")
     q["special_instructions"] = ""
     q["tax_rate"] = 0.09
@@ -403,7 +405,9 @@ def _finalize_order(call_sid, from_number, ot):
     q["manager_name"] = ot.get("name", "")
     q["email"] = ""
     q["address"] = address
-    q["city"] = q["state"] = q["zip"] = ""
+    q["city"] = ot.get("city", "") or ""
+    q["state"] = ot.get("state", "") or ""
+    q["zip"] = ot.get("zip", "") or ""
     q["date"] = datetime.now().strftime("%m/%d/%Y")
     q["special_instructions"] = ""
     q["tax_rate"] = 0.09
@@ -556,7 +560,9 @@ async def _respond(body):
         customer = _courtesy(call_sid, from_number)  # reverse lookup only (no invoice yet)
         c = customer or {}
         ot = {"items": items, "quote": quote, "business": c.get("business", ""),
-              "address": c.get("shipping_address", ""), "stage": None}
+              "address": c.get("address", "") or c.get("shipping_address", ""),
+              "city": c.get("city", ""), "state": c.get("state", ""), "zip": c.get("zip", ""),
+              "stage": None}
         if not ot["address"]:
             ot["stage"] = "address"
             ORDER_TAKING[call_sid] = ot

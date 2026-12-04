@@ -98,7 +98,8 @@ def fire_invoice(order, customer_email=None, source="manual"):
     results = {}
 
     body = f"Source: {source}\n{body}"
-    subj = f"[{source.upper()}] New order — {order.get('business_name','') or order.get('manager_name','') or 'customer'}"
+    biz = order.get('business_name','') or order.get('manager_name','') or 'customer'
+    subj = f"Customer Order — {biz} — PO {po} [{source.upper()}]"
     results["summary"] = _smtp_send(OWNER_EMAIL, subj, body)
 
     # 2. Vendor blind-drop PO → vendor (if enabled) + review copy to info@psdepot.com
