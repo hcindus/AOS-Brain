@@ -325,6 +325,24 @@ def _send_text_fallback(from_number):
         return None
 
 
+def _send_call_confirmation(from_number):
+    """Proactive text at the start of an inbound call — confirm the call + invite reply."""
+    import sys as _sys
+    if "/root/.openclaw/workspace/scripts" not in _sys.path:
+        _sys.path.insert(0, "/root/.openclaw/workspace/scripts")
+    try:
+        from sms import send_sms
+    except Exception:
+        return None
+    body = ("Hi, this is Miles at Performance Supply Depot — thanks for calling! "
+            "If it's easier, reply to this text with your business name and what you need, "
+            "and we'll take care of it. Reply STOP to opt out.")
+    try:
+        return send_sms(from_number, body)
+    except Exception:
+        return None
+
+
 @app.post("/receptionist/voice")
 async def voice(request: Request):
     """Greeting + route by intent (Miles)."""
@@ -341,6 +359,9 @@ async def voice(request: Request):
 
     # First turn: greeting. Subsequent turns: hand to the LLM responder.
     if not speech:
+        if call_sid and call_sid not in TEXT_FALLBACK_SENT:
+            TEXT_FALLBACK_SENT.add(call_sid)
+            _send_call_confirmation(from_number)
         return _xml(
             _say("Thanks for calling Performance Supply Depot. This is Miles. Are you calling about "
                  "a repair, ordering supplies, or something else?") +
