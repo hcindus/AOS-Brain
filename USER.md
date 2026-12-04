@@ -13,6 +13,9 @@ _Learn about the person you're helping. Update this as you go._
 - **Pronouns:** He/Him
 - **Timezone:** UTC (04:47 AM local)
 - **Email:** Antonio.hudnall@gmail.com
+- **Cell:** 415-532-6834 (+14155326834)
+- **Cell 2:** 415-571-9724 (+14155719724)
+- **Carrier:** Metro by T-Mobile (prepaid)
 - **Notes:** Commander of AGI Company. Accesses via openclaw-tui. Managing multiple VPS systems (Miles.cloud, Mortimer VPS). Focus on trading bots, agent manifests, security audits.
 - **Birthday:** January 31, 1970 (Aquarius)
 

@@ -291,7 +291,8 @@ def _order_recap_sms(from_number, customer, quote):
         f"Call from {from_number}, {business}, your call back number is {from_number}.\n\n"
         f"Your order: {business}, shipping to {location}. Items: {items}. Total due: {total_s}.\n\n"
         "Thank you for choosing Performance Supply Depot.\n\n"
-        "Reply to this text if anything needs changing or adding. Reply STOP to opt out."
+        "Reply to this text if anything needs changing or adding. "
+        "Msg & data rates may apply. Reply STOP to cancel. Reply HELP for help."
     )
     try:
         return send_sms(from_number, body)
@@ -321,7 +322,7 @@ def _send_text_fallback(from_number):
     body = ("Hi, this is Miles from Performance Supply Depot. We're having trouble hearing you on "
             "the call — no problem. Just reply to this text with your business name, what you need "
             "to order, and a shipping address, and we'll take care of it right away. "
-            "Reply STOP to opt out.")
+            "Msg & data rates may apply. Reply STOP to cancel. Reply HELP for help.")
     try:
         return send_sms(from_number, body)
     except Exception:
@@ -339,7 +340,8 @@ def _send_call_confirmation(from_number):
         return None
     body = ("Hi, this is Miles at Performance Supply Depot — thanks for calling! "
             "If it's easier, reply to this text with your business name and what you need, "
-            "and we'll take care of it. Reply STOP to opt out.")
+            "and we'll take care of it. "
+            "Msg & data rates may apply. Reply STOP to cancel. Reply HELP for help.")
     try:
         return send_sms(from_number, body)
     except Exception:
