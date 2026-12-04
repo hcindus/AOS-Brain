@@ -558,12 +558,12 @@ async def _respond(body):
                 _items_s = ", ".join(f"{l.get('name')} x{l.get('qty')}" for l in _lines if l.get("qty")) or "see call"
                 _total = (_quote or {}).get("total")
                 _total_s = f"${_total:,.2f}" if _total is not None else "TBD"
-                _telegram(
-                    f"📞 Order — customer wants to speak with you\n"
-                    f"Caller: {from_number}\n"
-                    f"Items: {_items_s}\n"
-                    f"Total: {_total_s}"
-                )
+                _biz = (_courtesy(call_sid, from_number) or {}).get("business") or ""
+                _parts = ["📞 Order — customer wants to speak with you"]
+                if _biz:
+                    _parts.append(f"Business: {_biz}")
+                _parts += [f"Caller: {from_number}", f"Items: {_items_s}", f"Total: {_total_s}"]
+                _telegram("\n".join(_parts))
             except Exception:
                 pass
             return _xml(
