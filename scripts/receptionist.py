@@ -504,9 +504,15 @@ async def _respond(body):
         combined = (order_speech + " " + speech).strip()
         items, quote = _push_order(from_number, combined)
         _log_contact(from_number, "order", f"voice order (agent): {combined[:200]}")
-        customer = _courtesy(call_sid, from_number, quote)
+        customer = _courtesy(call_sid, from_number, quote)  # generates invoice (email + courtesy PDF)
         _order_recap_sms(from_number, customer, quote)
-        _ticket(call_sid, status="Order — awaiting invoice")
+        if quote and quote.get("lines"):
+            # Invoice generated — resolve the ticket.
+            _close_ticket(call_sid, "Order — invoiced", disposition="closed",
+                          log_entry={"ts": datetime.now(timezone.utc).isoformat(),
+                                     "who": "system", "text": "invoice generated"})
+        else:
+            _ticket(call_sid, status="Order — awaiting invoice")
         return _xml(
             _say("Thanks. I've noted your order and I'm sending you a confirmation text now. "
                  "Thank you for choosing Performance Supply Depot. Have a great day!") +
