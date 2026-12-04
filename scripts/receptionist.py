@@ -63,6 +63,8 @@ OUTBOUND_CALLS = set()  # CallSids that originated as outbound cold-calls
 ANTONIO_ASKED = set()   # CallSids where we've asked "business or personal?"
 PENDING = {}            # CallSid -> the finished LLM reply (two-phase)
 POLL_BUDGET = int(os.environ.get("RECEPTIONIST_POLL_BUDGET", "25"))  # 25 polls * 2s = ~50s
+ORDER_PENDING = {}      # CallSid -> original order utterance (awaiting "agent or Antonio?")
+TEXT_FALLBACK_SENT = set()  # CallSids already texted the "reply with details" fallback
 
 
 OUTBOUND_SYSTEM_PROMPT = (
@@ -294,6 +296,35 @@ def _order_recap_sms(from_number, customer, quote):
         return None
 
 
+def _is_frustrated(text):
+    t = (text or "").lower()
+    return any(k in t for k in [
+        "frustrat", "angry", "upset", "annoy", "ridiculous", "unbelievable",
+        "wasting my time", "i've said", "i already said", "i keep saying",
+        "this is the third time", "third time", "forget it", "terrible", "awful",
+        "you don't understand", "not understanding", "don't understand",
+    ])
+
+
+def _send_text_fallback(from_number):
+    """Text the caller an alternative channel when voice isn't being understood."""
+    import sys as _sys
+    if "/root/.openclaw/workspace/scripts" not in _sys.path:
+        _sys.path.insert(0, "/root/.openclaw/workspace/scripts")
+    try:
+        from sms import send_sms
+    except Exception:
+        return None
+    body = ("Hi, this is Miles from Performance Supply Depot. We're having trouble hearing you on "
+            "the call — no problem. Just reply to this text with your business name, what you need "
+            "to order, and a shipping address, and we'll take care of it right away. "
+            "Reply STOP to opt out.")
+    try:
+        return send_sms(from_number, body)
+    except Exception:
+        return None
+
+
 @app.post("/receptionist/voice")
 async def voice(request: Request):
     """Greeting + route by intent (Miles)."""
@@ -345,8 +376,11 @@ async def _respond(body):
     from_number = body.get("From", "")
     speech = (body.get("SpeechResult") or "").strip().lower()
 
-    # No speech detected (caller was silent or too quiet). Re-ask once, then transfer.
+    # No speech detected (caller was silent or too quiet). Text fallback + re-ask.
     if not speech:
+        if call_sid and call_sid not in TEXT_FALLBACK_SENT:
+            TEXT_FALLBACK_SENT.add(call_sid)
+            _send_text_fallback(from_number)
         return _xml(
             _say("Sorry, I didn't catch that. Are you calling about a repair, ordering supplies, "
                  "or something else?") +
@@ -363,6 +397,42 @@ async def _respond(body):
         return _xml(
             _say("Thanks for calling. Let me connect you now.") +
             f"<Dial timeout=\"20\">{target}</Dial>"
+        )
+
+    # Awaiting the "agent or Antonio?" answer for a pending order.
+    if call_sid in ORDER_PENDING:
+        order_speech = ORDER_PENDING.pop(call_sid)
+        if _is_frustrated(speech):
+            _log_contact(from_number, "interested", "frustrated during order — forwarded to Antonio")
+            return _xml(
+                _say("I'm sorry for the trouble. Let me get Antonio on the line for you right now.") +
+                f"<Dial timeout=\"20\">{FORWARD_NUMBER}</Dial>"
+            )
+        if any(k in speech for k in ["antonio", "him", "owner", "manager", "person", "human",
+                                     "speak to", "talk to"]):
+            _log_contact(from_number, "interested", "caller chose Antonio for order")
+            return _xml(
+                _say("Sure, let me get Antonio for you now.") +
+                f"<Dial timeout=\"20\">{FORWARD_NUMBER}</Dial>"
+            )
+        # Agent takes the order: combine the original order utterance with this turn's reply.
+        combined = (order_speech + " " + speech).strip()
+        items, quote = _push_order(from_number, combined)
+        _log_contact(from_number, "order", f"voice order (agent): {combined[:200]}")
+        customer = _courtesy(call_sid, from_number, quote)
+        _order_recap_sms(from_number, customer, quote)
+        return _xml(
+            _say("Thanks. I've noted your order and I'm sending you a confirmation text now. "
+                 "Thank you for choosing Performance Supply Depot. Have a great day!") +
+            "<Hangup/>"
+        )
+
+    # Frustrated caller → acknowledge + get Antonio.
+    if _is_frustrated(speech):
+        _log_contact(from_number, "interested", "caller frustrated — forwarded to Antonio")
+        return _xml(
+            _say("I'm really sorry about that. Let me get Antonio on the line for you right now.") +
+            f"<Dial timeout=\"20\">{FORWARD_NUMBER}</Dial>"
         )
 
     # Caller specifically asked for Antonio → ask business or personal.
@@ -400,16 +470,13 @@ async def _respond(body):
 
     if any(k in speech for k in ["order", "buy", "purchase", "reorder", "want to order",
                                  "supplies", "supply", "thermal paper", "paper", "ribbons", "ribbon"]):
-        items, quote = _push_order(from_number, speech)
-        _log_contact(from_number, "order", f"voice order: {speech[:200]}")
-        # Full 'New Customer Order Submitted' email (cost + profit) + courtesy PDF.
-        customer = _courtesy(call_sid, from_number, quote)
-        # Recap SMS to the caller (approved wording) + verbal thank-you to close the call.
-        _order_recap_sms(from_number, customer, quote)
+        # Offer the choice: agent takes the order, or speak to Antonio.
+        ORDER_PENDING[call_sid] = speech
+        _log_contact(from_number, "order", f"voice order intent: {speech[:200]}")
         return _xml(
-            _say("Thanks for calling. I've noted your order and I'm sending you a confirmation text now. "
-                 "Thank you for choosing Performance Supply Depot. Have a great day!") +
-            "<Hangup/>"
+            _say("Sure. Would you like to place that order with me now, or would you prefer "
+                 "to speak with Antonio?") +
+            f"<Gather input=\"speech\" action=\"{PUBLIC_URL}/respond\" speechTimeout=\"auto\" timeout=\"10\" />"
         )
 
     # otherwise: conversational turn via Ollama — two-phase. Answer fast with a hold,
