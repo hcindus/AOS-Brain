@@ -455,12 +455,15 @@ def _valid_zip(speech):
 
 def _normalize_email(speech):
     """Return a normalized email if the answer looks valid, else None.
-    Handles spoken 'name at domain dot com' -> name@domain.com."""
+    Handles spoken 'name at domain dot com' -> name@domain.com, and strips any
+    trailing period (speech-to-text or a spoken 'period') that would break delivery."""
     import re
     t = (speech or "").strip().lower()
     t = re.sub(r'\s+at\s+', '@', t)
     t = re.sub(r'\s+dot\s+', '.', t)
+    t = re.sub(r'\s+period\s*$', '', t)   # strip a trailing spoken "period"
     t = re.sub(r'\s+', '', t)
+    t = t.rstrip('.').rstrip(',')          # strip a trailing literal period/comma
     return t if re.match(r'^[^@]+@[^@]+\.[^@]+$', t) else None
 
 
