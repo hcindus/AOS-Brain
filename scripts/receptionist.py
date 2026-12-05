@@ -495,7 +495,7 @@ def _review_order(call_sid, from_number, ot):
     biz = ot.get("business") or "your business"
     loc = ", ".join(x for x in [ot.get("address"), ot.get("city"), ot.get("state"), ot.get("zip")] if x)
     readback = (f"Let me review your order. {biz}, shipping to {loc}. "
-                f"You'd like {items_text}. Your total is {total_s}. Is that all correct?")
+                f"Items: {items_text}. Total: {total_s}. Is that correct?")
     return _xml(
         _say(readback) +
         f"<Gather input=\"speech\" action=\"{PUBLIC_URL}/respond\" speechTimeout=\"auto\" timeout=\"10\" />"
