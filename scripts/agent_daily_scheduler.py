@@ -28,9 +28,15 @@ def log(msg):
     print(f"[{ts}] {msg}")
 
 
+# On-demand agents: have real roles but don't tick continuously (they wake on task).
+# Their PENDING_TASKS must still be refreshed daily, even though their heartbeat is
+# stale by design. Mirrors patricia_task_automation.CONTINUOUS_AGENTS (the inverse).
+ON_DEMAND_AGENTS = {"mylzeron", "dusty", "chelios2", "pulp", "jane", "sentinel", "redactor"}
+
+
 def get_active_agents():
-    """Agents whose heartbeat is fresh (< 1 day old) = actually running."""
-    active = []
+    """Agents to refresh daily: continuously-running (fresh heartbeat) + on-demand."""
+    active = set()
     for d in sorted(Path(SANDBOXES).iterdir()):
         if not d.is_dir():
             continue
@@ -38,8 +44,9 @@ def get_active_agents():
         if hb.exists():
             age_h = (datetime.now().timestamp() - hb.stat().st_mtime) / 3600
             if age_h < 24:
-                active.append(d.name)
-    return active
+                active.add(d.name)
+    active |= ON_DEMAND_AGENTS  # on-demand agents refresh regardless of heartbeat
+    return sorted(active)
 
 
 def refresh_pending_tasks(agent):
