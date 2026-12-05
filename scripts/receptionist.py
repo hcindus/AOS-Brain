@@ -418,7 +418,7 @@ def _open_ticket(call_sid, from_number, customer):
 
 # --- order-taking step sequence (what the "sales" flow collects, in order) ---
 _ORDER_STEPS = [
-    ("name", "Wonderful. May I ask your name?"),
+    ("name", ""),  # warm opener injected at runtime via _warm()
     ("business", "And what's the name of your business?"),
     ("address", "What's the street address for delivery?"),
     ("city", "What city?"),
@@ -432,6 +432,8 @@ def _order_missing(ot):
     """Return (field, prompt) for the first missing simple order field, or None."""
     for field, prompt in _ORDER_STEPS:
         if not (ot.get(field) or "").strip():
+            if field == "name":
+                prompt = f"{_warm()}. May I ask your name?"
             return (field, prompt)
     return None
 
@@ -759,14 +761,14 @@ def _finalize_order(call_sid, from_number, ot):
         _ticket(call_sid, status="Order — awaiting invoice")
         _telegram(f"⚠️ Voice order with no items — {business or from_number} (nothing parseable)")
     if ot.get("payment_url"):
-        closing = ("Perfect, I've sent a secure payment link to your phone. "
+        closing = (f"{_warm()}, I've sent a secure payment link to your phone. "
                    "Please complete your payment there. "
                    "Thank you for choosing Performance Supply Depot. Have a great day!")
     elif ot.get("paid"):
-        closing = ("Perfect, your payment has been processed. "
+        closing = (f"{_warm()}, your payment has been processed. "
                    "Thank you for choosing Performance Supply Depot. Have a great day!")
     else:
-        closing = ("Perfect, I've got your order and your invoice is on its way. "
+        closing = (f"{_warm()}, I've got your order and your invoice is on its way. "
                    "Someone may reach out to process payment. "
                    "Thank you for choosing Performance Supply Depot. Have a great day!")
     return _xml(_say(closing) + "<Hangup/>")
