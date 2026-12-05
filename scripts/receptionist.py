@@ -445,6 +445,13 @@ def _parse_qty(speech):
     return 1
 
 
+def _valid_zip(speech):
+    """True if the spoken answer is a plausible US ZIP (5–9 digits, hyphen allowed)."""
+    import re
+    d = re.sub(r'\D', '', speech or "")
+    return 5 <= len(d) <= 9
+
+
 def _sku_for(name):
     """Map a spoken item name to a catalog SKU (quantity-independent)."""
     import sys as _sys
@@ -763,7 +770,11 @@ async def _respond(body):
             return _review_order(call_sid, from_number, ot)
 
         # Simple field (business/address/city/state/zip/email).
-        if stage:
+        if stage == "zip":
+            if not _valid_zip(speech):
+                return _order_gather("That doesn't look like a valid zip code. Please say the 5-digit zip code.")
+            ot["zip"] = speech
+        elif stage:
             ot[stage] = speech
         return _next_order_step(call_sid, from_number, ot)
 
