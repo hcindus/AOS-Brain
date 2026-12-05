@@ -645,19 +645,29 @@ def _finalize_order(call_sid, from_number, ot):
         _total = quote.get("total")
         _total_s = f"${_total:,.2f}" if _total is not None else "TBD"
         _loc = ", ".join(x for x in [address, ot.get("city", ""), ot.get("state", ""), ot.get("zip", "")] if x)
+        _pm = ot.get("payment_method") or ""
+        _paid = "PAID" if ot.get("paid") else "UNPAID"
         _telegram(f"🛒 New voice order — {business or from_number}\n"
-                  f"Items: {_lines}\nTotal: {_total_s}\nShip to: {_loc}")
+                  f"Items: {_lines}\nTotal: {_total_s}\nShip to: {_loc}\n"
+                  f"Payment: {_pm or 'n/a'} ({_paid})")
         _ticket_log(call_sid, {"ts": datetime.now(timezone.utc).isoformat(),
                                "who": "system", "text": "invoice generated"})
-        _close_ticket(call_sid, "Order — invoiced", disposition="closed")
+        if _pm:
+            _ticket_log(call_sid, {"ts": datetime.now(timezone.utc).isoformat(),
+                                   "who": "system", "text": f"payment method: {_pm}"})
+        status = f"Order — invoiced ({_pm})" if _pm else "Order — invoiced"
+        _close_ticket(call_sid, status, disposition="closed")
     else:
         _ticket(call_sid, status="Order — awaiting invoice")
         _telegram(f"⚠️ Voice order with no items — {business or from_number} (nothing parseable)")
-    return _xml(
-        _say("Perfect, I've got your order and I'm sending you a confirmation text now. "
-             "Thank you for choosing Performance Supply Depot. Have a great day!") +
-        "<Hangup/>"
-    )
+    if ot.get("paid"):
+        closing = ("Perfect, your payment has been processed. "
+                   "Thank you for choosing Performance Supply Depot. Have a great day!")
+    else:
+        closing = ("Perfect, I've got your order and your invoice is on its way. "
+                   "Someone may reach out to process payment. "
+                   "Thank you for choosing Performance Supply Depot. Have a great day!")
+    return _xml(_say(closing) + "<Hangup/>")
 
 
 @app.post("/receptionist/voice")
@@ -763,12 +773,39 @@ async def _respond(body):
         # Order review confirmation.
         if stage == "review":
             if _yes(speech):
-                ORDER_TAKING.pop(call_sid, None)
-                return _finalize_order(call_sid, from_number, ot)
+                ot["stage"] = "payment"
+                return _order_gather("Would you like to make a payment now?")
             if _no(speech):
                 ot["stage"] = "change"
                 return _order_gather("No problem. What would you like to change — the quantity or the items?")
             return _review_order(call_sid, from_number, ot)
+
+        # Payment now (yes) or invoice (no).
+        if stage == "payment":
+            if _yes(speech):
+                ot["paid"] = True
+                ot["payment_method"] = "CC"
+                ORDER_TAKING.pop(call_sid, None)
+                return _finalize_order(call_sid, from_number, ot)
+            if _no(speech):
+                ot["stage"] = "payment_method"
+                return _order_gather("No problem. How would you like to pay — credit card, check, or NET30?")
+            return _order_gather("Sorry, I didn't catch that. Would you like to make a payment now? Say yes or no.")
+
+        # Payment method (when not paying now).
+        if stage == "payment_method":
+            t = (speech or "").lower()
+            if "cc" in t or "credit" in t or "card" in t:
+                ot["payment_method"] = "CC"
+            elif "check" in t or "cheque" in t:
+                ot["payment_method"] = "CHECK"
+            elif "net" in t or "30" in t or "invoice" in t or "terms" in t:
+                ot["payment_method"] = "NET30"
+            else:
+                return _order_gather("Sorry, I didn't catch that. Credit card, check, or NET30?")
+            ot["paid"] = False
+            ORDER_TAKING.pop(call_sid, None)
+            return _finalize_order(call_sid, from_number, ot)
 
         # Change request (after review "no").
         if stage == "change":
