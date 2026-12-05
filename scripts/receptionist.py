@@ -540,9 +540,9 @@ def _finalize_order(call_sid, from_number, ot):
         _telegram(f"🛒 New voice order — {business or from_number}\n"
                   f"Items: {_lines}\nTotal: {_total_s}\nShip to: {_loc}")
     if quote and quote.get("lines"):
-        _close_ticket(call_sid, "Order — invoiced", disposition="closed",
-                      log_entry={"ts": datetime.now(timezone.utc).isoformat(),
-                                 "who": "system", "text": "invoice generated"})
+        _ticket_log(call_sid, {"ts": datetime.now(timezone.utc).isoformat(),
+                               "who": "system", "text": "invoice generated"})
+        _close_ticket(call_sid, "Order — invoiced", disposition="closed")
     else:
         _ticket(call_sid, status="Order — awaiting invoice")
     return _xml(
