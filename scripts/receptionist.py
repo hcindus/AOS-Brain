@@ -463,14 +463,42 @@ def _normalize_email(speech):
     return t if re.match(r'^[^@]+@[^@]+\.[^@]+$', t) else None
 
 
+def _digit_fingerprint(text):
+    """Convert spoken number words to a digit string: 'thirteen three oh five' -> '13305'."""
+    import re
+    t = (text or "").lower()
+    words = {
+        "zero": "0", "oh": "0", "o": "0",
+        "one": "1", "two": "2", "three": "3", "four": "4", "five": "5",
+        "six": "6", "seven": "7", "eight": "8", "nine": "9",
+        "ten": "10", "eleven": "11", "twelve": "12", "thirteen": "13",
+        "fourteen": "14", "fifteen": "15", "sixteen": "16", "seventeen": "17",
+        "eighteen": "18", "nineteen": "19", "twenty": "20",
+        "thirty": "30", "forty": "40", "fifty": "50", "sixty": "60",
+        "seventy": "70", "eighty": "80", "ninety": "90",
+    }
+    for w in sorted(words, key=len, reverse=True):
+        t = re.sub(r'\b' + re.escape(w) + r'\b', words[w], t)
+    return re.sub(r'\D', '', t)
+
+
 def _sku_for(name):
     """Map a spoken item name to a catalog SKU (quantity-independent)."""
+    import re
     import sys as _sys
     if "/root/.openclaw/workspace/scripts" not in _sys.path:
         _sys.path.insert(0, "/root/.openclaw/workspace/scripts")
     import order_processor as _op
     parsed = _op.parse_order(name)
-    return parsed[0]["sku"] if parsed else None
+    if parsed:
+        return parsed[0]["sku"]
+    # spoken numbers -> digits, then match a SKU by its digit fingerprint
+    digits = _digit_fingerprint(name)
+    if digits:
+        for p in _op.load_catalog()["products"]:
+            if re.sub(r'\D', '', p["sku"]) == digits:
+                return p["sku"]
+    return None
 
 
 def _build_items(ot):
