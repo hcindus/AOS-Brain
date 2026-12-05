@@ -657,11 +657,21 @@ def _mint_payment_link(ot):
     items = [(it["sku"], it["qty"]) for it in ot.get("items", []) if it.get("sku")]
     if not items:
         return None
+    # compute shipping (matches the invoice's order_processor.shipping_for)
+    shipping_cents = 0
+    try:
+        if "/root/.openclaw/workspace/scripts" not in _sys.path:
+            _sys.path.insert(0, "/root/.openclaw/workspace/scripts")
+        import order_processor as _op
+        shipping_cents = int(round(_op.shipping_for([{"sku": s, "qty": q} for s, q in items]) * 100))
+    except Exception as e:
+        print("[payment] shipping calc error:", e)
     name = ot.get("business") or ot.get("name") or "customer"
     phone = ot.get("phone") or ""
     email = ot.get("email") or ""
     try:
-        r = _sb.create_order(name=name, phone=phone, items=items, notes="voice order", email=email)
+        r = _sb.create_order(name=name, phone=phone, items=items, notes="voice order", email=email,
+                             shipping_cents=shipping_cents)
     except Exception as e:
         print("[payment] create_order error:", e)
         return None
