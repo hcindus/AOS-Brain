@@ -595,25 +595,25 @@ def _finalize_order(call_sid, from_number, ot):
     customer = {"business": business, "shipping_address": address,
                 "name": ot.get("name", ""), "email": ot.get("email", "") or ""}
     _order_recap_sms(from_number, customer, quote)
-    try:
-        import fire_invoice as _fi
-        _fi.fire_invoice(q, customer_email=ot.get("email", "") or "", source="voice")  # voice origin
-    except Exception as e:
-        print("[order] fire_invoice error:", e)
-    # Telegram the Captain with the completed order.
     if quote and quote.get("lines"):
+        try:
+            import fire_invoice as _fi
+            _fi.fire_invoice(q, customer_email=ot.get("email", "") or "", source="voice")
+        except Exception as e:
+            print("[order] fire_invoice error:", e)
+        # Telegram the Captain with the completed order.
         _lines = ", ".join(f"{l.get('name')} x{l.get('qty')}" for l in quote["lines"] if l.get("qty"))
         _total = quote.get("total")
         _total_s = f"${_total:,.2f}" if _total is not None else "TBD"
         _loc = ", ".join(x for x in [address, ot.get("city", ""), ot.get("state", ""), ot.get("zip", "")] if x)
         _telegram(f"🛒 New voice order — {business or from_number}\n"
                   f"Items: {_lines}\nTotal: {_total_s}\nShip to: {_loc}")
-    if quote and quote.get("lines"):
         _ticket_log(call_sid, {"ts": datetime.now(timezone.utc).isoformat(),
                                "who": "system", "text": "invoice generated"})
         _close_ticket(call_sid, "Order — invoiced", disposition="closed")
     else:
         _ticket(call_sid, status="Order — awaiting invoice")
+        _telegram(f"⚠️ Voice order with no items — {business or from_number} (nothing parseable)")
     return _xml(
         _say("Perfect, I've got your order and I'm sending you a confirmation text now. "
              "Thank you for choosing Performance Supply Depot. Have a great day!") +
