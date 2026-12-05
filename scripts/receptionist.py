@@ -789,16 +789,39 @@ def _placeholder_check(address, zip_):
     return signals
 
 
-def _score_and_flag_ai(call_sid, from_number, address="", zip_=""):
-    """Combine STIR + text + placeholder signals; flag ticket + ping if high."""
+def _verify_address(street, city, state, zip_):
+    """Geocode an address via the free US Census geocoder (no key). Returns signal or None."""
+    import urllib.request as _ur, urllib.parse as _up, json as _json
+    full = " ".join(x for x in [street, city, state, zip_] if x).strip()
+    if not full:
+        return "empty_address"
+    q = _up.urlencode({"address": full, "benchmark": "Public_AR_Current", "format": "json"})
+    url = "https://geocoding.geo.census.gov/geocoder/locations/onelineaddress?" + q
+    try:
+        req = _ur.Request(url, headers={"User-Agent": "psdepot-order-desk/1.0"})
+        with _ur.urlopen(req, timeout=10) as r:
+            d = _json.loads(r.read())
+        matches = (d.get("result", {}) or {}).get("addressMatches", []) or []
+        if not matches:
+            return "geocode_no_match"
+        return None  # matched -> address is plausibly real
+    except Exception:
+        return None  # geocoder unreachable -> don't penalize
+
+
+def _score_and_flag_ai(call_sid, from_number, address="", city="", state="", zip_=""):
+    """Combine STIR + text + placeholder + geocode signals; flag ticket + ping if high."""
     texts = CALLER_TURNS.get(call_sid, [])
     text = _detect_ai_caller(texts)
     place = _placeholder_check(address, zip_)
+    geo = _verify_address(address, city, state, zip_)
     signals = text["signals"] + place
+    if geo:
+        signals.append(geo)
     stir = (STIR_STATUS.get(call_sid, "") or "").upper()
     if stir in _STIR_BAD:
         signals.append("stir:" + stir)
-    score = text["score"] + len(place) + (1 if stir in _STIR_BAD else 0)
+    score = text["score"] + len(place) + (1 if geo else 0) + (1 if stir in _STIR_BAD else 0)
     if score >= 3:
         try:
             _ticket(call_sid, status="⚠️ likely AI/robocall (score %d)" % score)
@@ -876,7 +899,7 @@ def _finalize_order(call_sid, from_number, ot):
                    "Thank you for choosing Performance Supply Depot. Have a great day!")
     # AI / robocall detection (non-blocking: flag ticket + ping if high)
     try:
-        _score_and_flag_ai(call_sid, from_number, address, ot.get("zip", ""))
+        _score_and_flag_ai(call_sid, from_number, address, ot.get("city", ""), ot.get("state", ""), ot.get("zip", ""))
     except Exception:
         pass
     return _xml(_say(closing) + "<Hangup/>")
