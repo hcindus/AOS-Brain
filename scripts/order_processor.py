@@ -192,6 +192,12 @@ NAME_ALIASES = [
     # bare 'ribbons' -> default 62245, but NOT when preceded by a SKU number
     # (e.g. '67240 ribbons' — the SKU already captured the ribbon intent).
     (r'(?<!\d\s)\bribbons?\b', '62245'),
+    # spoken SKU numbers ('pf 157', '157', '15-7', etc.)
+    (r'\bpf\s*[- ]?\s*157\b|\b15[- ]?7\b', 'PF-157'),
+    (r'\bpf\s*[- ]?\s*175\b', 'PF-175'),
+    (r'\bpf\s*[- ]?\s*230\b', 'PF-230'),
+    # '2 and a quarter' / 'two and a quarter' thermal (2.25") -> PF-157 (230')
+    (r'\b(?:two|2)\s+and\s+a\s+quarter\b', 'PF-157'),
 ]
 
 def _qty_before(text, pos):

@@ -518,6 +518,11 @@ def _items_step(call_sid, from_number, ot, stage, speech):
     Item name and qty are kept SEPARATE so a paper size like '3 inch' isn't
     misread as a quantity."""
     if stage == "item":
+        if not _sku_for(speech):
+            return _order_gather(
+                "I'm not sure which product that is. We carry thermal receipt paper, POS printer "
+                "ribbons, and compatible toner. Can you say the product again, or give me the item number?"
+            )
         ot["_current_item"] = speech
         ot["stage"] = "qty"
         return _order_gather(f"How many {speech}?")
