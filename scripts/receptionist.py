@@ -749,6 +749,66 @@ def _mint_invoice(ot):
     return inv.get("url", "")
 
 
+# ---- AI / robocall detection (non-blocking: flag + ping, never hang up) ----
+
+CALLER_TURNS = {}   # CallSid -> list of caller utterances
+STIR_STATUS = {}    # CallSid -> Twilio StirStatus
+
+_FILLER = ["um", "uh", "hmm", "er", "like", "you know", "let me think", "hold on", "lemme", "one sec"]
+_PLACEHOLDER = ["123 main", "1234 main", "main street", "123 street", "acme", "john doe", "jane doe", "test", "foo bar", "example"]
+_STIR_BAD = {"C", "NO-TN-VALIDATION", "TN-VALIDATION-FAILED"}
+
+
+def _detect_ai_caller(texts):
+    """Text heuristics (0-4): no-filler, 'at/dot' email, placeholder, terse."""
+    if not texts:
+        return {"score": 0, "signals": []}
+    joined = " ".join(texts).lower()
+    signals = []
+    if not any(f in joined for f in _FILLER):
+        signals.append("no_filler")
+    if " at " in joined and " dot " in joined:
+        signals.append("at_dot_email")
+    if any(p in joined for p in _PLACEHOLDER):
+        signals.append("placeholder")
+    short = [t for t in texts if len(t.split()) <= 4]
+    if len(short) / len(texts) >= 0.75:
+        signals.append("terse")
+    return {"score": len(signals), "signals": signals}
+
+
+def _placeholder_check(address, zip_):
+    """Address placeholder + zip-consistency signals."""
+    a = (address or "").lower()
+    z = (zip_ or "").strip()
+    signals = []
+    if any(p in a for p in ["123 main", "1234 main", "main street", "123 street", "test"]):
+        signals.append("placeholder_address")
+    if z and (len(z) != 5 or not z.isdigit()):
+        signals.append("bad_zip")
+    return signals
+
+
+def _score_and_flag_ai(call_sid, from_number, address="", zip_=""):
+    """Combine STIR + text + placeholder signals; flag ticket + ping if high."""
+    texts = CALLER_TURNS.get(call_sid, [])
+    text = _detect_ai_caller(texts)
+    place = _placeholder_check(address, zip_)
+    signals = text["signals"] + place
+    stir = (STIR_STATUS.get(call_sid, "") or "").upper()
+    if stir in _STIR_BAD:
+        signals.append("stir:" + stir)
+    score = text["score"] + len(place) + (1 if stir in _STIR_BAD else 0)
+    if score >= 3:
+        try:
+            _ticket(call_sid, status="⚠️ likely AI/robocall (score %d)" % score)
+        except Exception:
+            pass
+        _telegram("🤖 Likely AI/robocall — %s\nScore: %d\nSignals: %s" %
+                  (from_number, score, ", ".join(signals) or "none"))
+    return {"score": score, "signals": signals}
+
+
 def _finalize_order(call_sid, from_number, ot):
     """Sales has collected the order — fire invoice + recap SMS + close the ticket."""
     quote = ot.get("quote") or {}
@@ -814,6 +874,11 @@ def _finalize_order(call_sid, from_number, ot):
         closing = (f"{_warm()}, I've got your order and your invoice is on its way. "
                    "Someone may reach out to process payment. "
                    "Thank you for choosing Performance Supply Depot. Have a great day!")
+    # AI / robocall detection (non-blocking: flag ticket + ping if high)
+    try:
+        _score_and_flag_ai(call_sid, from_number, address, ot.get("zip", ""))
+    except Exception:
+        pass
     return _xml(_say(closing) + "<Hangup/>")
 
 
@@ -886,6 +951,8 @@ async def _respond(body):
     from_number = body.get("From", "")
     digits = (body.get("Digits") or "").strip()
     speech = (body.get("SpeechResult") or "").strip().lower()
+    if speech:
+        CALLER_TURNS.setdefault(call_sid, []).append(speech)
 
     # Owner back-door login flow (recognized by personal line).
     if call_sid in OWNER_AUTH:
