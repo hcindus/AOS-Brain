@@ -839,6 +839,23 @@ async def _respond(body):
         # Payment now (yes) or invoice (no).
         if stage == "payment":
             if _yes(speech):
+                ot["stage"] = "payment_authorize"
+                _total = (ot.get("quote") or {}).get("total")
+                _amt = f"${_total:,.2f}" if _total is not None else "your total"
+                return _order_gather(
+                    f"Thank you for your order and payment of {_amt}. "
+                    f"We are only processing a one-time charge. "
+                    f"Do you authorize this one-time charge for your order today? "
+                    f"If you authorize, please say yes."
+                )
+            if _no(speech):
+                ot["stage"] = "payment_method"
+                return _order_gather("No problem. How would you like to pay — credit card, check, or NET30?")
+            return _order_gather("Sorry, I didn't catch that. Would you like to make a payment now? Say yes or no.")
+
+        # One-time charge authorization disclosure.
+        if stage == "payment_authorize":
+            if _yes(speech):
                 ot["paid"] = True
                 ot["payment_method"] = "CC"
                 ot["payment_url"] = _mint_payment_link(ot)
@@ -847,7 +864,7 @@ async def _respond(body):
             if _no(speech):
                 ot["stage"] = "payment_method"
                 return _order_gather("No problem. How would you like to pay — credit card, check, or NET30?")
-            return _order_gather("Sorry, I didn't catch that. Would you like to make a payment now? Say yes or no.")
+            return _order_gather("Sorry, I didn't catch that. Do you authorize this one-time charge? Please say yes or no.")
 
         # Payment method (when not paying now).
         if stage == "payment_method":
