@@ -632,6 +632,8 @@ def _finalize_order(call_sid, from_number, ot):
     customer = {"business": business, "shipping_address": address,
                 "name": ot.get("name", ""), "email": ot.get("email", "") or ""}
     _order_recap_sms(from_number, customer, quote)
+    # write collected business + caller name back to the ticket for the call log
+    _ticket(call_sid, business_name=business, caller_name=ot.get("name", ""))
     if quote and quote.get("lines"):
         try:
             import fire_invoice as _fi
