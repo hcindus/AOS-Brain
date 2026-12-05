@@ -17,7 +17,7 @@ import requests
 from datetime import datetime, timezone
 from fastapi import FastAPI, Request, Response
 from xml.sax.saxutils import escape
-from fastapi.responses import PlainTextResponse
+from fastapi.responses import PlainTextResponse, JSONResponse
 
 app = FastAPI(title="PSD AI Receptionist (Miles)")
 
@@ -1270,3 +1270,44 @@ async def poll(request: Request):
 @app.get("/receptionist/health")
 async def health():
     return {"status": "ok", "model": MODEL}
+
+
+@app.post("/stripe/webhook")
+async def stripe_webhook(request: Request):
+    """Stripe checkout.session.completed -> mark the order paid (+ notify)."""
+    import hmac as _hmac, hashlib as _hashlib
+    secret = (os.environ.get("STRIPE_WEBHOOK_SECRET") or "").strip()
+    if not secret:
+        try:
+            for line in open("/root/.openclaw/workspace/soa-swooah/.env"):
+                line = line.strip()
+                if line.startswith("STRIPE_WEBHOOK_SECRET="):
+                    secret = line.split("=", 1)[1].strip().strip('"').strip("'")
+        except Exception:
+            pass
+    if not secret:
+        return JSONResponse({"ok": False, "error": "STRIPE_WEBHOOK_SECRET not configured"}, status_code=503)
+
+    payload = await request.body()
+    sig = request.headers.get("Stripe-Signature", "")
+    try:
+        ts = sig.split("t=", 1)[1].split(",", 1)[0]
+        v1 = sig.split("v1=", 1)[1].split(",", 1)[0]
+    except Exception:
+        return JSONResponse({"ok": False, "error": "malformed Stripe-Signature"}, status_code=400)
+
+    expected = _hmac.new(secret.encode(), ts.encode() + b"." + payload, _hashlib.sha256).hexdigest()
+    if not _hmac.compare_digest(expected, v1):
+        return JSONResponse({"ok": False, "error": "signature mismatch"}, status_code=400)
+
+    try:
+        event = json.loads(payload)
+    except Exception:
+        return JSONResponse({"ok": False, "error": "invalid json"}, status_code=400)
+
+    import sys as _sys
+    if "/root/.openclaw/workspace/soa-swooah/soa" not in _sys.path:
+        _sys.path.insert(0, "/root/.openclaw/workspace/soa-swooah/soa")
+    import soa_booking as _sb
+    result = _sb.handle_checkout_event(event)
+    return JSONResponse(result, status_code=200 if result.get("ok") else 400)
