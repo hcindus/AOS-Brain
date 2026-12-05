@@ -400,7 +400,8 @@ def _open_ticket(call_sid, from_number, customer):
 
 # --- order-taking step sequence (what the "sales" flow collects, in order) ---
 _ORDER_STEPS = [
-    ("business", "Great, let's get that order set up. What's the name of your business?"),
+    ("name", "Wonderful. May I ask your name?"),
+    ("business", "And what's the name of your business?"),
     ("address", "What's the street address for delivery?"),
     ("city", "What city?"),
     ("state", "What state?"),
@@ -747,7 +748,7 @@ async def _respond(body):
             if _no(speech):
                 ot["address"] = ""; ot["city"] = ""; ot["state"] = ""; ot["zip"] = ""
                 ot["stage"] = "address"
-                return _order_gather(_ORDER_STEPS[1][1])
+                return _order_gather("What's the street address for delivery?")
             return _xml(
                 _say("Sorry, I didn't catch that. Is the address still correct? Say yes or no.") +
                 f"<Gather input=\"speech\" action=\"{PUBLIC_URL}/respond\" speechTimeout=\"auto\" timeout=\"10\" />"
@@ -888,7 +889,7 @@ async def _respond(body):
         _log_contact(from_number, "order", f"voice order (agent): {combined[:200]}")
         customer = _courtesy(call_sid, from_number)  # reverse lookup only (no invoice yet)
         c = customer or {}
-        ot = {"items": [], "quote": None, "business": c.get("business", ""),
+        ot = {"items": [], "quote": None, "name": c.get("name", ""), "business": c.get("business", ""),
               "address": c.get("address", "") or c.get("shipping_address", ""),
               "city": c.get("city", ""), "state": c.get("state", ""), "zip": c.get("zip", ""),
               "email": c.get("email", ""), "phone": c.get("phone", ""),
