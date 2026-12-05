@@ -963,7 +963,7 @@ async def _respond(body):
             if _no(speech):
                 ot["email"] = ""
                 ot["stage"] = "email"
-                return _order_gather("No problem. What's the correct email address?")
+                return _order_gather("No problem. What's the correct email address? You can spell it out if that's easier.")
             return _xml(
                 _say("Sorry, I didn't catch that. Is the email correct? Say yes or no.") +
                 f"<Gather input=\"speech\" action=\"{PUBLIC_URL}/respond\" speechTimeout=\"auto\" timeout=\"10\" />"
@@ -977,11 +977,12 @@ async def _respond(body):
         elif stage == "email":
             norm = _normalize_email(speech)
             if not norm:
-                return _order_gather("That doesn't look like a valid email address. Please say it again, like name at example dot com.")
+                return _order_gather("I'm having trouble understanding that email. Please say it again, or spell it out letter by letter.")
             ot["email"] = norm
             ot["stage"] = "confirm_email"
+            spelled = _spell_email(norm)
             return _xml(
-                _say(f"Let me confirm your email: {norm}. Is that correct?") +
+                _say(f"Let me confirm your email. I'll spell it back: {spelled}. Is that correct?") +
                 f"<Gather input=\"speech\" action=\"{PUBLIC_URL}/respond\" speechTimeout=\"auto\" timeout=\"10\" />"
             )
         elif stage:
