@@ -75,6 +75,18 @@ INITIAL_REQUESTS = {}   # CallSid -> first utterance (the ticket's "initial requ
 OWNER_PIN_CODES = {"6666", "3915"}
 OWNER_AUTH = {}        # CallSid -> {"stage": "offer"|"pin", "attempts": int}
 
+# Warm acknowledgment words (Captain's favorable corpus) — rotate for variety so
+# no two calls open/close with the same word. Avoid the "unfavorable" list entirely.
+WARM_WORDS = ["Excellent", "Exceptional", "Wonderful", "Great", "Perfect", "Pleased"]
+_warm_idx = 0
+
+
+def _warm():
+    global _warm_idx
+    w = WARM_WORDS[_warm_idx % len(WARM_WORDS)]
+    _warm_idx += 1
+    return w
+
 
 OUTBOUND_SYSTEM_PROMPT = (
     "You are Miles, the AI sales rep for Performance Supply Depot, on an OUTBOUND cold call. "
