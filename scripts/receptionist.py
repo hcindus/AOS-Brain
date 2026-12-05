@@ -405,17 +405,14 @@ _ORDER_STEPS = [
     ("city", "What city?"),
     ("state", "What state?"),
     ("zip", "And the zip code?"),
-    ("items", "And what would you like to order?"),
+    ("email", "What's the best email to send your invoice to?"),
 ]
 
 
 def _order_missing(ot):
-    """Return (field, prompt) for the first missing order field, or None if complete."""
+    """Return (field, prompt) for the first missing simple order field, or None."""
     for field, prompt in _ORDER_STEPS:
-        if field == "items":
-            if not ot.get("items"):
-                return (field, prompt)
-        elif not (ot.get(field) or "").strip():
+        if not (ot.get(field) or "").strip():
             return (field, prompt)
     return None
 
@@ -436,6 +433,59 @@ def _order_gather(prompt):
         _say(prompt) +
         f"<Gather input=\"speech\" action=\"{PUBLIC_URL}/respond\" speechTimeout=\"auto\" timeout=\"10\" />"
     )
+
+
+def _review_order(call_sid, from_number, ot):
+    """Read back the full order (items + total) and ask for confirmation."""
+    quote = ot.get("quote") or {}
+    lines = quote.get("lines") or []
+    items_text = ", ".join(f"{l['qty']} {l['name']}" for l in lines if l.get("qty")) or "your order"
+    total = quote.get("total")
+    total_s = f"${total:,.2f}" if total is not None else "to be calculated"
+    biz = ot.get("business") or "your business"
+    loc = ", ".join(x for x in [ot.get("address"), ot.get("city"), ot.get("state"), ot.get("zip")] if x)
+    readback = (f"Let me review your order. {biz}, shipping to {loc}. "
+                f"You'd like {items_text}. Your total is {total_s}. Is that all correct?")
+    return _xml(
+        _say(readback) +
+        f"<Gather input=\"speech\" action=\"{PUBLIC_URL}/respond\" speechTimeout=\"auto\" timeout=\"10\" />"
+    )
+
+
+def _items_step(call_sid, from_number, ot, stage, speech):
+    """Item-by-item collection loop: item -> qty -> more -> (loop | review)."""
+    if stage == "item":
+        ot["_current_item"] = speech
+        ot["stage"] = "qty"
+        return _order_gather(f"How many {speech}?")
+    if stage == "qty":
+        item = ot.get("_current_item", "")
+        cur = (ot.get("items_text") or "").strip()
+        ot["items_text"] = (cur + (", " if cur else "") + f"{speech} {item}").strip()
+        ot["stage"] = "more"
+        return _order_gather("Anything else?")
+    if stage == "more":
+        if _yes(speech):
+            ot["stage"] = "item"
+            return _order_gather("What's the next item?")
+        ot["items"], ot["quote"] = _parse_items(ot.get("items_text", ""))
+        ot["stage"] = "review"
+        return _review_order(call_sid, from_number, ot)
+    return _next_order_step(call_sid, from_number, ot)
+
+
+def _next_order_step(call_sid, from_number, ot):
+    """Advance: next missing simple field, or review/collect items, or finalize."""
+    missing = _order_missing(ot)
+    if missing:
+        field, prompt = missing
+        ot["stage"] = field
+        return _order_gather(prompt)
+    if ot.get("items"):
+        ot["stage"] = "review"
+        return _review_order(call_sid, from_number, ot)
+    ot["stage"] = "item"
+    return _order_gather("What would you like to order?")
 
 
 def _yes(speech):
@@ -465,7 +515,7 @@ def _finalize_order(call_sid, from_number, ot):
     q = dict(quote)
     q["business_name"] = business
     q["manager_name"] = ot.get("name", "")
-    q["email"] = ""
+    q["email"] = ot.get("email", "") or ""
     q["phone"] = ot.get("phone", "") or ""
     q["address"] = address
     q["city"] = ot.get("city", "") or ""
@@ -474,11 +524,11 @@ def _finalize_order(call_sid, from_number, ot):
     q["date"] = datetime.now().strftime("%m/%d/%Y")
     q["special_instructions"] = ""
     customer = {"business": business, "shipping_address": address,
-                "name": ot.get("name", ""), "email": ""}
+                "name": ot.get("name", ""), "email": ot.get("email", "") or ""}
     _order_recap_sms(from_number, customer, quote)
     try:
         import fire_invoice as _fi
-        _fi.fire_invoice(q, customer_email="", source="voice")  # voice origin (auto-generated)
+        _fi.fire_invoice(q, customer_email=ot.get("email", "") or "", source="voice")  # voice origin
     except Exception as e:
         print("[order] fire_invoice error:", e)
     # Telegram the Captain with the completed order.
@@ -584,37 +634,39 @@ async def _respond(body):
     if call_sid in ORDER_TAKING:
         ot = ORDER_TAKING[call_sid]
         stage = ot.get("stage")
+
+        # Existing-customer address confirmation.
         if stage == "confirm_address":
             if _yes(speech):
-                # Address confirmed → advance to the next missing field (items).
-                missing = _order_missing(ot)
-                if missing:
-                    field, prompt = missing
-                    ot["stage"] = field
-                    return _order_gather(prompt)
-                ORDER_TAKING.pop(call_sid, None)
-                return _finalize_order(call_sid, from_number, ot)
+                return _next_order_step(call_sid, from_number, ot)
             if _no(speech):
-                # Address changed → re-collect address/city/state/zip.
                 ot["address"] = ""; ot["city"] = ""; ot["state"] = ""; ot["zip"] = ""
                 ot["stage"] = "address"
                 return _order_gather(_ORDER_STEPS[1][1])
-            # Ambiguous → re-ask.
             return _xml(
                 _say("Sorry, I didn't catch that. Is the address still correct? Say yes or no.") +
                 f"<Gather input=\"speech\" action=\"{PUBLIC_URL}/respond\" speechTimeout=\"auto\" timeout=\"10\" />"
             )
-        if stage == "items":
-            ot["items"], ot["quote"] = _parse_items(speech)
-        elif stage:
+
+        # Item-by-item collection loop.
+        if stage in ("item", "qty", "more"):
+            return _items_step(call_sid, from_number, ot, stage, speech)
+
+        # Order review confirmation.
+        if stage == "review":
+            if _yes(speech):
+                ORDER_TAKING.pop(call_sid, None)
+                return _finalize_order(call_sid, from_number, ot)
+            if _no(speech):
+                ot["items_text"] = ""; ot["items"] = []; ot["quote"] = None
+                ot["stage"] = "item"
+                return _order_gather("No problem. Let's start over. What would you like to order?")
+            return _review_order(call_sid, from_number, ot)
+
+        # Simple field (business/address/city/state/zip/email).
+        if stage:
             ot[stage] = speech
-        missing = _order_missing(ot)
-        if missing:
-            field, prompt = missing
-            ot["stage"] = field
-            return _order_gather(prompt)
-        ORDER_TAKING.pop(call_sid, None)
-        return _finalize_order(call_sid, from_number, ot)
+        return _next_order_step(call_sid, from_number, ot)
 
     # Answer to "is this business or personal?" (asked below when they name Antonio).
     if call_sid in ANTONIO_ASKED:
@@ -672,7 +724,8 @@ async def _respond(body):
         ot = {"items": items, "quote": quote, "business": c.get("business", ""),
               "address": c.get("address", "") or c.get("shipping_address", ""),
               "city": c.get("city", ""), "state": c.get("state", ""), "zip": c.get("zip", ""),
-              "phone": c.get("phone", ""), "stage": None}
+              "email": c.get("email", ""), "phone": c.get("phone", ""),
+              "items_text": "", "_current_item": "", "stage": None}
         # EXISTING customer (business + address on file): acknowledge + read back for confirmation.
         if c.get("business") and ot["address"]:
             ot["stage"] = "confirm_address"
@@ -683,15 +736,9 @@ async def _respond(body):
                      f"Is that still correct?") +
                 f"<Gather input=\"speech\" action=\"{PUBLIC_URL}/respond\" speechTimeout=\"auto\" timeout=\"10\" />"
             )
-        # NEW customer (or missing fields): collect business, address, city, state, zip, items.
-        missing = _order_missing(ot)
-        if missing:
-            field, prompt = missing
-            ot["stage"] = field
-            ORDER_TAKING[call_sid] = ot
-            return _order_gather(prompt)
-        # All customer info known — finalize immediately.
-        return _finalize_order(call_sid, from_number, ot)
+        # NEW customer (or missing fields): collect simple fields, then items, then review.
+        ORDER_TAKING[call_sid] = ot
+        return _next_order_step(call_sid, from_number, ot)
 
     # Frustrated caller → acknowledge + get Antonio.
     if _is_frustrated(speech):
