@@ -709,6 +709,46 @@ def _mint_payment_link(ot):
     return url
 
 
+def _mint_invoice(ot):
+    """Create a soa_booking order + a Stripe invoice (B2B pay-later). Returns url or None."""
+    import sys as _sys
+    _env = "/root/.openclaw/workspace/soa-swooah/.env"
+    if os.path.exists(_env):
+        for _line in open(_env):
+            _line = _line.strip()
+            if _line.startswith("STRIPE_SECRET_KEY="):
+                os.environ.setdefault("STRIPE_SECRET_KEY", _line.split("=", 1)[1].strip().strip('"').strip("'"))
+    soa_dir = "/root/.openclaw/workspace/soa-swooah/soa"
+    if soa_dir not in _sys.path:
+        _sys.path.insert(0, soa_dir)
+    try:
+        import soa_booking as _sb
+    except Exception:
+        return None
+    items = [(it["sku"], it["qty"]) for it in ot.get("items", []) if it.get("sku")]
+    if not items:
+        return None
+    name = ot.get("business") or ot.get("name") or "customer"
+    phone = ot.get("phone") or ""
+    email = ot.get("email") or ""
+    try:
+        r = _sb.create_order(name=name, phone=phone, items=items, notes="voice order", email=email)
+    except Exception as e:
+        print("[invoice] create_order error:", e)
+        return None
+    if not r.get("ok"):
+        return None
+    try:
+        inv = _sb.create_invoice(r["booking"]["id"])
+    except Exception as e:
+        print("[invoice] create_invoice error:", e)
+        return None
+    if not inv.get("ok"):
+        print("[invoice] create_invoice not ok:", inv.get("error"))
+        return None
+    return inv.get("url", "")
+
+
 def _finalize_order(call_sid, from_number, ot):
     """Sales has collected the order — fire invoice + recap SMS + close the ticket."""
     quote = ot.get("quote") or {}
@@ -716,7 +756,10 @@ def _finalize_order(call_sid, from_number, ot):
     address = ot.get("address", "")
     # always mint a payment link so the customer email includes a way to pay
     if quote and quote.get("lines") and not ot.get("payment_url"):
-        ot["payment_url"] = _mint_payment_link(ot)
+        if ot.get("paid"):
+            ot["payment_url"] = _mint_payment_link(ot)   # pay-now -> checkout link
+        else:
+            ot["payment_url"] = _mint_invoice(ot)        # pay-later -> stripe invoice
     q = dict(quote)
     q["business_name"] = business
     q["manager_name"] = ot.get("name", "")
@@ -1357,6 +1400,13 @@ async def stripe_webhook(request: Request):
         etype = etype[3:]
     if etype == "payment_intent.succeeded":
         result = _website_order_paid(event)
+    elif etype == "invoice.paid":
+        obj = event.get("data", {}).get("object", {}) or {}
+        booking_id = (obj.get("metadata") or {}).get("booking_id", "")
+        if booking_id:
+            result = _sb.mark_order_paid(booking_id)
+        else:
+            result = {"ok": False, "error": "no booking_id in invoice metadata"}
     else:
         result = _sb.handle_checkout_event(event)
     return JSONResponse(result, status_code=200 if result.get("ok") else 400)
