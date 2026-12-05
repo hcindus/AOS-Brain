@@ -428,6 +428,33 @@ def _parse_items(speech):
     return items, quote
 
 
+def _parse_qty(speech):
+    """Extract a quantity int from a spoken answer ('3', '2 cases', '1 dozen', '2x')."""
+    t = (speech or "").strip().lower()
+    if not t:
+        return 1
+    import re
+    m = re.search(r'(\d+)', t)
+    if m:
+        return int(m.group(1))
+    for w, n in (("one", 1), ("two", 2), ("three", 3), ("four", 4), ("five", 5),
+                 ("six", 6), ("seven", 7), ("eight", 8), ("nine", 9), ("ten", 10),
+                 ("eleven", 11), ("twelve", 12)):
+        if w in t:
+            return n
+    return 1
+
+
+def _sku_for(name):
+    """Map a spoken item name to a catalog SKU (quantity-independent)."""
+    import sys as _sys
+    if "/root/.openclaw/workspace/scripts" not in _sys.path:
+        _sys.path.insert(0, "/root/.openclaw/workspace/scripts")
+    import order_processor as _op
+    parsed = _op.parse_order(name)
+    return parsed[0]["sku"] if parsed else None
+
+
 def _order_gather(prompt):
     return _xml(
         _say(prompt) +
@@ -453,22 +480,35 @@ def _review_order(call_sid, from_number, ot):
 
 
 def _items_step(call_sid, from_number, ot, stage, speech):
-    """Item-by-item collection loop: item -> qty -> more -> (loop | review)."""
+    """Item-by-item collection loop: item -> qty -> more -> (loop | review).
+    Item name and qty are kept SEPARATE so a paper size like '3 inch' isn't
+    misread as a quantity."""
     if stage == "item":
         ot["_current_item"] = speech
         ot["stage"] = "qty"
         return _order_gather(f"How many {speech}?")
     if stage == "qty":
-        item = ot.get("_current_item", "")
-        cur = (ot.get("items_text") or "").strip()
-        ot["items_text"] = (cur + (", " if cur else "") + f"{speech} {item}").strip()
+        name = ot.get("_current_item", "")
+        ot.setdefault("_items_list", []).append({"name": name, "qty": speech})
+        ot["_current_item"] = ""
         ot["stage"] = "more"
         return _order_gather("Anything else?")
     if stage == "more":
         if _yes(speech):
             ot["stage"] = "item"
             return _order_gather("What's the next item?")
-        ot["items"], ot["quote"] = _parse_items(ot.get("items_text", ""))
+        # done — map each (name, qty) pair to {sku, qty}
+        import sys as _sys
+        if "/root/.openclaw/workspace/scripts" not in _sys.path:
+            _sys.path.insert(0, "/root/.openclaw/workspace/scripts")
+        import order_processor as _op
+        items = []
+        for it in ot.get("_items_list", []):
+            sku = _sku_for(it["name"])
+            if sku:
+                items.append({"sku": sku, "qty": _parse_qty(it["qty"])})
+        ot["items"] = items
+        ot["quote"] = _op.process_order(items) if items else None
         ot["stage"] = "review"
         return _review_order(call_sid, from_number, ot)
     return _next_order_step(call_sid, from_number, ot)
@@ -658,7 +698,7 @@ async def _respond(body):
                 ORDER_TAKING.pop(call_sid, None)
                 return _finalize_order(call_sid, from_number, ot)
             if _no(speech):
-                ot["items_text"] = ""; ot["items"] = []; ot["quote"] = None
+                ot["items_text"] = ""; ot["_items_list"] = []; ot["items"] = []; ot["quote"] = None
                 ot["stage"] = "item"
                 return _order_gather("No problem. Let's start over. What would you like to order?")
             return _review_order(call_sid, from_number, ot)
@@ -725,7 +765,7 @@ async def _respond(body):
               "address": c.get("address", "") or c.get("shipping_address", ""),
               "city": c.get("city", ""), "state": c.get("state", ""), "zip": c.get("zip", ""),
               "email": c.get("email", ""), "phone": c.get("phone", ""),
-              "items_text": "", "_current_item": "", "stage": None}
+              "items_text": "", "_items_list": [], "_current_item": "", "stage": None}
         # EXISTING customer (business + address on file): acknowledge + read back for confirmation.
         if c.get("business") and ot["address"]:
             ot["stage"] = "confirm_address"
