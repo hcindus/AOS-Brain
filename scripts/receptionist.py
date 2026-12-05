@@ -694,6 +694,9 @@ def _finalize_order(call_sid, from_number, ot):
     quote = ot.get("quote") or {}
     business = ot.get("business", "")
     address = ot.get("address", "")
+    # always mint a payment link so the customer email includes a way to pay
+    if quote and quote.get("lines") and not ot.get("payment_url"):
+        ot["payment_url"] = _mint_payment_link(ot)
     q = dict(quote)
     q["business_name"] = business
     q["manager_name"] = ot.get("name", "")
@@ -705,6 +708,7 @@ def _finalize_order(call_sid, from_number, ot):
     q["zip"] = ot.get("zip", "") or ""
     q["date"] = datetime.now().strftime("%m/%d/%Y")
     q["special_instructions"] = ""
+    q["payment_url"] = ot.get("payment_url", "")
     customer = {"business": business, "shipping_address": address,
                 "name": ot.get("name", ""), "email": ot.get("email", "") or ""}
     _order_recap_sms(from_number, customer, quote)
@@ -882,7 +886,6 @@ async def _respond(body):
             if _yes(speech):
                 ot["paid"] = True
                 ot["payment_method"] = "CC"
-                ot["payment_url"] = _mint_payment_link(ot)
                 ORDER_TAKING.pop(call_sid, None)
                 return _finalize_order(call_sid, from_number, ot)
             if _no(speech):
