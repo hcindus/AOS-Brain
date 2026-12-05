@@ -1272,6 +1272,49 @@ async def health():
     return {"status": "ok", "model": MODEL}
 
 
+def _website_order_paid(event):
+    """Website payment_intent.succeeded -> build order -> fire vendor email + summary + courtesy."""
+    obj = event.get("data", {}).get("object", {}) or {}
+    md = obj.get("metadata", {}) or {}
+
+    items_raw = md.get("items")
+    try:
+        items = json.loads(items_raw) if isinstance(items_raw, str) else (items_raw or [])
+    except Exception:
+        items = []
+    skus = [{"sku": it.get("id"), "qty": int(it.get("qty") or 1)} for it in items if it.get("id")]
+    if not skus:
+        return {"ok": False, "error": "no items in metadata"}
+
+    import order_processor as _op
+    quote = _op.process_order(skus)
+    order = dict(quote)
+
+    # customer: metadata first, then charge billing_details, then receipt_email
+    charges = (obj.get("charges") or {}).get("data") or []
+    billing = (charges[0].get("billing_details") or {}) if charges else {}
+    order["business_name"] = md.get("company") or md.get("customer_name") or billing.get("name") or "Website Order"
+    order["manager_name"] = md.get("customer_name") or billing.get("name") or ""
+    order["email"] = md.get("customer_email") or billing.get("email") or obj.get("receipt_email") or ""
+    order["phone"] = md.get("customer_phone") or billing.get("phone") or ""
+    ship = md.get("shipping_address") or (obj.get("shipping") or {}).get("address") or billing.get("address") or {}
+    order["address"] = ship.get("line1") or ""
+    order["city"] = ship.get("city") or ""
+    order["state"] = ship.get("state") or ""
+    order["zip"] = ship.get("postal_code") or ""
+    order["date"] = (md.get("order_date") or "")[:10]
+    order["special_instructions"] = ""
+    order["payment_url"] = ""
+
+    email = order.get("email") or ""
+    try:
+        import fire_invoice as _fi
+        _fi.fire_invoice(order, customer_email=email, source="website")
+    except Exception as e:
+        print("[web] fire_invoice error:", e)
+    return {"ok": True, "source": "website", "total": order.get("total"), "email": email}
+
+
 @app.post("/stripe/webhook")
 async def stripe_webhook(request: Request):
     """Stripe checkout.session.completed -> mark the order paid (+ notify)."""
@@ -1309,5 +1352,11 @@ async def stripe_webhook(request: Request):
     if "/root/.openclaw/workspace/soa-swooah/soa" not in _sys.path:
         _sys.path.insert(0, "/root/.openclaw/workspace/soa-swooah/soa")
     import soa_booking as _sb
-    result = _sb.handle_checkout_event(event)
+    etype = event.get("type", "")
+    if etype.startswith("v1."):
+        etype = etype[3:]
+    if etype == "payment_intent.succeeded":
+        result = _website_order_paid(event)
+    else:
+        result = _sb.handle_checkout_event(event)
     return JSONResponse(result, status_code=200 if result.get("ok") else 400)
