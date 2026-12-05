@@ -69,6 +69,12 @@ TEXT_FALLBACK_SENT = set()  # CallSids already texted the "reply with details" f
 TICKET_IDS = {}         # CallSid -> ticket row id
 INITIAL_REQUESTS = {}   # CallSid -> first utterance (the ticket's "initial request")
 
+# Owner back-door: when the Captain calls from his personal line, he can log in
+# with a PIN. OWNER_PIN_CODES are plaintext for now — hash these (salt+sha256)
+# before production, matching voice_server.py's OWNER_PIN_HASH approach.
+OWNER_PIN_CODES = {"6666", "3915"}
+OWNER_AUTH = {}        # CallSid -> {"stage": "offer"|"pin", "attempts": int}
+
 
 OUTBOUND_SYSTEM_PROMPT = (
     "You are Miles, the AI sales rep for Performance Supply Depot, on an OUTBOUND cold call. "
