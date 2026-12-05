@@ -717,11 +717,11 @@ async def _respond(body):
             )
         # Agent takes the order: parse + reverse lookup, then SALES collects any missing info.
         combined = (order_speech + " " + speech).strip()
-        items, quote = _push_order(from_number, combined)
+        _push_order(from_number, combined)  # desk entry only — items collected item-by-item below
         _log_contact(from_number, "order", f"voice order (agent): {combined[:200]}")
         customer = _courtesy(call_sid, from_number)  # reverse lookup only (no invoice yet)
         c = customer or {}
-        ot = {"items": items, "quote": quote, "business": c.get("business", ""),
+        ot = {"items": [], "quote": None, "business": c.get("business", ""),
               "address": c.get("address", "") or c.get("shipping_address", ""),
               "city": c.get("city", ""), "state": c.get("state", ""), "zip": c.get("zip", ""),
               "email": c.get("email", ""), "phone": c.get("phone", ""),
