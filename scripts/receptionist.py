@@ -464,6 +464,27 @@ def _normalize_email(speech):
     return t if re.match(r'^[^@]+@[^@]+\.[^@]+$', t) else None
 
 
+def _spell_email(email):
+    """Spell an email out for voice read-back (letters, 'at', 'dot', digit words)."""
+    words = {"0": "zero", "1": "one", "2": "two", "3": "three", "4": "four",
+             "5": "five", "6": "six", "7": "seven", "8": "eight", "9": "nine"}
+    parts = []
+    for ch in (email or ""):
+        if ch == "@":
+            parts.append("at")
+        elif ch == ".":
+            parts.append("dot")
+        elif ch.isdigit():
+            parts.append(words[ch])
+        elif ch == "-":
+            parts.append("dash")
+        elif ch == "_":
+            parts.append("underscore")
+        else:
+            parts.append(ch.upper())
+    return " ".join(parts)
+
+
 def _digit_fingerprint(text):
     """Convert spoken number words to a digit string: 'thirteen three oh five' -> '13305'."""
     import re
