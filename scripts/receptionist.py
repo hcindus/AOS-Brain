@@ -452,6 +452,17 @@ def _valid_zip(speech):
     return 5 <= len(d) <= 9
 
 
+def _normalize_email(speech):
+    """Return a normalized email if the answer looks valid, else None.
+    Handles spoken 'name at domain dot com' -> name@domain.com."""
+    import re
+    t = (speech or "").strip().lower()
+    t = re.sub(r'\s+at\s+', '@', t)
+    t = re.sub(r'\s+dot\s+', '.', t)
+    t = re.sub(r'\s+', '', t)
+    return t if re.match(r'^[^@]+@[^@]+\.[^@]+$', t) else None
+
+
 def _sku_for(name):
     """Map a spoken item name to a catalog SKU (quantity-independent)."""
     import sys as _sys
@@ -774,6 +785,11 @@ async def _respond(body):
             if not _valid_zip(speech):
                 return _order_gather("That doesn't look like a valid zip code. Please say the 5-digit zip code.")
             ot["zip"] = speech
+        elif stage == "email":
+            norm = _normalize_email(speech)
+            if not norm:
+                return _order_gather("That doesn't look like a valid email address. Please say it again, like name at example dot com.")
+            ot["email"] = norm
         elif stage:
             ot[stage] = speech
         return _next_order_step(call_sid, from_number, ot)
