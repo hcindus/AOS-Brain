@@ -824,6 +824,19 @@ async def _respond(body):
             ot["stage"] = "review"
             return _review_order(call_sid, from_number, ot)
 
+        # Confirm the collected email (read-back + verify).
+        if stage == "confirm_email":
+            if _yes(speech):
+                return _next_order_step(call_sid, from_number, ot)
+            if _no(speech):
+                ot["email"] = ""
+                ot["stage"] = "email"
+                return _order_gather("No problem. What's the correct email address?")
+            return _xml(
+                _say("Sorry, I didn't catch that. Is the email correct? Say yes or no.") +
+                f"<Gather input=\"speech\" action=\"{PUBLIC_URL}/respond\" speechTimeout=\"auto\" timeout=\"10\" />"
+            )
+
         # Simple field (business/address/city/state/zip/email).
         if stage == "zip":
             if not _valid_zip(speech):
@@ -834,6 +847,11 @@ async def _respond(body):
             if not norm:
                 return _order_gather("That doesn't look like a valid email address. Please say it again, like name at example dot com.")
             ot["email"] = norm
+            ot["stage"] = "confirm_email"
+            return _xml(
+                _say(f"Let me confirm your email: {norm}. Is that correct?") +
+                f"<Gather input=\"speech\" action=\"{PUBLIC_URL}/respond\" speechTimeout=\"auto\" timeout=\"10\" />"
+            )
         elif stage:
             ot[stage] = speech
         return _next_order_step(call_sid, from_number, ot)
