@@ -780,9 +780,17 @@ async def voice(request: Request):
 
     # First turn: greeting. Subsequent turns: hand to the LLM responder.
     if not speech:
-        # Open the ticket (every call, no matter what) + proactive confirmation text.
+        # Open the ticket (every call, no matter what).
         if call_sid and call_sid not in TICKET_IDS:
             _open_ticket(call_sid, from_number, customer)
+        # Owner back-door: recognize the Captain's personal line + offer login.
+        if from_number == PERSONAL_NUMBER:
+            OWNER_AUTH[call_sid] = {"stage": "offer", "attempts": 0}
+            return _xml(
+                _say("Owner access detected. Would you like to log in? Say yes to enter your PIN, "
+                     "or no to continue as a regular call.") +
+                f"<Gather input=\"speech\" action=\"{PUBLIC_URL}/respond\" speechTimeout=\"auto\" timeout=\"10\" />"
+            )
         if call_sid and call_sid not in TEXT_FALLBACK_SENT:
             TEXT_FALLBACK_SENT.add(call_sid)
             _send_call_confirmation(from_number)
@@ -819,7 +827,53 @@ async def _respond(body):
     """LLM conversation turn."""
     call_sid = body.get("CallSid", "")
     from_number = body.get("From", "")
+    digits = (body.get("Digits") or "").strip()
     speech = (body.get("SpeechResult") or "").strip().lower()
+
+    # Owner back-door login flow (recognized by personal line).
+    if call_sid in OWNER_AUTH:
+        oa = OWNER_AUTH[call_sid]
+        if oa["stage"] == "pin":
+            pin = digits or speech
+            if pin in OWNER_PIN_CODES:
+                OWNER_AUTH.pop(call_sid, None)
+                _ticket(call_sid, status="Owner — authenticated")
+                _telegram(f"🔐 Owner login — {from_number}")
+                return _xml(
+                    _say("Access granted. Welcome, Captain.") +
+                    f"<Gather input=\"speech\" action=\"{PUBLIC_URL}/respond\" speechTimeout=\"auto\" timeout=\"10\" />"
+                )
+            oa["attempts"] += 1
+            if oa["attempts"] >= 3:
+                OWNER_AUTH.pop(call_sid, None)
+                _ticket(call_sid, status="Owner — access denied")
+                return _xml(
+                    _say("Access denied. This call will now be disconnected.") +
+                    "<Hangup/>"
+                )
+            left = 3 - oa["attempts"]
+            return _xml(
+                _say(f"Incorrect PIN. You have {left} attempt{'s' if left != 1 else ''} remaining. "
+                     "Please try again.") +
+                f"<Gather input=\"dtmf\" numDigits=\"4\" action=\"{PUBLIC_URL}/respond\" timeout=\"8\" />"
+            )
+        # stage == "offer"
+        if _yes(speech):
+            oa["stage"] = "pin"
+            return _xml(
+                _say("Please enter your 4-digit PIN.") +
+                f"<Gather input=\"dtmf\" numDigits=\"4\" action=\"{PUBLIC_URL}/respond\" timeout=\"8\" />"
+            )
+        if _no(speech):
+            OWNER_AUTH.pop(call_sid, None)
+            return _xml(
+                _say("Okay. Are you calling about a repair, ordering supplies, or something else?") +
+                f"<Gather input=\"speech\" action=\"{PUBLIC_URL}/respond\" speechTimeout=\"auto\" timeout=\"10\" />"
+            )
+        return _xml(
+            _say("Sorry, I didn't catch that. Would you like to log in? Say yes or no.") +
+            f"<Gather input=\"speech\" action=\"{PUBLIC_URL}/respond\" speechTimeout=\"auto\" timeout=\"10\" />"
+        )
 
     # No speech detected (caller was silent or too quiet). Text fallback + re-ask.
     if not speech:
