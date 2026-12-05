@@ -3,8 +3,8 @@
 **Pending tasks:** 2
 
 ## Today's focus
-- [ ] TASK_PSD2027_jordan_20261202_203819 (2d — 🟢 fresh)
-- [ ] MODEL_BUDGET_FOLLOWUP_2026-09-29 (1d — 🟢 fresh)
+- [ ] TASK_PSD2027_jordan_20261202_203819 (3d — 🟢 fresh)
+- [ ] MODEL_BUDGET_FOLLOWUP_2026-09-29 (2d — 🟢 fresh)
 
 ## Schedule
 - Daily: this file auto-refreshes + tasks flagged before they go stale.

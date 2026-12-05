@@ -3,7 +3,7 @@
 **Pending tasks:** 1
 
 ## Today's focus
-- [ ] TASK_PSD2027_patricia_20261202_203819 (2d — 🟢 fresh)
+- [ ] TASK_PSD2027_patricia_20261202_203819 (3d — 🟢 fresh)
 
 ## Schedule
 - Daily: this file auto-refreshes + tasks flagged before they go stale.
