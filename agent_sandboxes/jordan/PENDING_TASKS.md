@@ -1,12 +1,10 @@
 # PENDING_TASKS — jordan
-**Updated:** 2026-12-04 (auto-refreshed by agent_daily_scheduler)
-**Pending tasks:** 1
+**Updated:** 2026-12-05 (auto-refreshed by agent_daily_scheduler)
+**Pending tasks:** 2
 
 ## Today's focus
-- [ ] TASK_PSD2027_jordan_20261202_203819 (1d — 🟢 fresh)
-
-## Recently resolved
-- [x] MODEL_BUDGET_FOLLOWUP_2026-09-29 — ✅ RESOLVED 2026-12-04 (Captain: "$800 spent on Jordan's model budget this year so far")
+- [ ] TASK_PSD2027_jordan_20261202_203819 (2d — 🟢 fresh)
+- [ ] MODEL_BUDGET_FOLLOWUP_2026-09-29 (1d — 🟢 fresh)
 
 ## Schedule
 - Daily: this file auto-refreshes + tasks flagged before they go stale.
