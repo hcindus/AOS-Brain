@@ -613,6 +613,58 @@ def _notify_incoming_call(from_number, customer):
     _telegram(f"📞 Incoming call — {tag}\nCaller: {from_number}")
 
 
+def _mint_payment_link(ot):
+    """Create a soa_booking order + mint a Stripe Checkout link, then text it. Returns url or None."""
+    import sys as _sys
+    # ensure STRIPE_SECRET_KEY is in the environment (soa_booking reads os.getenv)
+    _env = "/root/.openclaw/workspace/soa-swooah/.env"
+    if os.path.exists(_env):
+        for _line in open(_env):
+            _line = _line.strip()
+            if _line.startswith("STRIPE_SECRET_KEY="):
+                os.environ.setdefault("STRIPE_SECRET_KEY", _line.split("=", 1)[1].strip().strip('"').strip("'"))
+    soa_dir = "/root/.openclaw/workspace/soa-swooah/soa"
+    if soa_dir not in _sys.path:
+        _sys.path.insert(0, soa_dir)
+    try:
+        import soa_booking as _sb
+    except Exception:
+        return None
+    items = [(it["sku"], it["qty"]) for it in ot.get("items", []) if it.get("sku")]
+    if not items:
+        return None
+    name = ot.get("business") or ot.get("name") or "customer"
+    phone = ot.get("phone") or ""
+    email = ot.get("email") or ""
+    try:
+        r = _sb.create_order(name=name, phone=phone, items=items, notes="voice order", email=email)
+    except Exception as e:
+        print("[payment] create_order error:", e)
+        return None
+    if not r.get("ok"):
+        print("[payment] create_order not ok:", r.get("error"))
+        return None
+    booking_id = r["booking"]["id"]
+    try:
+        link = _sb.payment_link(booking_id)
+    except Exception as e:
+        print("[payment] payment_link error:", e)
+        return None
+    if not link.get("ok"):
+        print("[payment] payment_link not ok:", link.get("error"))
+        return None
+    url = link.get("url", "")
+    if url and phone:
+        try:
+            if "/root/.openclaw/workspace/scripts" not in _sys.path:
+                _sys.path.insert(0, "/root/.openclaw/workspace/scripts")
+            from sms import send_sms
+            send_sms(phone, f"Thanks for your order! Complete payment securely here: {url}")
+        except Exception as e:
+            print("[payment] sms error:", e)
+    return url
+
+
 def _finalize_order(call_sid, from_number, ot):
     """Sales has collected the order — fire invoice + recap SMS + close the ticket."""
     quote = ot.get("quote") or {}
@@ -660,7 +712,11 @@ def _finalize_order(call_sid, from_number, ot):
     else:
         _ticket(call_sid, status="Order — awaiting invoice")
         _telegram(f"⚠️ Voice order with no items — {business or from_number} (nothing parseable)")
-    if ot.get("paid"):
+    if ot.get("payment_url"):
+        closing = ("Perfect, I've sent a secure payment link to your phone. "
+                   "Please complete your payment there. "
+                   "Thank you for choosing Performance Supply Depot. Have a great day!")
+    elif ot.get("paid"):
         closing = ("Perfect, your payment has been processed. "
                    "Thank you for choosing Performance Supply Depot. Have a great day!")
     else:
@@ -785,6 +841,7 @@ async def _respond(body):
             if _yes(speech):
                 ot["paid"] = True
                 ot["payment_method"] = "CC"
+                ot["payment_url"] = _mint_payment_link(ot)
                 ORDER_TAKING.pop(call_sid, None)
                 return _finalize_order(call_sid, from_number, ot)
             if _no(speech):
