@@ -1058,8 +1058,9 @@ async def _respond(body):
             ot["stage"] = "confirm_address"
             ORDER_TAKING[call_sid] = ot
             loc = ", ".join(x for x in [ot["address"], ot["city"], ot["state"], ot["zip"]] if x)
+            _who = c.get("name") or c.get("business") or "there"
             return _xml(
-                _say(f"Welcome back, {c['business']}. I have your shipping address as {loc}. "
+                _say(f"Welcome back, {_who}. I have your shipping address as {loc}. "
                      f"Is that still correct?") +
                 f"<Gather input=\"speech\" action=\"{PUBLIC_URL}/respond\" speechTimeout=\"auto\" timeout=\"10\" />"
             )
