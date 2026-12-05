@@ -455,6 +455,22 @@ def _sku_for(name):
     return parsed[0]["sku"] if parsed else None
 
 
+def _build_items(ot):
+    """Rebuild ot['items'] + ot['quote'] from the collected _items_list."""
+    import sys as _sys
+    if "/root/.openclaw/workspace/scripts" not in _sys.path:
+        _sys.path.insert(0, "/root/.openclaw/workspace/scripts")
+    import order_processor as _op
+    items = []
+    for it in ot.get("_items_list", []):
+        sku = _sku_for(it["name"])
+        if sku:
+            items.append({"sku": sku, "qty": _parse_qty(it["qty"])})
+    ot["items"] = items
+    ot["quote"] = _op.process_order(items) if items else None
+    return items
+
+
 def _order_gather(prompt):
     return _xml(
         _say(prompt) +
@@ -498,17 +514,7 @@ def _items_step(call_sid, from_number, ot, stage, speech):
             ot["stage"] = "item"
             return _order_gather("What's the next item?")
         # done — map each (name, qty) pair to {sku, qty}
-        import sys as _sys
-        if "/root/.openclaw/workspace/scripts" not in _sys.path:
-            _sys.path.insert(0, "/root/.openclaw/workspace/scripts")
-        import order_processor as _op
-        items = []
-        for it in ot.get("_items_list", []):
-            sku = _sku_for(it["name"])
-            if sku:
-                items.append({"sku": sku, "qty": _parse_qty(it["qty"])})
-        ot["items"] = items
-        ot["quote"] = _op.process_order(items) if items else None
+        _build_items(ot)
         ot["stage"] = "review"
         return _review_order(call_sid, from_number, ot)
     return _next_order_step(call_sid, from_number, ot)
@@ -698,9 +704,62 @@ async def _respond(body):
                 ORDER_TAKING.pop(call_sid, None)
                 return _finalize_order(call_sid, from_number, ot)
             if _no(speech):
-                ot["items_text"] = ""; ot["_items_list"] = []; ot["items"] = []; ot["quote"] = None
+                ot["stage"] = "change"
+                return _order_gather("No problem. What would you like to change — the quantity or the items?")
+            return _review_order(call_sid, from_number, ot)
+
+        # Change request (after review "no").
+        if stage == "change":
+            t = (speech or "").lower()
+            if any(k in t for k in ("qty", "quantity", "amount", "count", "number")):
+                items_list = ot.get("_items_list", [])
+                if len(items_list) == 1:
+                    ot["_change_index"] = 0
+                    ot["stage"] = "change_qty"
+                    return _order_gather(f"What quantity would you like for {items_list[0]['name']}?")
+                if len(items_list) > 1:
+                    ot["stage"] = "change_which"
+                    names = ", or ".join(it["name"] for it in items_list)
+                    return _order_gather(f"Which item would you like to change? {names}?")
                 ot["stage"] = "item"
-                return _order_gather("No problem. Let's start over. What would you like to order?")
+                return _order_gather("You haven't added any items yet. What would you like to order?")
+            if any(k in t for k in ("item", "add", "more", "remove")):
+                ot["_items_list"] = []; ot["items"] = []; ot["quote"] = None
+                ot["stage"] = "item"
+                return _order_gather("Sure. What would you like to order?")
+            return _order_gather("Sorry, I didn't catch that. Would you like to change the quantity or the items?")
+
+        # Which item to change (multi-item).
+        if stage == "change_which":
+            items_list = ot.get("_items_list", [])
+            t = (speech or "").lower()
+            idx = None
+            for i, it in enumerate(items_list):
+                name = (it["name"] or "").lower()
+                if (name and name in t) or (t and t in name):
+                    idx = i
+                    break
+            if idx is None:
+                for w, i in (("first", 0), ("one", 0), ("second", 1), ("two", 1),
+                             ("third", 2), ("three", 2)):
+                    if w in t:
+                        idx = i
+                        break
+            if idx is None or idx >= len(items_list):
+                names = ", or ".join(it["name"] for it in items_list)
+                return _order_gather(f"Sorry, which item? {names}?")
+            ot["_change_index"] = idx
+            ot["stage"] = "change_qty"
+            return _order_gather(f"What quantity would you like for {items_list[idx]['name']}?")
+
+        # New quantity for the chosen item.
+        if stage == "change_qty":
+            idx = ot.get("_change_index", 0)
+            items_list = ot.get("_items_list", [])
+            if 0 <= idx < len(items_list):
+                items_list[idx]["qty"] = speech
+            _build_items(ot)
+            ot["stage"] = "review"
             return _review_order(call_sid, from_number, ot)
 
         # Simple field (business/address/city/state/zip/email).
