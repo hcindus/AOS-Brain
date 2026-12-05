@@ -536,10 +536,18 @@ def _items_step(call_sid, from_number, ot, stage, speech):
         if _yes(speech):
             ot["stage"] = "item"
             return _order_gather("What's the next item?")
-        # done — map each (name, qty) pair to {sku, qty}
-        _build_items(ot)
-        ot["stage"] = "review"
-        return _review_order(call_sid, from_number, ot)
+        if _no(speech):
+            # done — map each (name, qty) pair to {sku, qty}
+            _build_items(ot)
+            ot["stage"] = "review"
+            return _review_order(call_sid, from_number, ot)
+        # Caller named another item directly (e.g. "ribbons") — treat it as the next item.
+        if _sku_for(speech):
+            ot["_current_item"] = speech
+            ot["stage"] = "qty"
+            return _order_gather(f"How many {speech}?")
+        # Ambiguous — re-ask.
+        return _order_gather("Sorry, I didn't catch that. Anything else, or is that all?")
     return _next_order_step(call_sid, from_number, ot)
 
 
