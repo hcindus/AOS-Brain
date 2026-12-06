@@ -4,7 +4,7 @@
 **Scope:** Read-only enrichment + a verification method to guarantee real data.
 
 ## Goal
-Go through existing DepotChaos records and **complete missing information** for accounts in our DB, so existing data gets enriched (not just new leads).
+Go through existing DepotChaos records and **complete missing information** for accounts in our DB, so existing data gets enriched (not just new leads). **Also review INCOMING records** (new DataDepot licenses/leads as they arrive) — verify + clean them the same way, not just existing accounts.
 
 ## Tasks
 1. **Enrichment** — for each account with missing fields, attempt to fill: business name, email, phone, street/city/state/zip, owner/contact. Use reverse-lookup (`beets-reverse-lookup`), search/enrich (`beets-search`), and the scrapers.
