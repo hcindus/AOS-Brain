@@ -11,14 +11,18 @@ Change the notes model so a contact can hold **more than one note**, each with a
 - Current: single note field (overwritten).
 - Target: timestamped note entries that accumulate (full history preserved).
 
+## 2a. Review ALL folders + spam rescue
+Review **inbox, spam, and trash** — keep all clean of inbound/spam/trash. Review the **spam folder** to catch mis-sorted email: if a **vendor, customer, or the Captain's** email landed in spam, flag it as **not spam** (rescue it), then take the appropriate action if actionable.
+
 ## 2. Email bounce/rejection checking
-Check **both inboxes** daily for **rejected/bounced** emails — sales Gmail (`performancesupplydepotsales@gmail.com`) **and** Miles' Hostinger (`miles@myl0nr0s.cloud`), via `scripts/vendor_comms.py` + `data/email_inbox/`:
+Check **all inboxes** daily for **rejected/bounced** emails — sales Gmail (`performancesupplydepotsales@gmail.com`), Miles' Hostinger (`miles@myl0nr0s.cloud`), **and Mortimer's email** (`mortimer@myl0nr0s.cloud`), via `scripts/vendor_comms.py` + `data/email_inbox/`:
 - Flag bounce/rejection notices.
 - Mark the offending address so non-working addresses can be **removed**.
 - Hand removed/bad addresses to **Beets** for re-verification (DNS check etc.).
 
-## 2b. Email cleanliness (inbox hygiene)
-Keep the email clean as part of daily maintenance: archive processed emails, remove junk/spam, keep the inbox tidy, and don't let it pile up. Bounced addresses removed on the spot.
+## 2b. Email cleanliness (inbox hygiene) — EMPTY the trash
+Keep the email clean as part of daily maintenance: archive processed emails, **remove/empty the trash (actually delete)**, clear junk/spam, keep the inbox tidy, and don't let it pile up. Bounced addresses removed on the spot.
+**Key rule:** the work log is the source of *history* — the raw email is NOT the truth. Once logged, the email can be safely deleted/trashed, because the log preserves what happened (sender, subject, action, timestamp).
 
 ## 3. Temporal — daily email review
 Wire a daily Temporal workflow (localhost:7233) that reviews emails, flags bounces, and appends findings to the **status report**. Durable + retry, not just cron.
