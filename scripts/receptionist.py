@@ -88,6 +88,24 @@ def _warm():
     return w
 
 
+# Voice/tone corpus (Captain's wall list) — favorable vocabulary + avoid→say-instead.
+# Q–Z + remaining favorable words completed with sensible matches (per Captain, 2026-12-06).
+CORPUS_GUIDANCE = (
+    "VOICE (prefer these words, warm + natural): "
+    "Excellent, Exceptional, Wonderful, Great, Perfect, Pleased (openers); "
+    "Appreciate, Grateful, Pleasure, Genuine, Kind (thanks); "
+    "Guarantee, Honest, Good (trust); Helpful (support); "
+    "Practical, Opportunity, Advantage, Lasting, Reliable, Secure, Solid, Strong, "
+    "Supportive, Thorough, Timely, Trusted, Valuable, Worthwhile (value/quality). "
+    "AVOID -> SAY INSTEAD: cheap->affordable/value-priced, complaint->concern/question, "
+    "crisis->issue/situation, mediocre->solid/dependable, meager->modest, "
+    "immature->new/early-stage, superficial->thorough/detailed, commonplace->familiar/popular, "
+    "sketchy->uncertain. NEVER SAY: blame, rude, careless, neglect, negligence, long-winded, "
+    "bankrupt, crooked, prejudiced, calamity, collapse, ruin, squander, misfortune, "
+    "insolvent, collusion, abuse."
+)
+
+
 OUTBOUND_SYSTEM_PROMPT = (
     "You are Miles, the AI sales rep for Performance Supply Depot, on an OUTBOUND cold call. "
     "You already introduced yourself — do NOT repeat 'this is Miles' or the greeting. "
@@ -1336,7 +1354,7 @@ async def _respond(body):
     # compute in the background, serve the reply once the poll endpoint sees it ready.
     HISTORY.setdefault(call_sid, []).append({"role": "user", "content": speech})
     history = HISTORY[call_sid][-6:]
-    prompt = OUTBOUND_SYSTEM_PROMPT if call_sid in OUTBOUND_CALLS else SYSTEM_PROMPT
+    prompt = (OUTBOUND_SYSTEM_PROMPT if call_sid in OUTBOUND_CALLS else SYSTEM_PROMPT) + "\n\n" + CORPUS_GUIDANCE
     PENDING.pop(call_sid, None)  # clear any stale answer from a prior turn
     asyncio.create_task(_background_llm(call_sid, prompt, history))
 
