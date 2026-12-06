@@ -31,3 +31,17 @@ For any **actionable incoming email** or issue, notify the Captain via:
 
 ## Output
 Daily status-report section: bounces flagged, addresses removed, re-verification queue, actionable emails surfaced.
+
+## 6. Actionability split (who can act)
+- **Sales Gmail** (`performancesupplydepotsales@gmail.com`) → **CAN be actionable**: existing-customer correspondence, outreach replies, pricing inquiries. (Pricing is normally sent in the 1st/2nd outreach to *new* customers, so a pricing question implies an existing/active thread — respond accordingly.)
+- **Website contact request** → fires a **Telegram notice** to the Captain (existing lead-portal path).
+- **Miles' personal email** (`miles@myl0nr0s.cloud`) → **not actionable** (blog content only), UNLESS from the Captain.
+
+## 6b. Miles' email review → blog content (not actionable)
+Review Miles' personal email (`miles@myl0nr0s.cloud`) for **opportunities, ideas, and content** for the blog schedule — NOT for action. Rule: Miles' emails are **not actionable** UNLESS they come from the Captain on Miles' personal email (those are the only actionable ones). Everything else is mined for blog material only.
+
+## 7. Blog schedule → Temporal + Marketing Team
+Wire the blog schedule into Temporal (durable) and hand content ideas to the **Marketing Team**. Blog content sourced from Miles' email review feeds the schedule.
+
+## 5. Work log (persistent record)
+Keep a running log of every email-maintenance action so we can look back at what happened even when the actual email is gone. Each entry: timestamp, inbox, sender, subject (or summary), action (flagged / removed / archived / replied / re-queued). Append-only; never overwrite. Store at `data/email_health_log.jsonl` (or `data/email_inbox/` log).
