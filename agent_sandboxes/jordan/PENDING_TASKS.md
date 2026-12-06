@@ -1,9 +1,9 @@
 # PENDING_TASKS — jordan
-**Updated:** 2026-12-05 (auto-refreshed by agent_daily_scheduler)
+**Updated:** 2026-12-06 (auto-refreshed by agent_daily_scheduler)
 **Pending tasks:** 2
 
 ## Today's focus
-- [ ] TASK_PSD2027_jordan_20261202_203819 (3d — 🟢 fresh)
+- [ ] TASK_PSD2027_jordan_20261202_203819 (3d — 🟡 approaching)
 - [ ] MODEL_BUDGET_FOLLOWUP_2026-09-29 (2d — 🟢 fresh)
 
 ## Schedule
