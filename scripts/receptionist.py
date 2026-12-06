@@ -837,12 +837,11 @@ def _finalize_order(call_sid, from_number, ot):
     quote = ot.get("quote") or {}
     business = ot.get("business", "")
     address = ot.get("address", "")
-    # always mint a payment link so the customer email includes a way to pay
+    # always mint a payment link so the customer email includes a way to pay —
+    # even when the customer declines to pay now, the email still carries a
+    # clickable checkout link (Stripe invoice as fallback).
     if quote and quote.get("lines") and not ot.get("payment_url"):
-        if ot.get("paid"):
-            ot["payment_url"] = _mint_payment_link(ot)   # pay-now -> checkout link
-        else:
-            ot["payment_url"] = _mint_invoice(ot)        # pay-later -> stripe invoice
+        ot["payment_url"] = _mint_payment_link(ot) or _mint_invoice(ot)
     q = dict(quote)
     q["business_name"] = business
     q["manager_name"] = ot.get("name", "")
