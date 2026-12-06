@@ -19,6 +19,15 @@
 - Produce + maintain the polished company documentation.
 - Flag discrepancies or drift to Miles + the Captain.
 
+## Data source — LIVE only (never synthetic)
+Target `/root/.openclaw/workspace/DepotChaos/depot_chaos.db` **LIVE** tables only:
+- `vendors` (real accounts), `sales_contacts`, `datadepot_intelligence`, `orders`, `tickets`.
+
+**NEVER touch** the synthetic/demo data (for demos only, not real records):
+- `datadepot_intelligence_demo` (incl. `CA_SOS_MOCK`), `email_queue` rows with `status='synthetic'`, mock `PENDING_TASKS.json` entries.
+
+Every enrichment/verification read must target LIVE tables. If a record only exists in demo/synthetic, it is out of scope.
+
 ## Model
 - `qwen2.5:14b` (deep reasoning / verification) — fallback `nous-hermes2`.
 
