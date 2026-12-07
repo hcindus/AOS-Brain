@@ -41,13 +41,35 @@ def _init():
     """)
     # migrate older tables: add cost / margin / paid / address fields if missing
     for col, ddl in (("cost", "REAL"), ("margin", "REAL"), ("paid", "INTEGER DEFAULT 0"),
-                     ("address", "TEXT"), ("city", "TEXT"), ("state", "TEXT"), ("zip", "TEXT")):
+                     ("address", "TEXT"), ("city", "TEXT"), ("state", "TEXT"), ("zip", "TEXT"),
+                     ("address_verified", "INTEGER DEFAULT 0"), ("address_match", "TEXT")):
         try:
             cur.execute(f"ALTER TABLE orders ADD COLUMN {col} {ddl}")
         except Exception:
             pass  # already present
     con.commit()
     con.close()
+
+
+def verify_address(street, city, state, zip_):
+    """Geocode an address via the free US Census geocoder. Returns dict:
+    {'verified': bool, 'matched': str}. 'verified' True = exact match found."""
+    import urllib.request as _ur, urllib.parse as _up, json as _json
+    full = " ".join(x for x in [street, city, state, zip_] if x).strip()
+    if not full:
+        return {"verified": False, "matched": ""}
+    q = _up.urlencode({"address": full, "benchmark": "Public_AR_Current", "format": "json"})
+    url = "https://geocoding.geo.census.gov/geocoder/locations/onelineaddress?" + q
+    try:
+        req = _ur.Request(url, headers={"User-Agent": "psdepot-order-desk/1.0"})
+        with _ur.urlopen(req, timeout=10) as r:
+            d = _json.loads(r.read())
+        matches = (d.get("result", {}) or {}).get("addressMatches", []) or []
+        if matches:
+            return {"verified": True, "matched": matches[0].get("matchedAddress", "")}
+        return {"verified": False, "matched": ""}
+    except Exception:
+        return {"verified": False, "matched": ""}
 
 
 def create(channel, from_, raw):
@@ -85,16 +107,20 @@ def record_invoice(order, source="voice", status="invoiced"):
     con = sqlite3.connect(DB)
     cur = con.cursor()
     paid = 1 if order.get("paid") else 0
+    av = verify_address(order.get("address", ""), order.get("city", ""),
+                        order.get("state", ""), order.get("zip", ""))
     cur.execute(
         "INSERT INTO orders (ts, channel, from_, raw, items, subtotal, shipping, tax, total, "
-        "cost, margin, customer_name, customer_email, address, city, state, zip, status, po, paid, updated_at) "
-        "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        "cost, margin, customer_name, customer_email, address, city, state, zip, "
+        "address_verified, address_match, status, po, paid, updated_at) "
+        "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
         (now, source, order.get("phone", ""), "",
          items_json,
          order.get("subtotal"), order.get("shipping"), order.get("tax"), order.get("total"),
          order.get("cost"), order.get("margin"),
          order.get("business_name", ""), order.get("email", ""),
          order.get("address", ""), order.get("city", ""), order.get("state", ""), order.get("zip", ""),
+         1 if av["verified"] else 0, av["matched"],
          status, order.get("po", ""), paid, now))
     oid = cur.lastrowid
     con.commit()
@@ -194,9 +220,13 @@ def _fmt_lookup(d):
     lines = []
     lines.append(f"PO: {d.get('po') or '(none)'}   [id #{d.get('id')}]  status={d.get('status')}")
     lines.append(f"Customer: {d.get('customer_name') or '(unknown)'}")
-    ship = ", ".join(x for x in [d.get("address"), d.get("city"), d.get("state"), d.get("zip")] if x)
+    addr = ", ".join(x for x in [d.get("address"), d.get("city")] if x)
+    state_full = op.state_name(d.get("state")) if d.get("state") else ""
+    tail = " ".join(x for x in [state_full, d.get("zip")] if x)
+    ship = (addr + ", " + tail) if (addr and tail) else (addr or tail)
     if ship:
-        lines.append(f"Ship to: {ship}")
+        flag = "✅ verified" if d.get("address_verified") else "⚠️ unverified"
+        lines.append(f"Ship to: {ship}   [{flag}]")
     if d.get("customer_email"):
         lines.append(f"Email: {d.get('customer_email')}")
     if d.get("from_"):
