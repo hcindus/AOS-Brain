@@ -1,0 +1,21 @@
+{
+  "date": "2026-12-07T09:00:11.400069",
+  "competitors": [
+    {
+      "name": "WebstaurantStore",
+      "url": "https://www.webstaurantstore.com/search/thermal-paper-3-1-8-phenol-free.html",
+      "price": "$106.99/Case",
+      "product": "Showing 200 results for: thermal paper 3 1 8 phenol free",
+      "screenshot": "/tmp/webstaurantstore_debug.png",
+      "status": "success"
+    },
+    {
+      "name": "Amazon",
+      "url": "https://www.amazon.com/s?k=thermal+receipt+paper+3+1+8+phenol+free",
+      "price": null,
+      "product": null,
+      "screenshot": "/tmp/amazon_debug.png",
+      "status": "no_price_found"
+    }
+  ]
+}
