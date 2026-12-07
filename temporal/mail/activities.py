@@ -1,0 +1,163 @@
+"""Mylsixs mail activities — fetch, classify, route, notify (Temporal activities)."""
+import json
+import os
+import imaplib
+import email as _email
+from email.header import decode_header
+from datetime import datetime, timezone
+
+from temporalio import activity
+
+BASE = "/root/.openclaw/workspace"
+MILES_INBOX = f"{BASE}/data/miles_inbox.json"
+STATE_FILE = f"{BASE}/data/mylsixs_seen.json"
+TELEGRAM_ENV = f"{BASE}/aocros/secrets/telegram.env"
+
+INBOXES = [
+    {"label": "gmail", "server": "imap.gmail.com",
+     "user": "performancesupplydepotsales@gmail.com",
+     "env": f"{BASE}/aocros/secrets/sales_smtp.env",
+     "uk": "SALES_SMTP_USER", "pk": "SALES_SMTP_PASS"},
+    {"label": "hostinger", "server": "imap.hostinger.com",
+     "user": "miles@myl0nr0s.cloud",
+     "env": f"{BASE}/aocros/secrets/smtp.env",
+     "uk": "HOSTINGER_SMTP_USER", "pk": "HOSTINGER_SMTP_PASS"},
+]
+
+
+def _env(path):
+    c = {}
+    try:
+        for line in open(path):
+            line = line.strip()
+            if "=" in line and not line.startswith("#"):
+                k, v = line.split("=", 1)
+                c[k] = v
+    except FileNotFoundError:
+        pass
+    return c
+
+
+def _dec(s):
+    if not s:
+        return ""
+    out = []
+    for data, enc in decode_header(s):
+        out.append(data.decode(enc or "utf-8", "replace") if isinstance(data, bytes) else data)
+    return "".join(out)
+
+
+def _body(msg):
+    if msg.is_multipart():
+        for p in msg.walk():
+            if p.get_content_type() == "text/plain":
+                try:
+                    return p.get_payload(decode=True).decode("utf-8", "replace")
+                except Exception:
+                    return ""
+    else:
+        try:
+            return msg.get_payload(decode=True).decode("utf-8", "replace")
+        except Exception:
+            return ""
+    return ""
+
+
+def _load_state():
+    try:
+        return set(json.load(open(STATE_FILE)).get("seen", []))
+    except Exception:
+        return set()
+
+
+def _save_state(seen):
+    os.makedirs(os.path.dirname(STATE_FILE), exist_ok=True)
+    json.dump({"seen": sorted(seen)[-2000:]}, open(STATE_FILE, "w"), indent=2)
+
+
+def _telegram(text):
+    c = _env(TELEGRAM_ENV)
+    token = c.get("TELEGRAM_BOT_TOKEN", "")
+    chat = c.get("TELEGRAM_CHAT_ID", "")
+    if not token or not chat:
+        return False
+    try:
+        import requests
+        r = requests.post(f"https://api.telegram.org/bot{token}/sendMessage",
+                          json={"chat_id": chat, "text": text}, timeout=10)
+        return bool(r.json().get("ok"))
+    except Exception:
+        return False
+
+
+@activity.defn
+def fetch_new_emails():
+    """Fetch unseen emails from both inboxes (dedup by Message-ID). Returns list of dicts."""
+    seen = _load_state()
+    new = []
+    for cfg in INBOXES:
+        c = _env(cfg["env"])
+        user = c.get(cfg["uk"], cfg["user"])
+        pw = c.get(cfg["pk"], "")
+        if not pw:
+            continue
+        try:
+            M = imaplib.IMAP4_SSL(cfg["server"], 993)
+            M.login(user, pw)
+            M.select("INBOX")
+            typ, data = M.search(None, "UNSEEN")
+            ids = data[0].split() if data[0] else []
+            for num in ids:
+                typ, d = M.fetch(num, "(BODY.PEEK[])")
+                if typ != "OK":
+                    continue
+                msg = _email.message_from_bytes(d[0][1])
+                mid = msg.get("Message-ID") or f"<{num.decode()}>"
+                if mid in seen:
+                    continue
+                seen.add(mid)
+                new.append({
+                    "message_id": mid,
+                    "from": _dec(msg.get("From", "")),
+                    "subject": _dec(msg.get("Subject", "")),
+                    "date": msg.get("Date", ""),
+                    "body": _body(msg)[:4000],
+                    "inbox": cfg["label"],
+                })
+            M.logout()
+        except Exception:
+            continue
+    _save_state(seen)
+    return new
+
+
+@activity.defn
+def classify_and_route(email: dict) -> dict:
+    """Classify an email and route it. Returns the routing result."""
+    import rules
+    cat, pri = rules.classify(email.get("from", ""), email.get("subject", ""), email.get("body", ""))
+    dest = rules.route(cat)
+    email["category"] = cat
+    email["priority"] = pri
+    email["destination"] = dest
+    email["routed_at"] = datetime.now(timezone.utc).isoformat()
+
+    if dest == "miles":
+        _save_to_miles_inbox(email)
+        _telegram(f"📬 You've got mail — [{cat.upper()}] {email.get('subject','(no subject)')} "
+                  f"from {email.get('from','?')}")
+    elif dest == "captain":
+        _telegram(f"📬 Mail from Captain — {email.get('subject','(no subject)')}")
+    # dest == "discard" → do nothing (bounce)
+    return {"category": cat, "destination": dest, "priority": pri}
+
+
+def _save_to_miles_inbox(email):
+    os.makedirs(os.path.dirname(MILES_INBOX), exist_ok=True)
+    try:
+        box = json.load(open(MILES_INBOX))
+    except Exception:
+        box = []
+    if not any(e.get("message_id") == email.get("message_id") for e in box):
+        box.append(email)
+    json.dump(box, open(MILES_INBOX, "w"), indent=2)
