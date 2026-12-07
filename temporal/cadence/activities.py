@@ -56,35 +56,66 @@ def daily_standup(owner: str = "Patricia + Jordan + Chelios") -> str:
 
 
 def _generate_standup(owner):
-    """Read the live task queue and produce a prioritized daily standup (real deliverable)."""
+    """Read the LIVE work queue (DepotChaos tickets/orders + per-agent sandbox tasks)
+    and produce a prioritized daily standup. NOT the synthetic PENDING_TASKS.json."""
     from collections import Counter
     from datetime import datetime as _dt
+    import sqlite3
+
+    # 1. DepotChaos tickets (open work)
+    tickets = {"total": 0, "open": 0}
     try:
-        d = json.load(open(f"{BASE}/data/PENDING_TASKS.json"))
-        tasks = d.get("tasks", [])
+        con = sqlite3.connect(f"{BASE}/DepotChaos/depot_chaos.db")
+        cur = con.cursor()
+        cur.execute("SELECT COUNT(*) FROM tickets")
+        tickets["total"] = cur.fetchone()[0] or 0
+        cur.execute("SELECT COUNT(*) FROM tickets WHERE disposition='open' OR status NOT LIKE '%closed%'")
+        tickets["open"] = cur.fetchone()[0] or 0
+        con.close()
     except Exception:
-        tasks = []
-    by_priority = Counter(t.get("priority", "?") for t in tasks)
-    by_agent = Counter(t.get("assigned_to") or "unassigned" for t in tasks)
-    high = [t for t in tasks if t.get("priority") == "HIGH"]
-    total = len(tasks)
+        pass
+
+    # 2. DepotChaos orders (status breakdown)
+    order_statuses = {}
+    try:
+        con = sqlite3.connect(f"{BASE}/DepotChaos/depot_chaos.db")
+        cur = con.cursor()
+        cur.execute("SELECT status, COUNT(*) FROM orders GROUP BY status")
+        order_statuses = dict(cur.fetchall())
+        con.close()
+    except Exception:
+        pass
+
+    # 3. Per-agent CRITICAL tasks (from each sandbox's PENDING_TASKS.md)
+    agent_critical = []
+    sandboxes = f"{BASE}/aocros/agent_sandboxes"
+    if os.path.isdir(sandboxes):
+        for agent in sorted(os.listdir(sandboxes)):
+            p = f"{sandboxes}/{agent}/PENDING_TASKS.md"
+            if not os.path.isfile(p):
+                continue
+            try:
+                text = open(p).read()
+            except Exception:
+                continue
+            n = text.count("🔴") + text.count("CRITICAL")
+            if n:
+                agent_critical.append((agent, n))
+    agent_critical.sort(key=lambda x: -x[1])
 
     date = _dt.now().strftime("%Y-%m-%d")
     path = f"{BASE}/aocros/daily_standups/{date}_standup.md"
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    L = [f"# Daily Standup — {date}", "", f"**Owner:** {owner}", "", "## Queue",
-         f"- Total tasks: {total}",
-         f"- HIGH: {by_priority.get('HIGH', 0)} · MEDIUM: {by_priority.get('MEDIUM', 0)} · LOW: {by_priority.get('LOW', 0)}",
-         "", "## Assigned (top 10)", ""]
-    for agent, n in by_agent.most_common(10):
-        L.append(f"- {agent}: {n}")
-    L += ["", "## Top HIGH-priority tasks", ""]
-    for t in high[:10]:
-        L.append(f"- {t.get('company_name', '?')} ({t.get('city', '')}, {t.get('state', '')}) — {t.get('task_type', '')} → {t.get('assigned_to') or 'unassigned'}")
+    L = [f"# Daily Standup — {date}", "", f"**Owner:** {owner}", "", "## Live queue (real)"]
+    L.append(f"- Tickets: {tickets['total']} total · {tickets['open']} open")
+    L.append("- Orders: " + (", ".join(f"{s}: {n}" for s, n in sorted(order_statuses.items())) or "none"))
+    L += ["", "## Agent CRITICAL tasks (from sandboxes)", ""]
+    for agent, n in agent_critical[:15]:
+        L.append(f"- {agent}: {n} critical flags")
     open(path, "w").write("\n".join(L))
 
-    summary = f"{total} tasks | {by_priority.get('HIGH', 0)} HIGH · {by_priority.get('MEDIUM', 0)} MEDIUM"
-    return {"total": total, "high": by_priority.get("HIGH", 0), "summary": summary}
+    summary = f"{tickets['total']} tickets · {tickets['open']} open · {len(agent_critical)} agents w/ critical tasks"
+    return {"total": tickets["total"], "high": len(agent_critical), "summary": summary}
 
 
 @activity.defn
