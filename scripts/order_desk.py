@@ -57,11 +57,13 @@ def create(channel, from_, raw):
     con = sqlite3.connect(DB)
     cur = con.cursor()
     cur.execute(
-        "INSERT INTO orders (ts, channel, from_, raw, items, subtotal, shipping, tax, total, status, updated_at) "
-        "VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+        "INSERT INTO orders (ts, channel, from_, raw, items, subtotal, shipping, tax, total, "
+        "cost, margin, status, updated_at) "
+        "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
         (now, channel, from_, raw, json.dumps(items),
          quote["subtotal"] if quote else None, quote["shipping"] if quote else None,
          quote["tax"] if quote else None, quote["total"] if quote else None,
+         quote["cost"] if quote else None, quote["margin"] if quote else None,
          "quoted" if quote else "captured", now))
     oid = cur.lastrowid
     con.commit()
