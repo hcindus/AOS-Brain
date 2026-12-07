@@ -5,7 +5,7 @@ from temporalio.client import Client
 from temporalio.worker import Worker
 
 from workflows import EmailIntakeWorkflow
-from activities import fetch_new_emails, classify_and_route
+from activities import fetch_new_emails, classify_and_route, process_order
 
 
 async def main():
@@ -17,7 +17,7 @@ async def main():
         client,
         task_queue="mail-queue",
         workflows=[EmailIntakeWorkflow],
-        activities=[fetch_new_emails, classify_and_route],
+        activities=[fetch_new_emails, classify_and_route, process_order],
         activity_executor=ThreadPoolExecutor(max_workers=8),  # sync activities (IMAP/HTTP)
     )
     print("📧 Mylsixs mail worker running (mail-queue).")

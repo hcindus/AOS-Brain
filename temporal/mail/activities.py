@@ -1,6 +1,7 @@
 """Mylsixs mail activities — fetch, classify, route, notify (Temporal activities)."""
 import json
 import os
+import re as _re
 import imaplib
 import email as _email
 from email.header import decode_header
@@ -161,3 +162,55 @@ def _save_to_miles_inbox(email):
     if not any(e.get("message_id") == email.get("message_id") for e in box):
         box.append(email)
     json.dump(box, open(MILES_INBOX, "w"), indent=2)
+
+
+@activity.defn
+def process_order(email: dict) -> dict:
+    """For an ORDER email: parse items + reverse-lookup customer, then record an
+    INTERNAL-ONLY invoice to the ledger (no customer email). Returns {po, ...}."""
+    import sys
+    if f"{BASE}/scripts" not in sys.path:
+        sys.path.insert(0, f"{BASE}/scripts")
+    import order_processor as op
+    import order_desk as od
+    from customer_lookup import lookup_customer
+
+    body = email.get("body", "")
+    from_addr = email.get("from", "")
+
+    # sender email from "Name <email>" form
+    m = _re.search(r'<([^>]+)>', from_addr)
+    sender_email = m.group(1) if m else from_addr.strip()
+
+    items = op.parse_order(body)
+    if not items:
+        return {"po": None, "error": "no items parsed"}
+
+    q = op.process_order(items)
+    cust = lookup_customer(email=sender_email) or {}
+    q.update({
+        "business_name": cust.get("name") or _first_line(body),
+        "manager_name": cust.get("contact_name") or "",
+        "email": sender_email,
+        "phone": cust.get("phone") or "",
+        "address": cust.get("address") or "",
+        "city": cust.get("city") or "",
+        "state": cust.get("state") or "",
+        "zip": cust.get("zip") or "",
+        "date": datetime.now().strftime("%m/%d/%Y"),
+        "special_instructions": "",
+    })
+    op.apply_state_tax(q)
+    q["po"] = op._next_po()
+    oid = od.record_invoice(q, source="email", status="invoiced")
+    return {"po": q["po"], "business": q.get("business_name"), "total": q["total"],
+            "items": len(q["lines"]), "ledger_id": oid}
+
+
+def _first_line(text):
+    for line in (text or "").splitlines():
+        line = line.strip()
+        if line and not line.lower().startswith(("hi", "hello", "dear", "subject")):
+            return line[:60]
+    return ""
+
