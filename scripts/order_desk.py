@@ -100,6 +100,9 @@ def record_invoice(order, source="voice", status="invoiced"):
     order dict (has lines, subtotal/shipping/tax/total, business/email/phone, po)."""
     _init()
     now = datetime.now(timezone.utc).isoformat()
+    # Every order gets an SLS PO — assign if not already set.
+    if not order.get("po"):
+        order["po"] = op._next_po()
     items_json = json.dumps([
         {"sku": l["sku"], "name": l["name"], "qty": l["qty"], "sell": l["sell"], "cost": l["cost"]}
         for l in order.get("lines", [])
