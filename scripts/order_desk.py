@@ -39,8 +39,9 @@ def _init():
             status TEXT, po TEXT, vendor_notes TEXT, paid INTEGER DEFAULT 0, updated_at TEXT
         )
     """)
-    # migrate older tables: add cost / margin / paid if missing
-    for col, ddl in (("cost", "REAL"), ("margin", "REAL"), ("paid", "INTEGER DEFAULT 0")):
+    # migrate older tables: add cost / margin / paid / address fields if missing
+    for col, ddl in (("cost", "REAL"), ("margin", "REAL"), ("paid", "INTEGER DEFAULT 0"),
+                     ("address", "TEXT"), ("city", "TEXT"), ("state", "TEXT"), ("zip", "TEXT")):
         try:
             cur.execute(f"ALTER TABLE orders ADD COLUMN {col} {ddl}")
         except Exception:
@@ -86,13 +87,14 @@ def record_invoice(order, source="voice", status="invoiced"):
     paid = 1 if order.get("paid") else 0
     cur.execute(
         "INSERT INTO orders (ts, channel, from_, raw, items, subtotal, shipping, tax, total, "
-        "cost, margin, customer_name, customer_email, status, po, paid, updated_at) "
-        "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        "cost, margin, customer_name, customer_email, address, city, state, zip, status, po, paid, updated_at) "
+        "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
         (now, source, order.get("phone", ""), "",
          items_json,
          order.get("subtotal"), order.get("shipping"), order.get("tax"), order.get("total"),
          order.get("cost"), order.get("margin"),
          order.get("business_name", ""), order.get("email", ""),
+         order.get("address", ""), order.get("city", ""), order.get("state", ""), order.get("zip", ""),
          status, order.get("po", ""), paid, now))
     oid = cur.lastrowid
     con.commit()
@@ -156,10 +158,55 @@ def list_orders(limit=20):
     _init()
     con = sqlite3.connect(DB)
     cur = con.cursor()
-    cur.execute("SELECT id, ts, channel, from_, total, status FROM orders ORDER BY id DESC LIMIT ?", (limit,))
+    cur.execute("SELECT id, ts, channel, po, customer_name, total, status FROM orders ORDER BY id DESC LIMIT ?", (limit,))
     rows = cur.fetchall()
     con.close()
     return rows
+
+
+def lookup_order(po=None, oid=None):
+    """Look up an order by SLS PO number (or internal id). Returns full detail dict or None."""
+    _init()
+    con = sqlite3.connect(DB)
+    con.row_factory = sqlite3.Row
+    cur = con.cursor()
+    if oid is not None:
+        cur.execute("SELECT * FROM orders WHERE id=?", (oid,))
+    elif po:
+        cur.execute("SELECT * FROM orders WHERE po=?", (po,))
+    else:
+        con.close()
+        return None
+    row = cur.fetchone()
+    con.close()
+    if not row:
+        return None
+    d = dict(row)
+    try:
+        d["items"] = json.loads(d.get("items") or "[]")
+    except Exception:
+        d["items"] = []
+    return d
+
+
+def _fmt_lookup(d):
+    """Render a lookup result for the CLI."""
+    lines = []
+    lines.append(f"PO: {d.get('po') or '(none)'}   [id #{d.get('id')}]  status={d.get('status')}")
+    lines.append(f"Customer: {d.get('customer_name') or '(unknown)'}")
+    ship = ", ".join(x for x in [d.get("address"), d.get("city"), d.get("state"), d.get("zip")] if x)
+    if ship:
+        lines.append(f"Ship to: {ship}")
+    if d.get("customer_email"):
+        lines.append(f"Email: {d.get('customer_email')}")
+    if d.get("from_"):
+        lines.append(f"Phone: {d.get('from_')}")
+    lines.append("Items:")
+    for it in d.get("items", []):
+        lines.append(f"  - {it.get('name','')} x{it.get('qty',1)}  (SKU {it.get('sku','')})  sell ${it.get('sell',0):.2f}  cost ${it.get('cost',0):.2f}")
+    lines.append(f"Subtotal ${d.get('subtotal',0) or 0:.2f}  + shipping ${d.get('shipping',0) or 0:.2f}  + tax ${d.get('tax',0) or 0:.2f}  =  TOTAL ${d.get('total',0) or 0:.2f}")
+    lines.append(f"Cost ${d.get('cost',0) or 0:.2f}  ·  Margin ${d.get('margin',0) or 0:.2f}")
+    return "\n".join(lines)
 
 
 def main():
@@ -172,6 +219,10 @@ def main():
     c.add_argument("--raw", required=True)
 
     sub.add_parser("list")
+
+    lk = sub.add_parser("lookup")
+    lk.add_argument("--po", default=None)
+    lk.add_argument("--id", dest="oid", type=int, default=None)
 
     sub.add_parser("financials")
 
@@ -188,7 +239,10 @@ def main():
             print(f"  subtotal ${quote['subtotal']:.2f} + ship ${quote['shipping']:.2f} + tax ${quote['tax']:.2f} = ${quote['total']:.2f}")
     elif args.cmd == "list":
         for r in list_orders():
-            print(f"  #{r[0]} {r[1][:16]} {r[2]:6s} {r[3]} ${r[4] or 0:.2f} [{r[5]}]")
+            print(f"  {r[3] or '-':16s} {r[4] or '(no customer)':26s} ${r[5] or 0:,.2f} [{r[6]}]")
+    elif args.cmd == "lookup":
+        d = lookup_order(po=args.po, oid=args.oid)
+        print(_fmt_lookup(d) if d else "not found")
     elif args.cmd == "financials":
         f = financials()
         print(f"orders: {f['orders']}")
