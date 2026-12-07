@@ -183,6 +183,34 @@ def advance(oid, status):
     return oid
 
 
+def release_vendor_po(po):
+    """Release a HELD vendor PO — blind-drop it to the vendor (Domtar) for this one order.
+    Used when the Captain says "release SLS-XXXX" (vendor switch stays OFF globally)."""
+    d = lookup_order(po=po)
+    if not d:
+        return {"ok": False, "error": f"no order found for PO {po}"}
+    order = {
+        "po": po,
+        "business_name": d.get("customer_name", ""),
+        "manager_name": "",
+        "address": d.get("address", ""),
+        "city": d.get("city", ""),
+        "state": d.get("state", ""),
+        "zip": d.get("zip", ""),
+        "special_instructions": "",
+        "lines": d.get("items", []),
+    }
+    v = op.vendor_order_email(order)
+    if not v.get("domtar"):
+        return {"ok": False, "error": "no Domtar (paper) lines on this PO"}
+    dd = v["domtar"]
+    import fire_invoice as fi
+    r = fi._smtp_send(dd["to"], dd["subject"], dd["body"], bcc="info@psdepot.com")
+    advance(d["id"], "vendor")  # mark released → vendor
+    return {"ok": r.get("ok", False), "po": po, "vendor": dd["to"],
+            "subject": dd["subject"], "status": "vendor"}
+
+
 def list_orders(limit=20):
     _init()
     con = sqlite3.connect(DB)
@@ -263,6 +291,9 @@ def main():
     a.add_argument("id", type=int)
     a.add_argument("status", choices=STATUSES)
 
+    r = sub.add_parser("release")
+    r.add_argument("po")
+
     args = ap.parse_args()
 
     if args.cmd == "create":
@@ -288,6 +319,9 @@ def main():
     elif args.cmd == "advance":
         advance(args.id, args.status)
         print(f"ORDER #{args.id} -> {args.status}")
+    elif args.cmd == "release":
+        import json
+        print(json.dumps(release_vendor_po(args.po), indent=2))
     else:
         ap.print_help()
 
