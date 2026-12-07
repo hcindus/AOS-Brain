@@ -53,7 +53,11 @@ def _telegram(text):
 @activity.defn
 def show_up(agent: str) -> str:
     s = _status()
-    s[agent] = {"state": "online", "since": datetime.now(timezone.utc).isoformat()}
+    entry = s.get(agent, {})            # preserve history (done / balance)
+    entry["state"] = "online"
+    entry["current_task"] = ""
+    entry["since"] = datetime.now(timezone.utc).isoformat()
+    s[agent] = entry
     _save_status(s)
     return f"{agent} online"
 
@@ -89,7 +93,10 @@ def work_task(agent: str, task: str) -> str:
     """Execute one task, then pay the agent QL from the PayMaster."""
     s = _status()
     entry = s.get(agent, {})
+    entry["state"] = "working"
+    entry["current_task"] = task
     entry.setdefault("done", []).append(task)
+    entry["last_activity"] = datetime.now(timezone.utc).isoformat()
     s[agent] = entry
     _save_status(s)
     earned = _pay_agent(agent)
@@ -120,6 +127,7 @@ def clock_out(agent: str) -> str:
     s = _status()
     entry = s.get(agent, {})
     entry["state"] = "offline"
+    entry["current_task"] = ""           # clear current task on clock out
     entry["since"] = datetime.now(timezone.utc).isoformat()
     s[agent] = entry
     _save_status(s)
