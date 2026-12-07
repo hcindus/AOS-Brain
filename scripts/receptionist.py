@@ -158,6 +158,22 @@ def _owner_respond(call_sid, speech):
         f"<Gather input=\"speech\" action=\"{PUBLIC_URL}/respond\" speechTimeout=\"auto\" timeout=\"10\" />"
     )
 
+
+CALL_DEPT = {}  # CallSid -> department agent (from soa_routing)
+
+
+def _classify_dept(text):
+    """Route an utterance to a department via the shared soa_routing table."""
+    import sys as _sys
+    soa_dir = "/root/.openclaw/workspace/soa-swooah/soa"
+    if soa_dir not in _sys.path:
+        _sys.path.insert(0, soa_dir)
+    try:
+        import soa_routing as _sr
+        return _sr.classify(text)
+    except Exception:
+        return None
+
 # Warm acknowledgment words (Captain's favorable corpus) — rotate for variety so
 # no two calls open/close with the same word. Avoid the "unfavorable" list entirely.
 WARM_WORDS = ["Excellent", "Exceptional", "Wonderful", "Great", "Perfect", "Pleased"]
@@ -1143,6 +1159,11 @@ async def _respond(body):
     if call_sid not in INITIAL_REQUESTS:
         INITIAL_REQUESTS[call_sid] = speech
         _ticket(call_sid, initial_request=speech)
+        _d = _classify_dept(speech)
+        if _d:
+            CALL_DEPT[call_sid] = _d["agent"]
+            _ticket_log(call_sid, {"ts": datetime.now(timezone.utc).isoformat(),
+                                   "who": "system", "text": f"routed to {_d['dept']} — {_d['route_reason']}"})
     _ticket_log(call_sid, {"ts": datetime.now(timezone.utc).isoformat(), "who": "caller", "text": speech})
 
     # Sales is mid-way through collecting an order.
