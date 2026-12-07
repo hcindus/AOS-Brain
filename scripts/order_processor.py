@@ -513,6 +513,29 @@ def vendor_order_email(order):
     return out
 
 
+# --- owner CC routing (business owners who also receive the courtesy invoice) ---
+# Keyed by a case-insensitive substring of the business_name. When an order's
+# business matches, these owners are CC'd (and receive) the courtesy invoice
+# alongside the location GM. Captain, 2026-12-07: all Tomatina accounts.
+OWNER_CC = {
+    "TOMATINA": [
+        "Darwin_Mejia@tomatina.com",
+        "Rogelio_Jacinto@tomatina.com",
+    ],
+}
+
+def owner_cc_emails(order):
+    """Owner emails to CC on the courtesy invoice, based on the business name."""
+    biz = (order.get("business_name") or "").upper()
+    out = []
+    for key, emails in OWNER_CC.items():
+        if key in biz:
+            for e in emails:
+                if e and e not in out:
+                    out.append(e)
+    return out
+
+
 # --- vendor email switch (default OFF for safety) ---
 import os as _os
 _VENDOR_SWITCH = "/root/.openclaw/workspace/datadepot/data/vendor_email_switch.json"

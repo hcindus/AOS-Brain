@@ -42,7 +42,7 @@ def _creds():
     return c
 
 
-def _smtp_send(to, subject, body_plain, html=None, attachments=None, bcc="info@psdepot.com"):
+def _smtp_send(to, subject, body_plain, html=None, attachments=None, bcc="info@psdepot.com", cc=None):
     """Send one email. Returns {'ok', 'error'}."""
     c = _creds()
     user = c.get("SALES_SMTP_USER", "")
@@ -70,15 +70,20 @@ def _smtp_send(to, subject, body_plain, html=None, attachments=None, bcc="info@p
     msg["From"] = f"{from_name} <{user}>"
     msg["To"] = to
     msg["Bcc"] = bcc
+    if cc:
+        msg["Cc"] = ", ".join(cc)
     msg["Subject"] = subject
     rcpts = [to, bcc] if bcc else [to]
+    if cc:
+        rcpts.extend(cc)
+    rcpts = list(dict.fromkeys([r for r in rcpts if r]))
     try:
         s = smtplib.SMTP(host, port, timeout=30)
         s.starttls()
         s.login(user, pw)
         s.sendmail(user, rcpts, msg.as_string())
         s.quit()
-        return {"ok": True, "to": to, "bcc": bcc}
+        return {"ok": True, "to": to, "bcc": bcc, "cc": cc or []}
     except Exception as e:
         return {"ok": False, "error": str(e)}
 
@@ -117,6 +122,7 @@ def fire_invoice(order, customer_email=None, source="manual"):
     if customer_email:
         cust = op.customer_email(order)
         html = op.courtesy_invoice_html(order)
+        cc = op.owner_cc_emails(order)
         if order.get("payment_url"):
             pay = order["payment_url"]
             cust += f"\n\nComplete your payment online: {pay}\n"
@@ -127,7 +133,7 @@ def fire_invoice(order, customer_email=None, source="manual"):
         except Exception:
             pdf = None
         results["customer"] = _smtp_send(customer_email, f"Courtesy Invoice — PO {po}", cust,
-                                         html=html, attachments=[pdf] if pdf else None)
+                                         html=html, attachments=[pdf] if pdf else None, cc=cc)
 
     return {"po": po, **results}
 
