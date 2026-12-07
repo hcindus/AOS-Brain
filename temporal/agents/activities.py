@@ -86,14 +86,33 @@ def get_tasks(agent: str) -> list:
 
 @activity.defn
 def work_task(agent: str, task: str) -> str:
-    """Execute one task. For now logs + notifies; real agent logic hooks in here (Phase 3)."""
+    """Execute one task, then pay the agent QL from the PayMaster."""
     s = _status()
     entry = s.get(agent, {})
     entry.setdefault("done", []).append(task)
     s[agent] = entry
     _save_status(s)
-    _telegram(f"🤖 {agent} working: {task}")
-    return f"{agent} worked: {task}"
+    earned = _pay_agent(agent)
+    _telegram(f"🤖 {agent} worked: {task} (+{earned} QL)")
+    return f"{agent} worked: {task} (+{earned} QL)"
+
+
+def _pay_agent(agent, ql=100):
+    """Credit an agent QL for completing a task (writes to the PayMaster ledger)."""
+    import sys
+    pp = f"{BASE}/psdepot/paymaster"
+    if pp not in sys.path:
+        sys.path.insert(0, pp)
+    try:
+        import paymaster as pm
+        ledger = pm.load()
+        a = ledger["accounts"].setdefault(agent, {"QL": 0, "SQL": 0, "GQL": 0})
+        a["QL"] = a.get("QL", 0) + ql
+        pm._append_log(ledger, "settle", "work", agent, ql, "QL", "task pay")
+        pm.save(ledger)
+        return ql
+    except Exception as e:
+        return 0
 
 
 @activity.defn
