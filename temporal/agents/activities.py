@@ -213,15 +213,16 @@ def log_work(agent, task, result):
     con.commit(); con.close()
 
 def _regional_plan(division="sales"):
-    """Region expansion plan — count DepotChaos leads by state (sales + toner)."""
+    """Region expansion plan — count customer LEADS by state from unified.db (real data)."""
     import sqlite3
-    con = sqlite3.connect(f"{BASE}/DepotChaos/depot_chaos.db", timeout=30)
+    con = sqlite3.connect(f"{BASE}/data/depot_chaos/unified.db", timeout=30)
     con.row_factory = sqlite3.Row
     rows = con.execute(
-        "SELECT state, COUNT(*) n FROM vendors WHERE state IS NOT NULL AND state != '' "
-        "GROUP BY state ORDER BY n DESC LIMIT 12").fetchall()
+        "SELECT UPPER(state) st, COUNT(*) n FROM leads "
+        "WHERE state IS NOT NULL AND state != '' "
+        "GROUP BY UPPER(state) ORDER BY n DESC LIMIT 12").fetchall()
     con.close()
-    top = ", ".join(f"{r['state']}:{r['n']}" for r in rows)
+    top = ", ".join(f"{r['st']}:{r['n']}" for r in rows)
     return f"{division} regional plan → top states: {top or '(no data)'}"
 
 
