@@ -281,12 +281,14 @@ NAME_ALIASES = [
 ]
 
 def _qty_before(text, pos):
-    """Nearest quantity within ~24 chars before `pos` ('2x', '2 cases', '1 dozen')."""
+    """Nearest quantity within ~24 chars before `pos` ('2x', '2 cases', '1cs', '1 dozen')."""
     prefix = text[max(0, pos - 24):pos].lower()
-    m = _re.search(r'(\d+)\s*x', prefix)                       # '2x' / '2 x'
+    # explicit units FIRST — "1cs" / "1 case" / "2 dozen" / "3 rolls" are unambiguous.
+    m = _re.search(r'(\d+)\s*(?:cases?|cs\b|dozen|rolls?|each|ea\b)', prefix)
     if m:
         return int(m.group(1))
-    m = _re.search(r'(\d+)\s*(?:cases?|dozen|rolls?|each|ea\b)', prefix)
+    # "Nx" / "N x" multiplier, but NOT a decimal fraction like "2.25" (the "25" of "2.25 x 74").
+    m = _re.search(r'(?<![\d.])(\d+)\s*x', prefix)
     if m:
         return int(m.group(1))
     nums = _re.findall(r'\b(\d{1,3})\b', prefix)               # small standalone numbers only
