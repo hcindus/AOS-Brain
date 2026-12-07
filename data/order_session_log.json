@@ -1,0 +1,33 @@
+{
+  "test_orders": [
+    {
+      "po": "SLS-120726042",
+      "customer_name": "Tomatina - Santa Clara",
+      "total": 235.02,
+      "customer_email": "gm_tsc@tomatina.com",
+      "channel": "manual"
+    },
+    {
+      "po": "SLS-120726043",
+      "customer_name": "TN Bagel",
+      "total": 425.46,
+      "customer_email": "antonio.hudnall@gmail.com",
+      "channel": "email"
+    },
+    {
+      "po": "SLS-120726044",
+      "customer_name": "Britannia Arms - Downtown",
+      "total": 444.86,
+      "customer_email": "downtownbritarms@yahoo.com",
+      "channel": "email"
+    },
+    {
+      "po": "SLS-120726045",
+      "customer_name": "Java Hut",
+      "total": 213.22,
+      "customer_email": "Cmarbury27@gmail.com",
+      "channel": "text"
+    }
+  ],
+  "recorded_at": "2026-12-07T21:16:59.579505"
+}
