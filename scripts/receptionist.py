@@ -66,6 +66,7 @@ POLL_BUDGET = int(os.environ.get("RECEPTIONIST_POLL_BUDGET", "25"))  # 25 polls 
 ORDER_PENDING = {}      # CallSid -> original order utterance (awaiting "agent or Antonio?")
 ORDER_TAKING = {}       # CallSid -> {items, quote, business, address, stage} (sales collects order)
 TEXT_FALLBACK_SENT = set()  # CallSids already texted the "reply with details" fallback
+MISS_COUNT = {}  # CallSid -> consecutive "can't understand" misses (mom's rule: 2nd miss -> human)
 TICKET_IDS = {}         # CallSid -> ticket row id
 INITIAL_REQUESTS = {}   # CallSid -> first utterance (the ticket's "initial request")
 
@@ -1143,16 +1144,27 @@ async def _respond(body):
     if call_sid in OWNER_MENU:
         return _owner_respond(call_sid, speech)
 
-    # No speech detected (caller was silent or too quiet). Text fallback + re-ask.
+    # No speech detected (caller was silent or too quiet). Text fallback + re-ask,
+    # but after a 2nd consecutive miss, hand off to a human (mom's rule).
     if not speech:
+        _n = MISS_COUNT.get(call_sid, 0) + 1
+        MISS_COUNT[call_sid] = _n
+        if _n >= 2:
+            MISS_COUNT.pop(call_sid, None)
+            _ticket(call_sid, status="Sent to: Antonio (couldn't understand) — pending")
+            _log_contact(from_number, "interested", "caller couldn't be understood — forwarded to Antonio (business)")
+            return _xml(
+                _say("I'm having trouble understanding you — let me connect you with someone who can help.") +
+                f"<Dial timeout=\"20\">{FORWARD_NUMBER}</Dial>"
+            )
         if call_sid and call_sid not in TEXT_FALLBACK_SENT:
             TEXT_FALLBACK_SENT.add(call_sid)
             _send_text_fallback(from_number)
         return _xml(
-            _say("Sorry, I didn't catch that. Are you calling about a repair, ordering supplies, "
-                 "or something else?") +
+            _say("Sorry, I didn't catch that. Could you say that again?") +
             f"<Gather input=\"speech\" action=\"{PUBLIC_URL}/respond\" speechTimeout=\"auto\" timeout=\"10\" />"
         )
+    MISS_COUNT.pop(call_sid, None)  # understood — reset the miss counter
 
     # Record the initial request (first utterance) + log every caller utterance on the ticket.
     if call_sid not in INITIAL_REQUESTS:
