@@ -722,7 +722,7 @@ def _items_step(call_sid, from_number, ot, stage, speech):
         ot.setdefault("_items_list", []).append({"name": name, "qty": speech})
         ot["_current_item"] = ""
         ot["stage"] = "more"
-        return _order_gather("Anything else?")
+        return _order_gather("Would you like to add another item, or is that everything?")
     if stage == "more":
         if _yes(speech):
             ot["stage"] = "item"
@@ -737,8 +737,8 @@ def _items_step(call_sid, from_number, ot, stage, speech):
             ot["_current_item"] = speech
             ot["stage"] = "qty"
             return _order_gather(f"How many {speech}?")
-        # Ambiguous — re-ask.
-        return _order_gather("Sorry, I didn't catch that. Anything else, or is that all?")
+        # Ambiguous — re-ask with the clear toggle.
+        return _order_gather("Sorry, I didn't catch that. Would you like to add another item, or is that everything?")
     return _next_order_step(call_sid, from_number, ot)
 
 

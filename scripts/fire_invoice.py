@@ -103,6 +103,13 @@ def fire_invoice(order, customer_email=None, source="manual"):
     po = order["po"]
     results = {}
 
+    # Bookkeeper's ledger — record the finalized order (state-aware totals + PO).
+    try:
+        import order_desk as _od
+        _od.record_invoice(order, source=source, status="invoiced")
+    except Exception as e:
+        print("[ledger] record failed:", e)
+
     body = f"Source: {source}\n{body}"
     biz = order.get('business_name','') or order.get('manager_name','') or 'customer'
     subj = f"Customer Order — {biz} — PO {po} [{source.upper()}]"

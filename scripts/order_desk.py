@@ -62,6 +62,33 @@ def create(channel, from_, raw):
     return oid, items, quote
 
 
+def record_invoice(order, source="voice", status="invoiced"):
+    """Write a FINALIZED (state-aware) order to the bookkeeper's ledger (orders table).
+    Called from fire_invoice after tax is resolved + PO assigned. `order` is the full
+    order dict (has lines, subtotal/shipping/tax/total, business/email/phone, po)."""
+    _init()
+    now = datetime.now(timezone.utc).isoformat()
+    items_json = json.dumps([
+        {"sku": l["sku"], "name": l["name"], "qty": l["qty"], "sell": l["sell"], "cost": l["cost"]}
+        for l in order.get("lines", [])
+    ])
+    con = sqlite3.connect(DB)
+    cur = con.cursor()
+    cur.execute(
+        "INSERT INTO orders (ts, channel, from_, raw, items, subtotal, shipping, tax, total, "
+        "customer_name, customer_email, status, po, updated_at) "
+        "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        (now, source, order.get("phone", ""), "",
+         items_json,
+         order.get("subtotal"), order.get("shipping"), order.get("tax"), order.get("total"),
+         order.get("business_name", ""), order.get("email", ""),
+         status, order.get("po", ""), now))
+    oid = cur.lastrowid
+    con.commit()
+    con.close()
+    return oid
+
+
 def advance(oid, status):
     _init()
     if status not in STATUSES:
