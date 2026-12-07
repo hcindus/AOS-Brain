@@ -86,7 +86,7 @@ def _send_sms(to, body, from_=None):
     return send_sms(to, body, from_=from_)
 
 
-def _send_email(to, subject, body_html, attachments=None):
+def _send_email(to, subject, body_html, attachments=None, cc=None):
     if attachments:
         msg = MIMEMultipart("mixed")
         msg.attach(MIMEText(body_html, "html"))
@@ -104,8 +104,13 @@ def _send_email(to, subject, body_html, attachments=None):
     msg["From"] = f"Performance Supply Depot <{SMTP_USER}>"
     msg["To"] = to
     msg["Bcc"] = "info@psdepot.com"
+    if cc:
+        msg["Cc"] = ", ".join(cc)
     msg["Subject"] = subject
     rcpts = [to, "info@psdepot.com"]
+    if cc:
+        rcpts.extend(cc)
+    rcpts = list(dict.fromkeys([r for r in rcpts if r]))
     s = smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=30)
     s.starttls()
     s.login(SMTP_USER, SMTP_PASS)
@@ -220,15 +225,16 @@ def fire_invoice(summ):
     # 2. Flag Captain (internal summary) — email + Telegram
     _notify_captain(f"✅ Order {po} CONFIRMED", body.replace("\n", "<br>"))
 
-    # 3. Email customer with courtesy invoice (PDF attached)
+    # 3. Email customer with courtesy invoice (PDF attached), CC owners
     if summ.get("email"):
         try:
             pdf = f"/tmp/invoice_{po}.pdf"
             op.courtesy_invoice_pdf(summ, pdf)
             cust = op.customer_email(summ).replace("\n", "<br>")
             inv = op.courtesy_invoice_html(summ)
+            cc = op.owner_cc_emails(summ)
             _send_email(summ["email"], f"Your order {po} — Performance Supply Depot",
-                        cust + "<hr>" + inv, attachments=[pdf])
+                        cust + "<hr>" + inv, attachments=[pdf], cc=cc)
         except Exception as e:
             print("[fire] customer email failed:", e)
 
