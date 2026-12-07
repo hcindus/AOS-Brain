@@ -22,7 +22,7 @@ class AgentWorkWorkflow:
         for i, task in enumerate(tasks):
             if i > 0:
                 await workflow.sleep(TASK_GAP)
-            await workflow.execute_activity(work_task, (agent, task), start_to_close_timeout=timedelta(seconds=60))
+            await workflow.execute_activity(work_task, agent, task, start_to_close_timeout=timedelta(seconds=60))
             done += 1
         await workflow.execute_activity(clock_out, agent, start_to_close_timeout=timedelta(seconds=30))
         return {"agent": agent, "tasks": done}
