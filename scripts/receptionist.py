@@ -1056,8 +1056,7 @@ async def voice(request: Request):
             TEXT_FALLBACK_SENT.add(call_sid)
             _send_call_confirmation(from_number)
         return _xml(
-            _say("Thanks for calling Performance Supply Depot. This is Miles. Are you calling about "
-                 "a repair, ordering supplies, or something else?") +
+            _say("Thank you for calling Performance Supply Depot, this is Miles. How may I help you today?") +
             f"<Gather input=\"speech\" action=\"{PUBLIC_URL}/respond\" speechTimeout=\"auto\" timeout=\"10\" />"
         )
 
@@ -1132,7 +1131,7 @@ async def _respond(body):
         if _no(speech):
             OWNER_AUTH.pop(call_sid, None)
             return _xml(
-                _say("Okay. Are you calling about a repair, ordering supplies, or something else?") +
+                _say("Okay. How may I help you today?") +
                 f"<Gather input=\"speech\" action=\"{PUBLIC_URL}/respond\" speechTimeout=\"auto\" timeout=\"10\" />"
             )
         return _xml(
