@@ -34,10 +34,17 @@ def _init():
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             ts TEXT, channel TEXT, from_ TEXT, raw TEXT,
             items TEXT, subtotal REAL, shipping REAL, tax REAL, total REAL,
+            cost REAL, margin REAL,
             customer_name TEXT, customer_email TEXT,
-            status TEXT, po TEXT, vendor_notes TEXT, updated_at TEXT
+            status TEXT, po TEXT, vendor_notes TEXT, paid INTEGER DEFAULT 0, updated_at TEXT
         )
     """)
+    # migrate older tables: add cost / margin / paid if missing
+    for col, ddl in (("cost", "REAL"), ("margin", "REAL"), ("paid", "INTEGER DEFAULT 0")):
+        try:
+            cur.execute(f"ALTER TABLE orders ADD COLUMN {col} {ddl}")
+        except Exception:
+            pass  # already present
     con.commit()
     con.close()
 
@@ -74,19 +81,55 @@ def record_invoice(order, source="voice", status="invoiced"):
     ])
     con = sqlite3.connect(DB)
     cur = con.cursor()
+    paid = 1 if order.get("paid") else 0
     cur.execute(
         "INSERT INTO orders (ts, channel, from_, raw, items, subtotal, shipping, tax, total, "
-        "customer_name, customer_email, status, po, updated_at) "
-        "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        "cost, margin, customer_name, customer_email, status, po, paid, updated_at) "
+        "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
         (now, source, order.get("phone", ""), "",
          items_json,
          order.get("subtotal"), order.get("shipping"), order.get("tax"), order.get("total"),
+         order.get("cost"), order.get("margin"),
          order.get("business_name", ""), order.get("email", ""),
-         status, order.get("po", ""), now))
+         status, order.get("po", ""), paid, now))
     oid = cur.lastrowid
     con.commit()
     con.close()
     return oid
+
+
+def financials():
+    """Aggregate the bookkeeper's numbers: revenue, cost, margin, tax owed, shipping,
+    and unpaid balance. Returns a dict keyed for reporting / the Ledger agent."""
+    _init()
+    con = sqlite3.connect(DB)
+    cur = con.cursor()
+    def _sum(col):
+        try:
+            cur.execute(f"SELECT COALESCE(SUM({col}),0) FROM orders")
+            return round(float(cur.fetchone()[0] or 0), 2)
+        except Exception:
+            return 0.0
+    out = {
+        "orders": 0,
+        "revenue": _sum("total"),        # what we're billing (making)
+        "cost": _sum("cost"),            # what we're spending (COGS)
+        "margin": _sum("margin"),        # gross profit
+        "tax_collected": _sum("tax"),    # sales tax owed to the state
+        "shipping": _sum("shipping"),    # shipping charged to customers
+    }
+    try:
+        cur.execute("SELECT COUNT(*) FROM orders")
+        out["orders"] = cur.fetchone()[0] or 0
+    except Exception:
+        pass
+    try:
+        cur.execute("SELECT COALESCE(SUM(total),0) FROM orders WHERE paid=0")
+        out["unpaid"] = round(float(cur.fetchone()[0] or 0), 2)
+    except Exception:
+        out["unpaid"] = 0.0
+    con.close()
+    return out
 
 
 def advance(oid, status):
@@ -128,6 +171,8 @@ def main():
 
     sub.add_parser("list")
 
+    sub.add_parser("financials")
+
     a = sub.add_parser("advance")
     a.add_argument("id", type=int)
     a.add_argument("status", choices=STATUSES)
@@ -142,6 +187,15 @@ def main():
     elif args.cmd == "list":
         for r in list_orders():
             print(f"  #{r[0]} {r[1][:16]} {r[2]:6s} {r[3]} ${r[4] or 0:.2f} [{r[5]}]")
+    elif args.cmd == "financials":
+        f = financials()
+        print(f"orders: {f['orders']}")
+        print(f"revenue (billed): ${f['revenue']:,.2f}")
+        print(f"cost (spent):     ${f['cost']:,.2f}")
+        print(f"margin (profit):  ${f['margin']:,.2f}")
+        print(f"tax collected:    ${f['tax_collected']:,.2f}")
+        print(f"shipping:         ${f['shipping']:,.2f}")
+        print(f"unpaid balance:   ${f['unpaid']:,.2f}")
     elif args.cmd == "advance":
         advance(args.id, args.status)
         print(f"ORDER #{args.id} -> {args.status}")
