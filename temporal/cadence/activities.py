@@ -50,8 +50,41 @@ def _log(beat, owner):
 @activity.defn
 def daily_standup(owner: str = "Patricia + Jordan + Chelios") -> str:
     _log("daily", owner)
-    _telegram(f"🗓️ Daily standup — {owner}. Prioritizing PENDING_TASKS, defining KPIs, flagging blockers.")
-    return f"daily standup: {owner}"
+    report = _generate_standup(owner)
+    _telegram(f"🗓️ Daily standup — {owner}\n{report['summary']}")
+    return f"daily standup: {owner} ({report['total']} tasks, {report['high']} HIGH)"
+
+
+def _generate_standup(owner):
+    """Read the live task queue and produce a prioritized daily standup (real deliverable)."""
+    from collections import Counter
+    from datetime import datetime as _dt
+    try:
+        d = json.load(open(f"{BASE}/data/PENDING_TASKS.json"))
+        tasks = d.get("tasks", [])
+    except Exception:
+        tasks = []
+    by_priority = Counter(t.get("priority", "?") for t in tasks)
+    by_agent = Counter(t.get("assigned_to") or "unassigned" for t in tasks)
+    high = [t for t in tasks if t.get("priority") == "HIGH"]
+    total = len(tasks)
+
+    date = _dt.now().strftime("%Y-%m-%d")
+    path = f"{BASE}/aocros/daily_standups/{date}_standup.md"
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    L = [f"# Daily Standup — {date}", "", f"**Owner:** {owner}", "", "## Queue",
+         f"- Total tasks: {total}",
+         f"- HIGH: {by_priority.get('HIGH', 0)} · MEDIUM: {by_priority.get('MEDIUM', 0)} · LOW: {by_priority.get('LOW', 0)}",
+         "", "## Assigned (top 10)", ""]
+    for agent, n in by_agent.most_common(10):
+        L.append(f"- {agent}: {n}")
+    L += ["", "## Top HIGH-priority tasks", ""]
+    for t in high[:10]:
+        L.append(f"- {t.get('company_name', '?')} ({t.get('city', '')}, {t.get('state', '')}) — {t.get('task_type', '')} → {t.get('assigned_to') or 'unassigned'}")
+    open(path, "w").write("\n".join(L))
+
+    summary = f"{total} tasks | {by_priority.get('HIGH', 0)} HIGH · {by_priority.get('MEDIUM', 0)} MEDIUM"
+    return {"total": total, "high": by_priority.get("HIGH", 0), "summary": summary}
 
 
 @activity.defn
