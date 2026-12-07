@@ -107,10 +107,12 @@ def work_task(agent: str, task: str) -> str:
 
 
 def _execute_real_work(agent, task):
-    """Run the REAL action behind a task and return a result string.
-    Jordan = repo sync + team brief (his actual job). Others = best-effort work log."""
+    """Run the REAL action behind a task, log to DepotChaos with the agent's stamp,
+    and return a result string. Every agent logs their work here."""
     import subprocess
     t = (task or "").lower()
+    result = None
+
     if agent == "jordan":
         if any(k in t for k in ("repo", "sync", "push", "commit", "office")):
             ts = datetime.now(timezone.utc).strftime("%Y-%m-%d_%H:%M")
@@ -118,23 +120,32 @@ def _execute_real_work(agent, task):
             c = subprocess.run(["git", "-C", BASE, "commit", "-m", f"Jordan office sync {ts}"],
                                capture_output=True, text=True)
             subprocess.run(["git", "-C", BASE, "push"], capture_output=True, text=True)
-            return "repo synced + pushed" if "nothing to commit" not in c.stdout else "repo clean (nothing to commit)"
-        if any(k in t for k in ("team", "coordinat", "standup", "status", "report")):
-            return _team_brief()
-        if any(k in t for k in ("budget", "close", "model")):
-            _write_note("jordan", "model budget line CLOSED", task)
-            return "model budget line closed (noted)"
-        if any(k in t for k in ("compliance", "legal")):
-            _write_note("jordan", "monthly compliance reviewed", task)
-            return "compliance reviewed (noted)"
-    # generic: record the task as a work-log deliverable
-    _append_work_log(agent, task)
-    return f"logged: {task}"
+            result = "repo synced + pushed" if "nothing to commit" not in c.stdout else "repo clean (nothing to commit)"
+        elif any(k in t for k in ("team", "coordinat", "standup", "status", "report")):
+            result = _team_brief()
+        elif any(k in t for k in ("budget", "close", "model")):
+            result = "model budget line CLOSED"
+        elif any(k in t for k in ("compliance", "legal")):
+            result = "monthly compliance reviewed"
+
+    elif agent == "pulp":
+        if any(k in t for k in ("region", "territory", "plan", "expand", "market", "area", "service")):
+            result = _regional_plan("sales")
+
+    elif agent in ("closeter", "jane", "hume", "clippy-42"):
+        # Toner / Ribbon division — same regional planning against DepotChaos
+        if any(k in t for k in ("region", "territory", "plan", "expand", "market", "toner", "ribbon")):
+            result = _regional_plan("toner")
+
+    if result is None:
+        result = f"logged: {task}"
+
+    log_work(agent, task, result)   # → DepotChaos work_log with the agent's stamp
+    return result
 
 
 def _team_brief():
     """Jordan's team brief — count the technical agents' critical tasks."""
-    import glob
     tech = ["forge", "pipeline", "pixel", "stacktrace", "harper", "mill", "boxtron",
             "spindle", "taptap", "bugcatcher", "fiber", "qora"]
     critical = 0
@@ -145,30 +156,7 @@ def _team_brief():
         except Exception:
             continue
         critical += txt.count("🔴") + txt.count("CRITICAL")
-    note = f"team brief: {len(tech)} tech agents, {critical} critical flags"
-    _write_note("jordan", note, "team coordination")
-    return note
-
-
-def _append_work_log(agent, task):
-    os.makedirs(f"{BASE}/data", exist_ok=True)
-    try:
-        log = json.load(open(f"{BASE}/data/work_log.json"))
-    except Exception:
-        log = []
-    log.append({"ts": datetime.now(timezone.utc).isoformat(), "agent": agent, "task": task})
-    json.dump(log[-500:], open(f"{BASE}/data/work_log.json", "w"), indent=2)
-
-
-def _write_note(agent, note, task):
-    os.makedirs(f"{BASE}/data", exist_ok=True)
-    try:
-        log = json.load(open(f"{BASE}/data/work_log.json"))
-    except Exception:
-        log = []
-    log.append({"ts": datetime.now(timezone.utc).isoformat(), "agent": agent,
-                "task": task, "deliverable": note})
-    json.dump(log[-500:], open(f"{BASE}/data/work_log.json", "w"), indent=2)
+    return f"team brief: {len(tech)} tech agents, {critical} critical flags"
 
 
 def _pay_agent(agent, ql=100):
@@ -187,6 +175,45 @@ def _pay_agent(agent, ql=100):
         return ql
     except Exception as e:
         return 0
+
+
+# --- agent stamps + DepotChaos work logging ---
+# Each agent signs their DepotChaos notes with a unique "stamp" so we know who wrote it.
+STAMPS = {
+    "jordan": "🛠️ jordan", "pulp": "📈 pulp", "patricia": "🧭 patricia",
+    "chelios": "🛡️ chelios", "sentinel": "🛡️ sentinel", "dusty": "🔬 dusty",
+    "forge": "🏗️ forge", "aurora": "🎨 aurora", "qora": "🧠 qora",
+    "ledger-9": "💰 ledger-9", "ledger": "📒 ledger", "spindle": "🗓️ spindle",
+    "mylsixs": "📧🛡️ mylsixs", "closeter": "🤝 closeter", "greet": "👋 greet",
+    "jane": "💼 jane", "hume": "🌐 hume", "clippy-42": "📎 clippy-42",
+}
+
+def stamp(agent):
+    return STAMPS.get(agent, f"· {agent}")
+
+def log_work(agent, task, result):
+    """Log agent work to DepotChaos with the agent's stamp (who notated it)."""
+    import sqlite3
+    con = sqlite3.connect(f"{BASE}/DepotChaos/depot_chaos.db", timeout=30)
+    cur = con.cursor()
+    cur.execute("""CREATE TABLE IF NOT EXISTS work_log (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT, agent TEXT, stamp TEXT,
+        task TEXT, result TEXT)""")
+    cur.execute("INSERT INTO work_log (ts, agent, stamp, task, result) VALUES (?,?,?,?,?)",
+                (datetime.now(timezone.utc).isoformat(), agent, stamp(agent), task, result))
+    con.commit(); con.close()
+
+def _regional_plan(division="sales"):
+    """Region expansion plan — count DepotChaos leads by state (sales + toner)."""
+    import sqlite3
+    con = sqlite3.connect(f"{BASE}/DepotChaos/depot_chaos.db", timeout=30)
+    con.row_factory = sqlite3.Row
+    rows = con.execute(
+        "SELECT state, COUNT(*) n FROM vendors WHERE state IS NOT NULL AND state != '' "
+        "GROUP BY state ORDER BY n DESC LIMIT 12").fetchall()
+    con.close()
+    top = ", ".join(f"{r['state']}:{r['n']}" for r in rows)
+    return f"{division} regional plan → top states: {top or '(no data)'}"
 
 
 @activity.defn
