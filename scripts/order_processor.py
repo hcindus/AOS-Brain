@@ -7,6 +7,7 @@ block, from a structured order (SKU + quantity).
 import json
 
 CATALOG_PATH = "/root/.openclaw/workspace/datadepot/data/psdepot_catalog.json"
+ZIP_STATE_PATH = "/root/.openclaw/workspace/datadepot/data/zip_to_state.json"
 
 def load_catalog():
     return json.load(open(CATALOG_PATH))
@@ -47,13 +48,28 @@ def process_order(items):
 # the catalog rate. State is read from the order's `state` field, falling back to
 # the ZIP code when state is missing/ambiguous. CA is the only nexus state today.
 
+_ZIP_STATE = None
+
+def _load_zip_state():
+    """Lazy-load the full 50-state ZIP -> state map (bundled JSON)."""
+    global _ZIP_STATE
+    if _ZIP_STATE is None:
+        try:
+            _ZIP_STATE = json.load(open(ZIP_STATE_PATH))
+        except Exception:
+            _ZIP_STATE = {}
+    return _ZIP_STATE
+
 def state_for_zip(zip_):
-    """Return the 2-letter state for a US ZIP (zero-dependency). CA is accurate;
-    all other states return '' (treated as out-of-state since we have no nexus)."""
+    """Return the 2-letter state for a US ZIP (full 50-state map, bundled).
+    Falls back to a CA-range heuristic if the map file is unavailable."""
     z = (zip_ or "").strip()
     z = z.split("-")[0]
     if len(z) != 5 or not z.isdigit():
         return ""
+    st = _load_zip_state().get(z)
+    if st:
+        return st
     n = int(z)
     if 90001 <= n <= 96162:
         return "CA"
