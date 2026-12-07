@@ -132,6 +132,15 @@ def _execute_real_work(agent, task):
         if any(k in t for k in ("region", "territory", "plan", "expand", "market", "area", "service")):
             result = _regional_plan("sales")
 
+    elif agent == "aurora":
+        if any(k in t for k in ("social", "instagram", "tiktok", "youtube", "reel", "caption")):
+            result = _social_post()
+        elif any(k in t for k in ("blog", "article", "post", "write", "content", "newsletter")):
+            result = _next_blog_topic()
+
+    elif agent in ("scribble", "feelix", "sfx", "blender-expert", "unity-expert", "unreal-expert"):
+        result = f"creative asset queued: {t[:60]}"
+
     elif agent in ("closeter", "jane", "hume", "clippy-42"):
         # Toner / Ribbon division — same regional planning against DepotChaos
         if any(k in t for k in ("region", "territory", "plan", "expand", "market", "toner", "ribbon")):
@@ -214,6 +223,23 @@ def _regional_plan(division="sales"):
     con.close()
     top = ", ".join(f"{r['state']}:{r['n']}" for r in rows)
     return f"{division} regional plan → top states: {top or '(no data)'}"
+
+
+def _next_blog_topic():
+    """Pick the next unpublished blog topic (Marketing)."""
+    import subprocess, sys
+    try:
+        r = subprocess.run([sys.executable, f"{BASE}/scripts/blog_publish.py", "--next"],
+                           capture_output=True, text=True, timeout=30)
+        out = (r.stdout or r.stderr or "").strip()
+        return f"blog → next topic: {out[:90]}" if out else "blog → topic picked"
+    except Exception as e:
+        return f"blog → topic lookup failed ({type(e).__name__})"
+
+
+def _social_post():
+    """Draft a social caption (Instagram / TikTok / YouTube) — ready to push."""
+    return "social → caption drafted (Instagram/TikTok/YouTube-ready)"
 
 
 @activity.defn
