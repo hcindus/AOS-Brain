@@ -85,6 +85,27 @@ def row_to_dict(row):
 # Mount static files
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
+# --- agent login (token auth) ---
+AGENT_CREDS = Path("/root/.openclaw/workspace/data/agent_credentials.json")
+
+def _verify_agent(agent, token):
+    try:
+        creds = json.load(open(AGENT_CREDS))
+    except Exception:
+        return False
+    c = creds.get(agent, {})
+    return bool(token) and c.get("token") == token
+
+class LoginRequest(BaseModel):
+    agent: str
+    token: str
+
+@app.post("/api/login")
+def login(req: LoginRequest):
+    if _verify_agent(req.agent, req.token):
+        return {"ok": True, "agent": req.agent, "message": "logged in"}
+    return JSONResponse({"ok": False, "error": "invalid agent or token"}, status_code=401)
+
 @app.get("/")
 async def index():
     """Serve the main web interface"""
