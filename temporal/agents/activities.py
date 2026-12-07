@@ -54,12 +54,12 @@ def _telegram(text):
 def show_up(agent: str) -> str:
     s = _status()
     entry = s.get(agent, {})            # preserve history (done / balance)
-    entry["state"] = "online"
+    entry["state"] = "active"
     entry["current_task"] = ""
     entry["since"] = datetime.now(timezone.utc).isoformat()
     s[agent] = entry
     _save_status(s)
-    return f"{agent} online"
+    return f"{agent} active"
 
 
 @activity.defn
@@ -95,7 +95,7 @@ def work_task(agent: str, task: str) -> str:
     entry = s.get(agent, {})
     entry["state"] = "working"
     entry["current_task"] = task
-    entry.setdefault("done", []).append(task)
+    entry.setdefault("jobs_done", []).append(task)
     entry["last_activity"] = datetime.now(timezone.utc).isoformat()
     s[agent] = entry
     _save_status(s)
