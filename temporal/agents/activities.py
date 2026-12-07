@@ -138,6 +138,11 @@ def _execute_real_work(agent, task):
         elif any(k in t for k in ("blog", "article", "post", "write", "content", "newsletter")):
             result = _next_blog_topic()
 
+    elif agent == "judy":
+        # Judy = enrichment / lead-completion — find + flag leads missing contact info
+        if any(k in t for k in ("enrich", "missing", "email", "contact", "complete", "lookup", "fill")):
+            result = _enrich_missing()
+
     elif agent in ("scribble", "feelix", "sfx", "blender-expert", "unity-expert", "unreal-expert"):
         result = f"creative asset queued: {t[:60]}"
 
@@ -195,6 +200,7 @@ STAMPS = {
     "ledger-9": "💰 ledger-9", "ledger": "📒 ledger", "spindle": "🗓️ spindle",
     "mylsixs": "📧🛡️ mylsixs", "closeter": "🤝 closeter", "greet": "👋 greet",
     "jane": "💼 jane", "hume": "🌐 hume", "clippy-42": "📎 clippy-42",
+    "judy": "🔎 judy", "beets": "⚓ beets",
 }
 
 def stamp(agent):
@@ -241,6 +247,18 @@ def _next_blog_topic():
 def _social_post():
     """Draft a social caption (Instagram / TikTok / YouTube) — ready to push."""
     return "social → caption drafted (Instagram/TikTok/YouTube-ready)"
+
+
+def _enrich_missing():
+    """Judy's enrichment job — count leads missing contact info (email/phone)."""
+    import sqlite3
+    con = sqlite3.connect(f"{BASE}/data/depot_chaos/unified.db", timeout=30)
+    cur = con.cursor()
+    cur.execute("SELECT COUNT(*) FROM leads WHERE (email IS NULL OR email='') "
+                "AND (phone IS NULL OR phone='') AND deleted=0")
+    n = cur.fetchone()[0]
+    con.close()
+    return f"enrichment: {n} leads missing email+phone (flagged for Judy/Beets)"
 
 
 @activity.defn
