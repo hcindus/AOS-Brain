@@ -151,6 +151,7 @@ def _build_summ(order):
         "date": datetime.now().strftime("%m/%d/%Y"),
         "special_instructions": order.get("special_instructions", ""),
     })
+    op.apply_state_tax(summ)   # CA taxable, out-of-state 0%
     return summ
 
 

@@ -42,6 +42,50 @@ def process_order(items):
         "tax_rate": tax_rate,
     }
 
+# --- in-state vs out-of-state tax determination (Captain, 2026-12-07) ---
+# Out-of-state customers are NOT charged sales tax (no nexus). In-state (CA) pays
+# the catalog rate. State is read from the order's `state` field, falling back to
+# the ZIP code when state is missing/ambiguous. CA is the only nexus state today.
+
+def state_for_zip(zip_):
+    """Return the 2-letter state for a US ZIP (zero-dependency). CA is accurate;
+    all other states return '' (treated as out-of-state since we have no nexus)."""
+    z = (zip_ or "").strip()
+    z = z.split("-")[0]
+    if len(z) != 5 or not z.isdigit():
+        return ""
+    n = int(z)
+    if 90001 <= n <= 96162:
+        return "CA"
+    return ""
+
+def state_from_order(order):
+    """Resolve the 2-letter state from the order (state field, then ZIP fallback)."""
+    st = (order.get("state") or "").strip().upper()
+    if len(st) == 2 and st.isalpha():
+        return st
+    return state_for_zip(order.get("zip") or "")
+
+def is_california(order):
+    return state_from_order(order) == "CA"
+
+def resolve_tax_rate(order):
+    """CA in-state -> catalog tax rate; out-of-state -> 0%."""
+    if is_california(order):
+        return load_catalog()["tax_rate"]
+    return 0.0
+
+def apply_state_tax(order):
+    """Recompute tax + total from subtotal + shipping using the state-aware rate.
+    Call AFTER the order's state/zip are populated. Mutates and returns `order`."""
+    rate = resolve_tax_rate(order)
+    tax = round(order.get("subtotal", 0.0) * rate, 2)
+    order["tax_rate"] = rate
+    order["tax"] = tax
+    order["total"] = round(order.get("subtotal", 0.0) + tax + order.get("shipping", 0.0), 2)
+    return order
+
+
 def vendor_lines(order):
     """Vendor copy-paste order block (vendor part # + qty + cost)."""
     out = []

@@ -10,13 +10,24 @@
 
 "Out-of-state" = any customer whose **ship-to** address is outside California (PSD's home/nexus state). Applies to orders received via SMS, phone, or email.
 
-## 2. Tax — destination-based (the rule)
+## 2. Tax — the rule (in-state vs out-of-state)
 
-- Sales tax follows the **ship-to** state, not PSD's location.
-- PSD collects sales tax **only where it has nexus** (physical presence or economic nexus per state thresholds). Today that is effectively **California only**.
-- For a non-nexus state (e.g. Tennessee), PSD does **not** collect sales tax — the customer self-reports use tax.
-- **Do NOT apply a flat 9% to out-of-state shipments.** The flat 9% is a CA-only figure and is incorrect across state lines.
-- **Target:** move to **Stripe Tax** (automatic per-destination rate) — pending (see 2026-12-05). Until then, out-of-state orders should default to **0% (no tax)** unless the state is CA or we've registered there.
+- **Out-of-state customers are NOT charged sales tax.** Period. We have nexus in **California only**, so we only collect/remit CA tax.
+- **In-state (CA):** charge the CA rate. **Out-of-state (any other state):** $0 tax. The customer self-reports use tax to their own state.
+- This is **channel-independent** — a TN customer is tax-exempt whether they order online, by phone, email, or SMS.
+- The only thing that changes this: if our *remote sales volume* into a state crosses economic-nexus thresholds (~$100k / 200 transactions/yr), we must register there and start collecting. That's a volume trigger, not a channel rule.
+
+### 2.1 Use vs. resale (distinct cases)
+
+- **Buying for USE** (e.g. toilet paper they'll consume): normal taxable retail sale. No resale cert applies. Tax outcome = the rule above (CA taxable, out-of-state $0).
+- **Buying for RESALE** (reseller): customer supplies a valid resale certificate from *their* state → tax-exempt regardless of state. → SOP-005.
+
+### 2.2 ZIP verification on the desk
+
+- The desk resolves the order's state from the `state` field, **falling back to ZIP** (`state_for_zip`) when state is missing.
+- CA ZIP range **90001–96162** → in-state (taxable). Anything else → out-of-state ($0).
+- If state is missing *and* ZIP is missing/unknown → default **$0** (never over-collect).
+- Implemented in `order_processor.apply_state_tax()` / `resolve_tax_rate()` / `state_from_order()`.
 
 ## 3. Resale certificates (tax-exempt buyers)
 

@@ -97,7 +97,8 @@ def fire_invoice(order, customer_email=None, source="manual"):
     `source` is the order origin: "voice" (phone), "email" (CLOSETER), or "manual" (Captain).
     It's stamped on the summary so the Captain can tell auto-generated vs. human-entered.
     Returns {'po', 'summary', 'vendor', 'customer'}."""
-    # 1. Assign SLS PO + build the full summary (has "what vendor receives" at the bottom).
+    # 1. Apply state-aware tax (CA = taxable, out-of-state = 0%), then assign SLS PO + build summary.
+    op.apply_state_tax(order)
     body = op.order_email(order)  # sets order['po'] = SLS-MMDDYY###
     po = order["po"]
     results = {}
