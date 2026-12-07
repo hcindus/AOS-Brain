@@ -250,15 +250,68 @@ def _social_post():
 
 
 def _enrich_missing():
-    """Judy's enrichment job — count leads missing contact info (email/phone)."""
+    """Judy's enrichment job — count leads missing contact info + resolve city via ZIP/area-code."""
     import sqlite3
     con = sqlite3.connect(f"{BASE}/data/depot_chaos/unified.db", timeout=30)
+    con.row_factory = sqlite3.Row
+    con2 = sqlite3.connect(f"{BASE}/data/depot_chaos/unified.db", timeout=30)
     cur = con.cursor()
     cur.execute("SELECT COUNT(*) FROM leads WHERE (email IS NULL OR email='') "
                 "AND (phone IS NULL OR phone='') AND deleted=0")
     n = cur.fetchone()[0]
-    con.close()
-    return f"enrichment: {n} leads missing email+phone (flagged for Judy/Beets)"
+    # resolve city for leads missing city (ZIP → city, else area code → region)
+    resolved = 0
+    rows = con.execute("SELECT id, city, zip, phone FROM leads WHERE (city IS NULL OR city='') "
+                       "AND deleted=0 LIMIT 200").fetchall()
+    for r in rows:
+        c = resolve_city({"zip": r["zip"], "phone": r["phone"]})
+        if c:
+            con2.execute("UPDATE leads SET city=? WHERE id=?", (c, r["id"]))
+            resolved += 1
+    con2.commit(); con2.close(); con.close()
+    return f"enrichment: {n} missing email+phone · resolved {resolved} cities (ZIP/area-code)"
+
+
+# --- geo enrichment: ZIP → city, else phone area code → region ---
+AREA_CODE_REGION = {
+    # California (Captain's example: 415=SF, 707=Solano)
+    '415': 'San Francisco, CA', '707': 'Solano/Napa, CA',
+    '213': 'Los Angeles, CA', '310': 'Los Angeles, CA', '714': 'Orange County, CA',
+    '916': 'Sacramento, CA', '619': 'San Diego, CA', '858': 'San Diego, CA',
+    # Test market: IL / DC / FL / MD
+    '312': 'Chicago, IL', '773': 'Chicago, IL', '872': 'Chicago, IL',
+    '847': 'Chicago Suburbs, IL', '630': 'Chicago Suburbs, IL', '708': 'Chicago Suburbs, IL',
+    '224': 'Chicago Suburbs, IL', '331': 'Chicago Suburbs, IL', '309': 'Peoria, IL', '217': 'Springfield, IL',
+    '202': 'Washington, DC', '771': 'Washington, DC',
+    '305': 'Miami, FL', '786': 'Miami, FL', '954': 'Fort Lauderdale, FL', '561': 'West Palm Beach, FL',
+    '407': 'Orlando, FL', '321': 'Space Coast, FL', '813': 'Tampa, FL', '727': 'St. Petersburg, FL',
+    '239': 'Fort Myers, FL', '850': 'Panhandle, FL', '904': 'Jacksonville, FL', '352': 'Gainesville, FL',
+    '863': 'Lakeland, FL', '772': 'Treasure Coast, FL', '941': 'Sarasota, FL',
+    '301': 'Maryland, MD', '240': 'Maryland, MD', '410': 'Baltimore, MD', '443': 'Baltimore, MD', '667': 'Baltimore, MD',
+    # Virginia / Northeast (for Tysons, college towns)
+    '703': 'Northern Virginia, VA', '571': 'Northern Virginia, VA', '804': 'Richmond, VA',
+    '434': 'Charlottesville, VA', '540': 'Shenandoah, VA',
+}
+
+def resolve_city(lead):
+    """Resolve a lead's city: ZIP → city (bundled zip_to_city.json), else phone area code → region.
+    NOTE: area code = where the number was issued (cell phones keep origin, e.g. 415 SF
+    even when living in 707 Solano) — so it's a region hint, not an exact address."""
+    import re
+    zip_ = (lead.get('zip') or '').strip()
+    if zip_:
+        try:
+            zc = json.load(open(f"{BASE}/datadepot/data/zip_to_city.json"))
+            c = zc.get(zip_[:5])
+            if c:
+                return c
+        except Exception:
+            pass
+    digits = re.sub(r'\D', '', lead.get('phone') or '')
+    if len(digits) >= 10:
+        area = digits[-10:-7]
+        return AREA_CODE_REGION.get(area, '')
+    return ''
 
 
 @activity.defn
