@@ -166,13 +166,13 @@ def _save_to_miles_inbox(email):
 
 @activity.defn
 def process_order(email: dict) -> dict:
-    """For an ORDER email: parse items + reverse-lookup customer, then record an
-    INTERNAL-ONLY invoice to the ledger (no customer email). Returns {po, ...}."""
+    """For an ORDER email: parse items + reverse-lookup customer, then FIRE the full
+    invoice — courtesy invoice to the customer, vendor PO (vendor switch ON), and
+    ledger record with state-aware tax + SLS PO. Returns {po, ...}."""
     import sys
     if f"{BASE}/scripts" not in sys.path:
         sys.path.insert(0, f"{BASE}/scripts")
     import order_processor as op
-    import order_desk as od
     from customer_lookup import lookup_customer
 
     body = email.get("body", "")
@@ -200,11 +200,11 @@ def process_order(email: dict) -> dict:
         "date": datetime.now().strftime("%m/%d/%Y"),
         "special_instructions": "",
     })
-    op.apply_state_tax(q)
-    q["po"] = op._next_po()
-    oid = od.record_invoice(q, source="email", status="invoiced")
-    return {"po": q["po"], "business": q.get("business_name"), "total": q["total"],
-            "items": len(q["lines"]), "ledger_id": oid}
+    # LIVE — fire the full invoice (customer email + vendor PO + ledger).
+    import fire_invoice as fi
+    res = fi.fire_invoice(q, customer_email=sender_email, source="email")
+    return {"po": q.get("po"), "business": q.get("business_name"), "total": q["total"],
+            "items": len(q["lines"]), "fired": res}
 
 
 def _first_line(text):
