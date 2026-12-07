@@ -540,7 +540,7 @@ _ORDER_STEPS = [
     ("business", "And what's the name of your business?"),
     ("address", "What's the street address for delivery?"),
     ("city", "What city?"),
-    ("state", "What state?"),
+    # ("state", "What state?"),  # REMOVED — state is derived from ZIP (full 50-state map)
     ("zip", "And the zip code?"),
     ("email", "What's the best email to send your invoice to?"),
 ]
@@ -695,7 +695,7 @@ def _review_order(call_sid, from_number, ot):
     total = quote.get("total")
     total_s = f"${total:,.2f}" if total is not None else "to be calculated"
     biz = ot.get("business") or "your business"
-    loc = ", ".join(x for x in [ot.get("address"), ot.get("city"), ot.get("state"), ot.get("zip")] if x)
+    loc = ", ".join(x for x in [ot.get("address"), ot.get("city"), ot.get("state_full") or ot.get("state"), ot.get("zip")] if x)
     readback = (f"Let me review your order. {biz}, shipping to {loc}. "
                 f"Items: {items_text}. Total: {total_s}. Is that correct?")
     return _xml(
@@ -1325,6 +1325,18 @@ async def _respond(body):
             if not _valid_zip(speech):
                 return _order_gather("That doesn't look like a valid zip code. Please say the 5-digit zip code.")
             ot["zip"] = speech
+            # Derive state from the ZIP (full 50-state map) — no separate "state" question.
+            try:
+                import sys as _sys
+                if "/root/.openclaw/workspace/scripts" not in _sys.path:
+                    _sys.path.insert(0, "/root/.openclaw/workspace/scripts")
+                import order_processor as _op
+                _st = _op.state_for_zip(speech)
+                if _st:
+                    ot["state"] = _st
+                    ot["state_full"] = _op.state_name(_st)
+            except Exception:
+                pass
         elif stage == "email":
             norm = _normalize_email(speech)
             if not norm:
