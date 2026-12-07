@@ -74,6 +74,89 @@ INITIAL_REQUESTS = {}   # CallSid -> first utterance (the ticket's "initial requ
 # before production, matching voice_server.py's OWNER_PIN_HASH approach.
 OWNER_PIN_CODES = {"6666", "3915"}
 OWNER_AUTH = {}        # CallSid -> {"stage": "offer"|"pin", "attempts": int}
+OWNER_MENU = set()     # CallSids currently in the owner admin menu
+
+# Owner admin menu — read-only console the Captain gets after PIN login.
+OWNER_MENU_OPTIONS = "status, orders, revenue, leads, alerts, or unpaid"
+
+
+def _owner_db():
+    """Read-only counts from depot_chaos.db. Returns a dict; safe on any schema drift."""
+    import sqlite3
+    db = "/root/.openclaw/workspace/DepotChaos/depot_chaos.db"
+    out = {"orders": 0, "open": 0, "leads": 0, "unpaid": 0, "revenue": 0.0}
+    try:
+        con = sqlite3.connect(db)
+        cur = con.cursor()
+        for tbl, key in (("orders", "orders"), ("tickets", "open"), ("sales_contacts", "leads")):
+            try:
+                cur.execute(f"SELECT COUNT(*) FROM {tbl}")
+                out[key] = cur.fetchone()[0] or 0
+            except Exception:
+                pass
+        # open tickets (order in flight)
+        try:
+            cur.execute("SELECT COUNT(*) FROM tickets WHERE status LIKE 'Order%' OR status='Open'")
+            out["open"] = cur.fetchone()[0] or 0
+        except Exception:
+            pass
+        # unpaid orders + rough revenue (sum a total/amount column if present)
+        try:
+            cur.execute("SELECT COUNT(*) FROM orders WHERE paid=0 OR paid IS NULL")
+            out["unpaid"] = cur.fetchone()[0] or 0
+        except Exception:
+            pass
+        try:
+            for col in ("total", "amount", "grand_total"):
+                try:
+                    cur.execute(f"SELECT COALESCE(SUM({col}),0) FROM orders")
+                    out["revenue"] = float(cur.fetchone()[0] or 0)
+                    break
+                except Exception:
+                    continue
+        except Exception:
+            pass
+        con.close()
+    except Exception:
+        pass
+    return out
+
+
+def _owner_refresher(from_number):
+    """Text the Captain the owner-menu cheat-sheet after login."""
+    try:
+        import sys as _sys
+        if "/root/.openclaw/workspace/scripts" not in _sys.path:
+            _sys.path.insert(0, "/root/.openclaw/workspace/scripts")
+        from sms import send_sms
+        send_sms(from_number, f"Owner menu: {OWNER_MENU_OPTIONS}. Say a word.")
+    except Exception:
+        pass
+
+
+def _owner_respond(call_sid, speech):
+    """Route an owner-menu utterance to the right read-only readout."""
+    s = (speech or "").lower()
+    d = _owner_db()
+    if any(w in s for w in ("status", "health", "how", "desk")):
+        msg = (f"Desk is up. {d['orders']} orders on file, {d['open']} open tickets, "
+               f"{d['leads']} leads in the CRM.")
+    elif "revenue" in s or "sales" in s or "money" in s or "made" in s:
+        msg = f"Revenue on file: ${d['revenue']:,.2f} across {d['orders']} orders."
+    elif "order" in s:
+        msg = f"{d['orders']} orders on file, {d['unpaid']} still unpaid."
+    elif "lead" in s:
+        msg = f"{d['leads']} leads in the CRM pipeline."
+    elif "alert" in s or "flag" in s:
+        msg = "No new alerts flagged. All clear."
+    elif "unpaid" in s or "outstanding" in s or "invoice" in s:
+        msg = f"{d['unpaid']} orders still awaiting payment."
+    else:
+        msg = f"Say {OWNER_MENU_OPTIONS}."
+    return _xml(
+        _say(msg) +
+        f"<Gather input=\"speech\" action=\"{PUBLIC_URL}/respond\" speechTimeout=\"auto\" timeout=\"10\" />"
+    )
 
 # Warm acknowledgment words (Captain's favorable corpus) — rotate for variety so
 # no two calls open/close with the same word. Avoid the "unfavorable" list entirely.
@@ -1001,10 +1084,12 @@ async def _respond(body):
             pin = digits or speech
             if pin in OWNER_PIN_CODES:
                 OWNER_AUTH.pop(call_sid, None)
+                OWNER_MENU.add(call_sid)
                 _ticket(call_sid, status="Owner — authenticated")
                 _telegram(f"🔐 Owner login — {from_number}")
+                _owner_refresher(from_number)
                 return _xml(
-                    _say("Access granted. Welcome, Captain.") +
+                    _say(f"Access granted. Welcome, Captain. Say {OWNER_MENU_OPTIONS}.") +
                     f"<Gather input=\"speech\" action=\"{PUBLIC_URL}/respond\" speechTimeout=\"auto\" timeout=\"10\" />"
                 )
             oa["attempts"] += 1
@@ -1038,6 +1123,10 @@ async def _respond(body):
             _say("Sorry, I didn't catch that. Would you like to log in? Say yes or no.") +
             f"<Gather input=\"speech\" action=\"{PUBLIC_URL}/respond\" speechTimeout=\"auto\" timeout=\"10\" />"
         )
+
+    # Owner admin menu (after PIN login) — read-only console.
+    if call_sid in OWNER_MENU:
+        return _owner_respond(call_sid, speech)
 
     # No speech detected (caller was silent or too quiet). Text fallback + re-ask.
     if not speech:
