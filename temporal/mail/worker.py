@@ -19,7 +19,7 @@ async def main():
         task_queue="mail-queue",
         workflows=[EmailIntakeWorkflow],
         activities=[fetch_new_emails, classify_and_route, process_order,
-                    process_shipment, transcribe_to_wiki],
+                    process_shipment, transcribe_to_wiki, mark_processed],
         activity_executor=ThreadPoolExecutor(max_workers=8),  # sync activities (IMAP/HTTP)
     )
     print("📧 Mylsixs mail worker running (mail-queue).")

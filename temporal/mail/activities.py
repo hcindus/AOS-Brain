@@ -93,8 +93,8 @@ def _telegram(text):
 
 @activity.defn
 def fetch_new_emails():
-    """Fetch unseen emails from both inboxes (dedup by Message-ID). Returns list of dicts."""
-    seen = _load_state()
+    """Fetch unseen emails from both inboxes. Does NOT mark seen here — the caller
+    marks each 'seen' only AFTER processing (so a failed run retries cleanly)."""
     new = []
     for cfg in INBOXES:
         c = _env(cfg["env"])
@@ -113,23 +113,41 @@ def fetch_new_emails():
                 if typ != "OK":
                     continue
                 msg = _email.message_from_bytes(d[0][1])
-                mid = msg.get("Message-ID") or f"<{num.decode()}>"
-                if mid in seen:
-                    continue
-                seen.add(mid)
                 new.append({
-                    "message_id": mid,
+                    "message_id": msg.get("Message-ID") or f"<{num.decode()}>",
+                    "num": num.decode(),
+                    "inbox": cfg["label"],
                     "from": _dec(msg.get("From", "")),
                     "subject": _dec(msg.get("Subject", "")),
                     "date": msg.get("Date", ""),
                     "body": _body(msg)[:4000],
-                    "inbox": cfg["label"],
                 })
             M.logout()
         except Exception:
             continue
-    _save_state(seen)
     return new
+
+
+@activity.defn
+def mark_processed(email: dict) -> bool:
+    """Mark an email 'seen' (IMAP \\Seen) AFTER it's been processed successfully."""
+    cfg = next((x for x in INBOXES if x["label"] == email.get("inbox")), None)
+    if not cfg or not email.get("num"):
+        return False
+    c = _env(cfg["env"])
+    user = c.get(cfg["uk"], cfg["user"])
+    pw = c.get(cfg["pk"], "")
+    if not pw:
+        return False
+    try:
+        M = imaplib.IMAP4_SSL(cfg["server"], 993)
+        M.login(user, pw)
+        M.select("INBOX")
+        M.store(email["num"], "+FLAGS", "\\Seen")
+        M.logout()
+        return True
+    except Exception:
+        return False
 
 
 @activity.defn
