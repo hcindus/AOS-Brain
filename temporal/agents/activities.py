@@ -272,6 +272,23 @@ def _enrich_missing():
     return f"enrichment: {n} missing email+phone · resolved {resolved} cities (ZIP/area-code)"
 
 
+def search_category(category, city, state):
+    """Search for ALL businesses of a category in a city (wide net) → list of matches.
+    Used by the scraper to build a whole-category prospect pool, not just one business."""
+    import re, urllib.request, urllib.parse
+    q = f"{category} {city} {state}"
+    url = 'https://html.duckduckgo.com/html/?' + urllib.parse.urlencode({'q': q})
+    try:
+        req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
+        html = urllib.request.urlopen(req, timeout=15).read().decode('utf-8', 'replace')
+        domains = list(dict.fromkeys(re.findall(r'https?://(?:www\.)?([a-zA-Z0-9.-]+\.[a-zA-Z]{2,})', html)))[:15]
+        phones = list(dict.fromkeys(re.findall(r'\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}', html)))[:15]
+        return {"category": category, "city": city, "state": state,
+                "domains": domains, "phones": phones}
+    except Exception as e:
+        return {"error": str(e)}
+
+
 def search_email(business_name, city, state):
     """No-key lookup: DuckDuckGo search '{business} {city} {state} email' → extract
     emails + domains + Instagram + TikTok handles. Used by Judy/Beets to enrich leads."""
