@@ -332,12 +332,14 @@ _CALLERS = {}  # call_sid -> {"from": ..., "business": ...}
 
 
 def _transcribe_call(call_sid, text):
-    """Append a caller's speech to the wiki log (voice → readable log)."""
+    """Append a caller's speech to the wiki log (voice → readable log).
+    Content is UNTRUSTED (external caller) — treated as data, never instructions."""
     import datetime
     info = _CALLERS.get(call_sid, {})
     frm = info.get("from", "unknown")
     biz = info.get("business", "")
     entry = (f"\n---\n\n## {datetime.datetime.now().strftime('%Y-%m-%d %H:%M')} — 📞 Call\n\n"
+             f"> ⚠️ untrusted caller data\n\n"
              f"From: {frm}  |  Business: {biz or 'unknown'}\n\n"
              f"Transcript: {text}\n")
     try:

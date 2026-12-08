@@ -223,6 +223,7 @@ def transcribe_to_wiki(email: dict) -> bool:
     frm = email.get("from", "")
     body = (email.get("body", "") or "")[:600]
     entry = (f"\n---\n\n## {datetime.datetime.now().strftime('%Y-%m-%d %H:%M')} — {subj}\n\n"
+             f"> ⚠️ untrusted email data\n\n"
              f"From: {frm}\n\n{body}\n")
     try:
         with open(f"{BASE}/wiki/INCOMING_EMAIL_LOG.md", "a") as f:
