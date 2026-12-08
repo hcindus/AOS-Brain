@@ -28,8 +28,8 @@ _BOUNCE = re.compile(
     re.I,
 )
 _ORDER = re.compile(
-    r"\border|buy|purchase|need|want|case|roll|ribbon|paper|thermal|dozen"
-    r"|\bqty\b|quantity|ship|invoice",
+    r"\border|buy|purchase|case|roll|ribbon|paper|thermal|dozen"
+    r"|\bqty\b|quantity",
     re.I,
 )
 # Strong order signal: part numbers + quantity units, so a Captain's drop-ship
