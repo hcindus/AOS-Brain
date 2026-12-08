@@ -272,6 +272,22 @@ def _enrich_missing():
     return f"enrichment: {n} missing email+phone · resolved {resolved} cities (ZIP/area-code)"
 
 
+def search_email(business_name, city, state):
+    """No-key email lookup: DuckDuckGo search '{business} {city} {state} email' → extract
+    emails + domains. Used by Judy/Beets to enrich leads with a full name + location."""
+    import re, urllib.request, urllib.parse
+    q = f"{business_name} {city} {state} email contact"
+    url = 'https://html.duckduckgo.com/html/?' + urllib.parse.urlencode({'q': q})
+    try:
+        req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
+        html = urllib.request.urlopen(req, timeout=15).read().decode('utf-8', 'replace')
+        emails = list(dict.fromkeys(re.findall(r'[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}', html)))[:3]
+        domains = list(dict.fromkeys(re.findall(r'https?://(?:www\.)?([a-zA-Z0-9.-]+\.[a-zA-Z]{2,})', html)))[:3]
+        return {"emails": emails, "domains": domains}
+    except Exception as e:
+        return {"error": str(e)}
+
+
 # --- geo enrichment: ZIP → city, else phone area code → region ---
 AREA_CODE_REGION = {
     # California (Captain's example: 415=SF, 707=Solano)
