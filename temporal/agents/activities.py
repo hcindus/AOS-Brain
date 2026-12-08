@@ -292,14 +292,44 @@ def search_email(business_name, city, state):
         return {"error": str(e)}
 
 
-def save_enrichment(lead_id, email="", instagram="", tiktok=""):
+def fetch_email_from_domain(domain):
+    """2nd hop: fetch a business's own site (contact/about) → extract its email.
+    Business websites don't anti-bot like search engines, so urllib works here."""
+    import re, urllib.request
+    if not domain:
+        return []
+    for path in ('/', '/contact', '/contact-us', '/about'):
+        try:
+            url = f"https://{domain}{path}"
+            req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
+            html = urllib.request.urlopen(req, timeout=10).read().decode('utf-8', 'replace')
+            emails = re.findall(r'[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}', html)
+            emails = [e for e in emails if 'domain.com' not in e and 'example' not in e
+                      and 'sentry' not in e and 'wixpress' not in e]
+            if emails:
+                return list(dict.fromkeys(emails))[:3]
+        except Exception:
+            continue
+    return []
+
+
+def save_enrichment(lead_id, email="", instagram="", tiktok="", verify_city=""):
     """Save enrichment results back to the lead + close the transaction."""
     import sqlite3
     con = sqlite3.connect(f"{BASE}/data/depot_chaos/unified.db", timeout=30)
+    con.row_factory = sqlite3.Row
+    row = con.execute("SELECT city FROM leads WHERE id=?", (lead_id,)).fetchone()
+    lead_city = (row["city"] or "").lower() if row else ""
+    # Beets verify gate: if a verify_city is supplied and doesn't overlap the lead's city,
+    # flag needs_review instead of enriched (kills false positives like "1 800 WINE SHOP").
+    status = "enriched"
+    if verify_city and lead_city:
+        v = verify_city.lower()
+        if v not in lead_city and lead_city not in v:
+            status = "needs_review"
     tags = " ".join(x for x in [f"ig:{instagram}" if instagram else "", f"tt:{tiktok}" if tiktok else ""] if x)
-    con.execute("UPDATE leads SET email=?, tags=?, enrichment_status='enriched', "
-                "enriched_at=? WHERE id=?",
-                (email or None, tags, datetime.now(timezone.utc).isoformat(), lead_id))
+    con.execute("UPDATE leads SET email=?, tags=?, enrichment_status=?, enriched_at=? WHERE id=?",
+                (email or None, tags, status, datetime.now(timezone.utc).isoformat(), lead_id))
     con.commit(); con.close()
 
 
