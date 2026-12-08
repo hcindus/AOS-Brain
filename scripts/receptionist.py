@@ -294,17 +294,38 @@ def _push_order(from_number, speech):
 
 
 def _telegram(text):
+    _log_notice(text)
     if not TELEGRAM_TOKEN or not TELEGRAM_CHAT_ID:
         return False
     try:
-        requests.post(
+        r = requests.post(
             f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage",
             json={"chat_id": TELEGRAM_CHAT_ID, "text": text},
             timeout=10,
         )
-        return True
-    except Exception:
+        ok = bool(r.json().get("ok"))
+        if not ok:
+            _log_notice(f"[FAILED] {text}")
+        return ok
+    except Exception as e:
+        _log_notice(f"[ERROR {type(e).__name__}] {text}")
         return False
+
+
+def _log_notice(text):
+    """Append every sent/attempted Telegram notice to a log (so sends are verifiable)."""
+    import json
+    from datetime import datetime
+    try:
+        entry = {"ts": datetime.now().isoformat(), "text": (text or "")[:220]}
+        try:
+            log = json.load(open("/root/.openclaw/workspace/data/telegram_notices.json"))
+        except Exception:
+            log = []
+        log.append(entry)
+        json.dump(log[-500:], open("/root/.openclaw/workspace/data/telegram_notices.json", "w"), indent=2)
+    except Exception:
+        pass
 
 
 def _notify_captain(subject, text):
@@ -1438,6 +1459,8 @@ async def _respond(body):
     if "antonio" in speech:
         ANTONIO_ASKED.add(call_sid)
         _ticket(call_sid, status="Antonio (pending)")
+        _notify_captain("🔔 Caller asked for Antonio",
+                        f"🔔 Caller asked for Antonio\nFrom: {from_number}\n(ticket: Antonio pending — call them back)")
         return _xml(
             _say("Sure — is this a business or personal call?") +
             f"<Gather input=\"speech\" action=\"{PUBLIC_URL}/respond\" speechTimeout=\"auto\" timeout=\"10\" />"
