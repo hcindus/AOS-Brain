@@ -113,12 +113,19 @@ def resolve_tax_rate(order):
 
 def apply_state_tax(order):
     """Recompute tax + total from subtotal + shipping using the state-aware rate.
-    Call AFTER the order's state/zip are populated. Mutates and returns `order`."""
+    Call AFTER the order's state/zip are populated. Mutates and returns `order`.
+
+    Shipping may carry a courtesy credit (`shipping_credit`): list the raw freight,
+    then credit it back so the customer's net shipping is the difference."""
     rate = resolve_tax_rate(order)
     tax = round(order.get("subtotal", 0.0) * rate, 2)
     order["tax_rate"] = rate
     order["tax"] = tax
-    order["total"] = round(order.get("subtotal", 0.0) + tax + order.get("shipping", 0.0), 2)
+    credit = order.get("shipping_credit", 0.0)
+    net_ship = round(order.get("shipping", 0.0) - credit, 2)
+    order["shipping_credit"] = round(credit, 2)
+    order["shipping_net"] = net_ship
+    order["total"] = round(order.get("subtotal", 0.0) + tax + net_ship, 2)
     return order
 
 
@@ -181,6 +188,8 @@ def order_email(order):
     )
 
     tax_pct = f"{order['tax_rate'] * 100:g}%"
+    credit = order.get("shipping_credit", 0.0)
+    courtesy_block = f"Courtesy Credit: -${credit:.2f}\n" if credit else ""
     return f"""Performance Supply Depot LLC
 psdepot.com • 888-881-6834 • info@psdepot.com
 
@@ -216,7 +225,7 @@ TOTALS
 ----------------------------------------
 Subtotal (Sell): ${order['subtotal']:.2f}
 Shipping: ${order['shipping']:.2f}
-Tax ({tax_pct}): ${order['tax']:.2f}
+{courtesy_block}Tax ({tax_pct}): ${order['tax']:.2f}
 Grand Total: ${order['total']:.2f}
 
 Total Cost: ${order['cost']:.2f}
@@ -355,17 +364,30 @@ def ribbon_needs_clarification(text):
 # --- shipping + customer-facing output ---
 SHIPPING_RATE = 17.72   # base rate, applied per unit (paper = per case; ribbons = per 2 dozen)
 RIBBON_SKUS = ("62245", "67240")
+LABEL_DIVISIONS = ("Labels",)   # shelf tags / labels ship as ONE flat group, not per-roll
+
+def _division_for(sku):
+    try:
+        for p in load_catalog()["products"]:
+            if p["sku"] == sku:
+                return p.get("division", "")
+    except Exception:
+        pass
+    return ""
 
 def shipping_for(items):
     """Shipping:
-      - Paper: $17.72 per case (1 item = 1 case).
-      - Ribbons (62245/67240): $17.72 flat for up to 1 gross (144 ribbons = 12 dozen),
-        then $17.72 per additional gross, rounded up."""
+      - Paper (division 'Paper' / default): $17.72 per case (1 item = 1 case).
+      - Ribbons (62245/67240): $17.72 per gross (144 ribbons = 12 dozen), rounded up.
+      - Labels (division 'Labels'): ONE flat $17.72 per line regardless of qty
+        (shelf tags are NOT per-roll freight)."""
     total = 0.0
     for it in items:
         sku = it["sku"]; qty = it["qty"]
         if sku in RIBBON_SKUS:
-            total += SHIPPING_RATE * ((qty + 143) // 144)   # $17.72 per gross (144 ribbons)
+            total += SHIPPING_RATE * ((qty + 143) // 144)
+        elif _division_for(sku) in LABEL_DIVISIONS:
+            total += SHIPPING_RATE          # flat, one shipment
         else:
             total += SHIPPING_RATE * qty
     return round(total, 2)
@@ -392,8 +414,10 @@ def courtesy_invoice_html(order):
         for l in order["lines"]
     )
     ship = order.get("shipping", 0.0)
+    credit = order.get("shipping_credit", 0.0)
     grand = order["total"]
     tax_pct = f"{order['tax_rate']*100:g}%"
+    credit_line = f'<br>Courtesy Credit -{_fmt(credit)}' if credit else ""
     return f"""<html><body style="font-family:Arial,sans-serif;font-size:13px;color:#111">
 <div style="text-align:center;font-size:16px;font-weight:bold">Performance Supply Depot LLC</div>
 <div style="text-align:center">1880 Oak Point Court, Fairfield, CA 94534</div>
@@ -413,7 +437,7 @@ def courtesy_invoice_html(order):
 </table>
 <p style="text-align:right">
 Subtotal {_fmt(order['subtotal'])}<br>
-Shipping {_fmt(ship)}<br>
+Shipping {_fmt(ship)}{credit_line}<br>
 Tax ({tax_pct}) {_fmt(order['tax'])}<br>
 <strong>Total {_fmt(grand)}</strong>
 </p>
@@ -435,6 +459,7 @@ def courtesy_invoice_pdf(order, path):
     r = ParagraphStyle('r', parent=styles['Normal'], alignment=2, fontSize=9, leading=13)
 
     ship = order.get("shipping", 0.0)
+    credit = order.get("shipping_credit", 0.0)
     tax_pct = f"{order['tax_rate']*100:g}%"
     po = order.get("po")
 
@@ -483,6 +508,8 @@ def courtesy_invoice_pdf(order, path):
     # totals
     story.append(Paragraph(f"Subtotal {_fmt(order['subtotal'])}", r))
     story.append(Paragraph(f"Shipping {_fmt(ship)}", r))
+    if credit:
+        story.append(Paragraph(f"Courtesy Credit -{_fmt(credit)}", r))
     story.append(Paragraph(f"Tax ({tax_pct}) {_fmt(order['tax'])}", r))
     story.append(Paragraph(f"<b>Total {_fmt(order['total'])}</b>", r))
 
