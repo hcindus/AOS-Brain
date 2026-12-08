@@ -1071,7 +1071,9 @@ def _placeholder_check(address, zip_):
     signals = []
     if any(p in a for p in ["123 main", "1234 main", "main street", "123 street", "test"]):
         signals.append("placeholder_address")
-    if z and (len(z) != 5 or not z.isdigit()):
+    if z and (len(z) != 5 or not z.isdigit()
+              or z in ("00000", "00001", "12345", "99999")
+              or len(set(z)) == 1):
         signals.append("bad_zip")
     return signals
 
@@ -1098,6 +1100,9 @@ def _verify_address(street, city, state, zip_):
 
 def _score_and_flag_ai(call_sid, from_number, address="", city="", state="", zip_=""):
     """Combine STIR + text + placeholder + geocode signals; flag ticket + ping if high."""
+    # Captain's own numbers are never AI — skip scoring entirely.
+    if from_number in (PERSONAL_NUMBER, FORWARD_NUMBER):
+        return {"score": 0, "signals": []}
     texts = CALLER_TURNS.get(call_sid, [])
     text = _detect_ai_caller(texts)
     place = _placeholder_check(address, zip_)
