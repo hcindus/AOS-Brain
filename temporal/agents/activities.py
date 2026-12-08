@@ -276,7 +276,7 @@ def search_email(business_name, city, state):
     """No-key lookup: DuckDuckGo search '{business} {city} {state} email' → extract
     emails + domains + Instagram + TikTok handles. Used by Judy/Beets to enrich leads."""
     import re, urllib.request, urllib.parse
-    q = f"{business_name} ; email"   # Captain's search format: "{business} ; email"
+    q = f"{business_name} {city} {state} ; email"   # Captain's format: "name : city : state ; email"
     url = 'https://html.duckduckgo.com/html/?' + urllib.parse.urlencode({'q': q})
     try:
         req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
