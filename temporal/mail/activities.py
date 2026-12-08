@@ -25,6 +25,15 @@ INBOXES = [
      "uk": "HOSTINGER_SMTP_USER", "pk": "HOSTINGER_SMTP_PASS"},
 ]
 
+# Our own sending addresses — mail FROM these is outbound/internal, never a customer order.
+# NOTE: the Captain (antonio.hudnall@gmail.com) is NOT here — his mail stays actionable.
+INTERNAL_SENDERS = (
+    "miles@myl0nr0s.cloud",
+    "mortimer@myl0nr0s.cloud",
+    "info@psdepot.com",
+    "performancesupplydepotsales@gmail.com",
+)
+
 
 def _env(path):
     c = {}
@@ -154,6 +163,9 @@ def mark_processed(email: dict) -> bool:
 def classify_and_route(email: dict) -> dict:
     """Classify an email and route it. Returns the routing result."""
     import rules
+    sender = (email.get("from", "") or "").lower()
+    if any(s in sender for s in INTERNAL_SENDERS):
+        return {"category": "internal", "destination": "discard", "priority": "low"}
     cat, pri = rules.classify(email.get("from", ""), email.get("subject", ""), email.get("body", ""))
     dest = rules.route(cat)
     email["category"] = cat
