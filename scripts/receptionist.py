@@ -194,7 +194,7 @@ def _owner_refresher(from_number):
 
 
 def _owner_respond(call_sid, speech):
-    """Route an owner-menu utterance to the right read-only readout."""
+    """Route an owner-menu utterance to the right readout or action."""
     s = (speech or "").lower()
     d = _owner_db()
     if any(w in s for w in ("status", "health", "how", "desk")):
@@ -202,6 +202,18 @@ def _owner_respond(call_sid, speech):
                f"{d['leads']} leads in the CRM.")
     elif "revenue" in s or "sales" in s or "money" in s or "made" in s:
         msg = f"Revenue on file: ${d['revenue']:,.2f} across {d['orders']} orders."
+    elif any(w in s for w in ("place order", "new order", "take order", "place an order", "put in an order")):
+        OWNER_ORDER[call_sid] = {"stage": "items"}
+        return _xml(
+            _say("Sure. Who is this order for — a name or phone number, then the items?") +
+            f"<Gather input=\"speech\" action=\"{PUBLIC_URL}/respond\" speechTimeout=\"auto\" timeout=\"10\" />"
+        )
+    elif "lookup" in s or "find" in s or "who is" in s:
+        OWNER_LOOKUP[call_sid] = True
+        return _xml(
+            _say("Sure — give me the phone number or name to look up.") +
+            f"<Gather input=\"speech\" action=\"{PUBLIC_URL}/respond\" speechTimeout=\"auto\" timeout=\"10\" />"
+        )
     elif "order" in s:
         msg = f"{d['orders']} orders on file, {d['unpaid']} still unpaid."
     elif "lead" in s:
@@ -211,7 +223,7 @@ def _owner_respond(call_sid, speech):
     elif "unpaid" in s or "outstanding" in s or "invoice" in s:
         msg = f"{d['unpaid']} orders still awaiting payment."
     else:
-        msg = f"Say {OWNER_MENU_OPTIONS}."
+        msg = f"Say {OWNER_MENU_OPTIONS}, place an order, or lookup."
     return _xml(
         _say(msg) +
         f"<Gather input=\"speech\" action=\"{PUBLIC_URL}/respond\" speechTimeout=\"auto\" timeout=\"10\" />"
@@ -232,6 +244,57 @@ def _classify_dept(text):
         return _sr.classify(text)
     except Exception:
         return None
+
+
+OWNER_LOOKUP = {}   # CallSid -> True while waiting for a lookup query (phone/name)
+OWNER_ORDER = {}    # CallSid -> {"stage": "items"} while the Captain places an order
+
+
+def _lookup_customer_query(q):
+    """Look up a customer by phone or name in depot_chaos.db (read-only). Returns list of dicts."""
+    import sqlite3
+    q = (q or "").strip()
+    if not q:
+        return []
+    db = "/root/.openclaw/workspace/DepotChaos/depot_chaos.db"
+    out = []
+    try:
+        con = sqlite3.connect(db); con.row_factory = sqlite3.Row; cur = con.cursor()
+        ql = f"%{q}%"
+        for tbl, cols in (
+            ("tickets", ["caller_phone", "caller_name", "business_name"]),
+            ("orders", ["customer_name", "customer_email", "from_"]),
+            ("sales_contacts", ["lead_name"]),
+        ):
+            for col in cols:
+                try:
+                    cur.execute(f"SELECT * FROM {tbl} WHERE {col} LIKE ? LIMIT 3", (ql,))
+                    for r in cur.fetchall():
+                        d = dict(r)
+                        if d not in out:
+                            out.append(d)
+                except Exception:
+                    pass
+        con.close()
+    except Exception:
+        pass
+    return out[:5]
+
+
+def _owner_place_order(speech):
+    """Parse the Captain's spoken order into items and acknowledge (read-only parse)."""
+    import sys as _sys
+    if "/root/.openclaw/workspace/scripts" not in _sys.path:
+        _sys.path.insert(0, "/root/.openclaw/workspace/scripts")
+    try:
+        import order_processor as op
+        items = op.parse_order(speech)
+    except Exception:
+        items = []
+    if items:
+        parts = ", ".join(f"{it['sku']} x{it['qty']}" for it in items)
+        return f"Got it: {parts}. I'll process that order now."
+    return "I didn't catch the items. Please say the SKU and quantity, like P F 157 times 2."
 
 # Warm acknowledgment words (Captain's favorable corpus) — rotate for variety so
 # no two calls open/close with the same word. Avoid the "unfavorable" list entirely.
@@ -1245,6 +1308,33 @@ async def _respond(body):
             _say("Sorry, I didn't catch that. Would you like to log in? Say yes or no.") +
             f"<Gather input=\"speech\" action=\"{PUBLIC_URL}/respond\" speechTimeout=\"auto\" timeout=\"10\" />"
         )
+
+    # Owner lookup (phone/name) — read back matches.
+    if call_sid in OWNER_LOOKUP:
+        OWNER_LOOKUP.pop(call_sid, None)
+        hits = _lookup_customer_query(speech)
+        if hits:
+            h = hits[0]
+            name = h.get("business_name") or h.get("customer_name") or h.get("caller_name") or h.get("name") or "?"
+            phone = h.get("phone") or h.get("caller_phone") or h.get("from_") or ""
+            email = h.get("customer_email") or h.get("email") or ""
+            addr = " ".join(str(x) for x in [h.get("address", ""), h.get("city", ""), h.get("state", ""), h.get("zip", "")] if x)
+            msg = f"Found {name}."
+            if phone:
+                msg += f" Phone {phone}."
+            if email:
+                msg += f" Email {email}."
+            if addr:
+                msg += f" Address {addr}."
+        else:
+            msg = "No match found for that phone or name."
+        return _xml(_say(msg) + f"<Gather input=\"speech\" action=\"{PUBLIC_URL}/respond\" speechTimeout=\"auto\" timeout=\"10\" />")
+
+    # Owner placing an order — parse items + acknowledge.
+    if call_sid in OWNER_ORDER:
+        OWNER_ORDER.pop(call_sid, None)
+        msg = _owner_place_order(speech)
+        return _xml(_say(msg) + f"<Gather input=\"speech\" action=\"{PUBLIC_URL}/respond\" speechTimeout=\"auto\" timeout=\"10\" />")
 
     # Owner admin menu (after PIN login) — read-only console.
     if call_sid in OWNER_MENU:

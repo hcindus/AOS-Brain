@@ -283,16 +283,30 @@ NAME_ALIASES = [
 def _qty_before(text, pos):
     """Nearest quantity within ~24 chars before `pos` ('2x', '2 cases', '1cs', '1 dozen')."""
     prefix = text[max(0, pos - 24):pos].lower()
+    # strip SKU-like tokens (e.g. "PF-157", "62245", "pf230") so their digits aren't read as qty
+    prefix = _re.sub(r'\b[a-z]{1,4}[- ]?\d{2,6}\b', ' ', prefix)
     # explicit units FIRST — "1cs" / "1 case" / "2 dozen" / "3 rolls" are unambiguous.
-    m = _re.search(r'(\d+)\s*(?:cases?|cs\b|dozen|rolls?|each|ea\b)', prefix)
+    m = _re.findall(r'(\d+)\s*(?:cases?|cs\b|dozen|rolls?|each|ea\b)', prefix)
     if m:
-        return int(m.group(1))
+        return int(m[-1])
     # "Nx" / "N x" multiplier, but NOT a decimal fraction like "2.25" (the "25" of "2.25 x 74").
-    m = _re.search(r'(?<![\d.])(\d+)\s*x', prefix)
+    m = _re.findall(r'(?<![\d.])(\d+)\s*x', prefix)
     if m:
-        return int(m.group(1))
+        return int(m[-1])
     nums = _re.findall(r'\b(\d{1,3})\b', prefix)               # small standalone numbers only
     return int(nums[-1]) if nums else 1
+
+
+def _qty_after(text, pos):
+    """Quantity immediately AFTER the SKU ('x2', 'x 4', '2 cases'). Returns int or None."""
+    after = text[pos:pos + 24].lower()
+    m = _re.match(r'\s*x\s*(\d+)', after)
+    if m:
+        return int(m.group(1))
+    m = _re.match(r'\s*(\d+)\s*(?:cases?|cs\b|dozen|rolls?|each|ea\b)', after)
+    if m:
+        return int(m.group(1))
+    return None
 
 def parse_order(text):
     """Parse free-text order (e.g. '2x thermal paper' or '1 dozen 62245 ribbons') -> [{sku, qty}]."""
@@ -307,7 +321,7 @@ def parse_order(text):
         sku = p["sku"]
         pat = _re.compile(r'(?i)(?<![a-z0-9])' + _re.escape(sku) + r'(?![a-z0-9])')
         for m in pat.finditer(text):
-            qty = _qty_before(text, m.start())
+            qty = _qty_after(text, m.end()) or _qty_before(text, m.start())
             if sku not in seen:
                 items.append({"sku": sku, "qty": qty})
                 seen.add(sku)
@@ -320,7 +334,7 @@ def parse_order(text):
         for i, (_, sku) in enumerate(NAME_ALIASES):
             if m.group(f'a{i}') is not None:
                 if sku not in seen:
-                    items.append({"sku": sku, "qty": _qty_before(text, m.start())})
+                    items.append({"sku": sku, "qty": _qty_after(text, m.end()) or _qty_before(text, m.start())})
                     seen.add(sku)
                 break
     return items
