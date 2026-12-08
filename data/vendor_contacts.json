@@ -13,5 +13,13 @@
     "direct": "623.303.6031",
     "entity": "New Receiptco Opco LLC dba Domtar POS",
     "notes": "Paper vendor (thermal/bond/multi-ply + ribbons). Blind-drop PO path: customersupport.pos@domtar.com, CC arlene.belarde@domtar.com. Arlene = Inside Sales Account Manager. PENDING: awaiting Arlene's confirmation that performancesupplydepotsales@gmail.com is added to our Domtar profile/shipping threads (Captain purging personal email)."
+  },
+  "ACM": {
+    "email": "eorders@acmtech.com",
+    "rep": "credit@acmtech.com",
+    "rep_name": "ACM Credit Dept",
+    "phone": "800-722-7745 ext 384",
+    "entity": "ACM Technologies, Inc.",
+    "notes": "Ribbon & toner vendor. Orders via eOrders@acmtech.com (web order confirmations); invoices from credit@acmtech.com; myACMTECH portal for reprints. Placeholder API endpoint in order_processor (mode=demo) — no live API key yet."
   }
 }
