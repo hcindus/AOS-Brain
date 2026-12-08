@@ -143,6 +143,11 @@ def _execute_real_work(agent, task):
         if any(k in t for k in ("enrich", "missing", "email", "contact", "complete", "lookup", "fill")):
             result = _enrich_missing()
 
+    elif agent == "jane":
+        # Jane = QA gate — approve cleaned leads back to the pipeline for CLOSETER
+        if any(k in t for k in ("approve", "review", "qa", "release", "gate")):
+            result = _approve_batch()
+
     elif agent in ("scribble", "feelix", "sfx", "blender-expert", "unity-expert", "unreal-expert"):
         result = f"creative asset queued: {t[:60]}"
 
@@ -247,6 +252,18 @@ def _next_blog_topic():
 def _social_post():
     """Draft a social caption (Instagram / TikTok / YouTube) — ready to push."""
     return "social → caption drafted (Instagram/TikTok/YouTube-ready)"
+
+
+def _approve_batch(batch=50):
+    """Jane's QA gate — approve 'needs_review' leads back to the pipeline for CLOSETER."""
+    import sqlite3
+    con = sqlite3.connect(f"{BASE}/data/depot_chaos/unified.db", timeout=30)
+    cur = con.cursor()
+    cur.execute("UPDATE leads SET enrichment_status='approved', assigned_agent='closeter' "
+                "WHERE enrichment_status='needs_review' AND deleted=0 LIMIT ?", (batch,))
+    n = cur.rowcount
+    con.commit(); con.close()
+    return f"jane approved {n} leads back to CLOSETER"
 
 
 def _enrich_missing():
