@@ -23,7 +23,7 @@ import order_processor as op
 
 DB = "/root/.openclaw/workspace/DepotChaos/depot_chaos.db"
 
-STATUSES = ["captured", "quoted", "confirmed", "paid", "vendor", "fulfilled", "cancelled"]
+STATUSES = ["captured", "quoted", "confirmed", "paid", "vendor", "fulfilled", "shipped", "delivered", "cancelled"]
 
 
 def _init():
@@ -42,7 +42,8 @@ def _init():
     # migrate older tables: add cost / margin / paid / address fields if missing
     for col, ddl in (("cost", "REAL"), ("margin", "REAL"), ("paid", "INTEGER DEFAULT 0"),
                      ("address", "TEXT"), ("city", "TEXT"), ("state", "TEXT"), ("zip", "TEXT"),
-                     ("address_verified", "INTEGER DEFAULT 0"), ("address_match", "TEXT")):
+                     ("address_verified", "INTEGER DEFAULT 0"), ("address_match", "TEXT"),
+                     ("tracking_number", "TEXT"), ("carrier", "TEXT")):
         try:
             cur.execute(f"ALTER TABLE orders ADD COLUMN {col} {ddl}")
         except Exception:
@@ -183,6 +184,19 @@ def advance(oid, status):
     return oid
 
 
+def track(po, carrier, tracking_number):
+    """Record shipment tracking on an order → status 'shipped'."""
+    d = lookup_order(po=po)
+    if not d:
+        return {"error": f"no order {po}"}
+    con = sqlite3.connect(DB)
+    con.execute("UPDATE orders SET carrier=?, tracking_number=?, status='shipped', "
+                "updated_at=? WHERE id=?",
+                (carrier, tracking_number, datetime.now(timezone.utc).isoformat(), d["id"]))
+    con.commit(); con.close()
+    return {"ok": True, "po": po, "carrier": carrier, "tracking": tracking_number, "status": "shipped"}
+
+
 def release_vendor_po(po):
     """Release a HELD vendor PO — blind-drop it to the vendor (Domtar) for this one order.
     Used when the Captain says "release SLS-XXXX" (vendor switch stays OFF globally)."""
@@ -294,6 +308,11 @@ def main():
     r = sub.add_parser("release")
     r.add_argument("po")
 
+    t = sub.add_parser("track")
+    t.add_argument("po")
+    t.add_argument("carrier")
+    t.add_argument("tracking_number")
+
     args = ap.parse_args()
 
     if args.cmd == "create":
@@ -322,6 +341,9 @@ def main():
     elif args.cmd == "release":
         import json
         print(json.dumps(release_vendor_po(args.po), indent=2))
+    elif args.cmd == "track":
+        import json
+        print(json.dumps(track(args.po, args.carrier, args.tracking_number), indent=2))
     else:
         ap.print_help()
 
