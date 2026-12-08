@@ -6,7 +6,7 @@ from temporalio.worker import Worker
 
 from workflows import EmailIntakeWorkflow
 from activities import (fetch_new_emails, classify_and_route, process_order,
-                        process_shipment, transcribe_to_wiki)
+                        process_shipment, transcribe_to_wiki, mark_processed)
 
 
 async def main():
