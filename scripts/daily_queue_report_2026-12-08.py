@@ -1,0 +1,121 @@
+#!/usr/bin/env python3
+"""Daily Queue Email Report - December 8, 2026 (live data @ 06:00 UTC)."""
+import smtplib, ssl
+from email.mime.text import MIMEText
+from email.mime.multipart import MIMEMultipart
+from datetime import datetime
+
+SMTP_SERVER = "smtp.hostinger.com"
+SMTP_PORT = 587
+EMAIL = "miles@myl0nr0s.cloud"
+PASSWORD = "Myl0n.R0s"
+RECIPIENT = "Antonio.hudnall@gmail.com"
+
+now = datetime.utcnow()
+subject = f"📊 Daily Queue Report — {now.strftime('%B %d, %Y')} (06:00 UTC)"
+
+body = f"""Good morning, Captain!
+
+Daily queue & system status report for {now.strftime('%A, %B %d, %Y')} (06:00 UTC).
+
+Generated: {now.strftime('%Y-%m-%d %H:%M UTC')}
+
+════════════════════════════════════════════
+  SYSTEM HEALTH
+════════════════════════════════════════════
+• Uptime:   30 days, 5h12m
+• CPU Load: 2.63 / 1.67 / 1.47  🟡 (was 2.06/1.71/1.60)
+• Memory:   6.1 Gi used / 15 Gi total  🟢
+• Available: 9.5 Gi  🟢 (was 7.9 Gi — buffer recovered)
+• Swap:     5.7 Gi / 29 Gi  🟡 (was 5.4 Gi)
+• Disk:     160G / 193G (83%)  🟡 flat (unchanged)
+
+════════════════════════════════════════════
+  QUEUE STATUS
+════════════════════════════════════════════
+• Email queue (data/depot_chaos/unified.db → email_queue):
+    207 total — capton_hospitality_202607
+    - 59 SENT 🟢 (unchanged)
+    - 148 "synthetic"  ⚠️ unchanged (do not send)
+
+• PENDING_TASKS.json:  5,450 tasks  (unchanged)
+    - source: CA_SOS_Scraper (synthetic/mock leads, do not send)
+    - lastUpdated: 12-07 08:04 UTC 🟢 (today's ~08:04 run not yet due)
+
+════════════════════════════════════════════
+  DepotChaos — LIVE vs DEMO split
+════════════════════════════════════════════
+LIVE data/depot_chaos/unified.db:
+    - unified_leads:         1,460
+    - leads:                19,558  (+413 from 19,145)
+    - ca_abc_licenses:      77,390
+    - enriched_leads:          919
+    - datadepot_intelligence: 77,390  🟢 (deduped, holding)
+
+LIVE DepotChaos/depot_chaos.db (canonical CRM):
+    - vendors:               39,186  (was 38,928 → +258)
+    - sales_contacts:           170  (unchanged)
+    - psd_clients:              848  (unchanged)
+    - orders:                    43  (was 40 → +3)
+    - tickets:                   26  (unchanged)
+
+DEMO (synthetic, kept for demos):
+    - DepotChaos/depot_chaos_demo.db: vendors 120,966  🟢 INTACT
+    - unified_demo.db leads:              23,533  🟢 INTACT
+    - datadepot_intelligence_demo:        79,060  🟢 INTACT
+
+════════════════════════════════════════════
+  ACTION ITEMS
+════════════════════════════════════════════
+🟢 TRENDING WELL
+  1. Vendors +258 (38,928 → 39,186) and leads +413 (19,145 → 19,558) —
+     the live CRM continues compounding steadily. Yesterday's +639 vendor
+     burst didn't repeat, but the run remains healthy.
+
+  2. Memory buffer recovered — available climbed back to 9.5 Gi (from
+     7.9 Gi); used memory eased to 6.1 Gi. The tightening noted yesterday
+     has resolved.
+
+  3. Demo data confirmed fully intact again — 120,966 demo vendors, 23,533
+     demo leads, 79,060 demo intelligence records. No synthetic-data loss.
+
+  4. Load settled at 2.63/1.67/1.47, no sustained strain.
+
+🟡 WATCH
+  5. Orders +3 (40 → 43) — Stripe payment flow still landing, a modest day
+     (vs yesterday's +18 burst).
+
+  6. Disk holding at 83% — flat for days, still safe; watch the trend.
+
+  7. 2 services still FAILED (unchanged, multi-week) — certbot (SSL renewals)
+     + dailyaidecheck. certbot remains the priority: renew before certs lapse.
+
+🟢 NOTE
+  8. Email queue unchanged — 148 synthetic, 59 sent, no new sends. Sender
+     path working but idle; nothing queued to push.
+
+All core systems operational. Headline: another steady ingestion day
+(+258 vendors, +413 leads) with the memory buffer fully recovered. Demo
+data intact, no regressions. The two failed services (certbot first) and
+the flat 83% disk are the only items worth a glance. Standing by.
+
+— Miles 🚀
+Autonomous Operations Engine
+Performance Supply Depot LLC / AGI Company
+"""
+
+msg = MIMEMultipart()
+msg['From'] = EMAIL
+msg['To'] = RECIPIENT
+msg['Subject'] = subject
+msg.attach(MIMEText(body, 'plain'))
+
+ctx = ssl.create_default_context()
+with smtplib.SMTP(SMTP_SERVER, SMTP_PORT, timeout=30) as s:
+    s.ehlo()
+    s.starttls(context=ctx)
+    s.ehlo()
+    s.login(EMAIL, PASSWORD)
+    s.sendmail(EMAIL, [RECIPIENT], msg.as_string())
+
+print(f"✅ Sent daily queue report to {RECIPIENT}")
