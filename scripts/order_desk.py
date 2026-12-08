@@ -219,10 +219,11 @@ def release_vendor_po(po):
         return {"ok": False, "error": "no Domtar (paper) lines on this PO"}
     dd = v["domtar"]
     import fire_invoice as fi
-    r = fi._smtp_send(dd["to"], dd["subject"], dd["body"], bcc="info@psdepot.com")
+    cc = [dd["cc"]] if dd.get("cc") else None
+    r = fi._smtp_send(dd["to"], dd["subject"], dd["body"], bcc="info@psdepot.com", cc=cc)
     advance(d["id"], "vendor")  # mark released → vendor
     return {"ok": r.get("ok", False), "po": po, "vendor": dd["to"],
-            "subject": dd["subject"], "status": "vendor"}
+            "cc": dd.get("cc"), "subject": dd["subject"], "status": "vendor"}
 
 
 def list_orders(limit=20):
