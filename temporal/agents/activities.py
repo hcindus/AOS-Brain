@@ -307,33 +307,31 @@ def search_category(category, city, state):
 
 
 def search_email(business_name, city, state):
-    """No-key lookup via Bing (doesn't anti-bot like DuckDuckGo). Extracts emails, phones,
-    domains (base64-decoded result URLs), Instagram + TikTok handles."""
-    import re, urllib.request, urllib.parse, base64
+    """Lookup via our stealth Playwright BrowserAgent → Bing (bypasses anti-bot that
+    urllib can't). Returns emails, phones, instagram, tiktok, titles."""
+    import re, sys, urllib.parse
+    sys.path.insert(0, f"{BASE}/skills/browser-agent")
     q = f"{business_name} {city} {state} email"
-    url = 'https://www.bing.com/search?' + urllib.parse.urlencode({'q': q})
-    headers = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
-                             '(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'}
     try:
-        req = urllib.request.Request(url, headers=headers)
-        html = urllib.request.urlopen(req, timeout=15).read().decode('utf-8', 'replace')
+        from browser_agent import BrowserAgent
+        agent = BrowserAgent(headless=True)
+        agent.navigate('https://www.bing.com/search?q=' + urllib.parse.quote(q),
+                       wait_until='domcontentloaded')
+        agent.wait_for_timeout(2000)
+        html = agent.get_html('body')
+        try:
+            agent.browser.close()
+        except Exception:
+            pass
         emails = [e for e in re.findall(r'[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}', html)
                   if 'bing' not in e and 'microsoft' not in e][:5]
         phones = list(dict.fromkeys(re.findall(r'\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}', html)))[:5]
-        # decode the base64 u=a1... result URLs to get real domains
-        domains = []
-        for m in re.findall(r'u=a1([A-Za-z0-9+/=]+)', html):
-            try:
-                dec = base64.b64decode(m + '===').decode('utf-8', 'replace')
-                domains += re.findall(r'https?://(?:www\.)?([a-zA-Z0-9.-]+\.[a-zA-Z]{2,})', dec)
-            except Exception:
-                pass
-        domains = list(dict.fromkeys(d for d in domains
-                                     if d not in ('bing.com', 'microsoft.com', 'live.com')))[:5]
+        titles = [re.sub(r'<[^>]+>', '', t)
+                  for t in re.findall(r'<h2[^>]*><a[^>]*>(.*?)</a>', html)][:5]
         instagram = list(dict.fromkeys(re.findall(r'instagram\.com/([a-zA-Z0-9_.]+)', html)))[:3]
         tiktok = list(dict.fromkeys(re.findall(r'tiktok\.com/@([a-zA-Z0-9_.]+)', html)))[:3]
-        return {"emails": emails, "domains": domains, "instagram": instagram,
-                "tiktok": tiktok, "phones": phones}
+        return {"emails": emails, "phones": phones, "titles": titles,
+                "instagram": instagram, "tiktok": tiktok}
     except Exception as e:
         return {"error": str(e)}
 
