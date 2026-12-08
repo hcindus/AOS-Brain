@@ -214,3 +214,51 @@ def _first_line(text):
             return line[:60]
     return ""
 
+
+@activity.defn
+def transcribe_to_wiki(email: dict) -> bool:
+    """Append an inbound email's transcription to the wiki log (readable record)."""
+    import datetime
+    subj = email.get("subject", "(no subject)")
+    frm = email.get("from", "")
+    body = (email.get("body", "") or "")[:600]
+    entry = (f"\n---\n\n## {datetime.datetime.now().strftime('%Y-%m-%d %H:%M')} — {subj}\n\n"
+             f"From: {frm}\n\n{body}\n")
+    try:
+        with open(f"{BASE}/wiki/INCOMING_EMAIL_LOG.md", "a") as f:
+            f.write(entry)
+        return True
+    except Exception:
+        return False
+
+
+@activity.defn
+def process_shipment(email: dict) -> dict:
+    """For a shipment notification (Domtar/ACM): parse PO/customer/carrier/tracking,
+    create a ticket, and transcribe to the wiki."""
+    import re, sqlite3
+    body = email.get("body", "")
+    po = re.search(r'Purchase Order #:\s*(\d+)', body)
+    cust = re.search(r'Shipping To\s*\n+\s*([A-Z0-9 &]+)', body)
+    track = re.search(r'tracknumbers=(\d+)', body)
+    carrier = "FedEx" if "fedex" in body.lower() else ("UPS" if "ups" in body.lower()
+              else ("USPS" if "usps" in body.lower() else ""))
+    po_s = po.group(1) if po else None
+    cust_s = (cust.group(1) or "").strip() if cust else ""
+    track_s = track.group(1) if track else None
+
+    if po_s or track_s:
+        req = f"vendor shipment | PO {po_s or '?'} | {carrier} {track_s or '?'} | {cust_s}"
+        try:
+            con = sqlite3.connect(f"{BASE}/DepotChaos/depot_chaos.db", timeout=30)
+            con.execute("INSERT INTO tickets (business_name, initial_request, disposition, status, date, time, created_at) "
+                        "VALUES (?,?,?,?,?,?,?)",
+                        (cust_s, req, "shipment", "shipped",
+                         datetime.now().strftime("%Y-%m-%d"), datetime.now().strftime("%H:%M"),
+                         datetime.now(timezone.utc).isoformat()))
+            con.commit(); con.close()
+        except Exception as e:
+            pass
+    transcribe_to_wiki(email)
+    return {"po": po_s, "customer": cust_s, "carrier": carrier, "tracking": track_s}
+

@@ -45,6 +45,11 @@ _QUESTION = re.compile(
     r"|in stock|quote|lead time",
     re.I,
 )
+# Shipment / vendor confirmation emails (Domtar Receiptco, ACM) — create ticket + tracking.
+_SHIPMENT = re.compile(
+    r"shipment notification|order confirmation|order reference|tracking number|track package",
+    re.I,
+)
 
 
 def classify(from_addr, subject, body):
@@ -61,6 +66,10 @@ def classify(from_addr, subject, body):
     # 2. Questions — before order ("How much is thermal paper?").
     if _QUESTION.search(text):
         return "question", "NORMAL"
+
+    # 2.5 Shipment notifications (Domtar Receiptco / ACM) — create ticket + tracking.
+    if _SHIPMENT.search(text):
+        return "shipment", "NORMAL"
 
     # 3. Orders — strong signal (part # + qty) checked BEFORE captain, so the
     #    Captain's drop-ship/order emails auto-route to the desk (process as order).
@@ -85,4 +94,4 @@ def route(category):
         return "discard"
     if category == "captain":
         return "captain"
-    return "miles"  # order / question / vendor / unknown → Miles
+    return "miles"  # order / question / shipment / vendor / unknown → Miles
