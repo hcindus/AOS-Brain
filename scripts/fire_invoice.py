@@ -120,7 +120,8 @@ def fire_invoice(order, customer_email=None, source="manual"):
     if vendor.get("domtar"):
         d = vendor["domtar"]
         if op.vendor_emails_enabled():
-            results["vendor"] = _smtp_send(d["to"], d["subject"], d["body"], bcc=OWNER_EMAIL)
+            results["vendor"] = _smtp_send(d["to"], d["subject"], d["body"], bcc=OWNER_EMAIL,
+                                           cc=[d["cc"]] if d.get("cc") else None)
         else:
             results["vendor_review"] = _smtp_send(OWNER_EMAIL, f"Vendor PO (held for review) — {po}", d["body"])
     if vendor.get("acm"):
