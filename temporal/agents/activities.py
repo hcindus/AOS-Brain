@@ -273,8 +273,8 @@ def _enrich_missing():
 
 
 def search_email(business_name, city, state):
-    """No-key email lookup: DuckDuckGo search '{business} {city} {state} email' → extract
-    emails + domains. Used by Judy/Beets to enrich leads with a full name + location."""
+    """No-key lookup: DuckDuckGo search '{business} {city} {state} email' → extract
+    emails + domains + Instagram + TikTok handles. Used by Judy/Beets to enrich leads."""
     import re, urllib.request, urllib.parse
     q = f"{business_name} {city} {state} email contact"
     url = 'https://html.duckduckgo.com/html/?' + urllib.parse.urlencode({'q': q})
@@ -283,9 +283,22 @@ def search_email(business_name, city, state):
         html = urllib.request.urlopen(req, timeout=15).read().decode('utf-8', 'replace')
         emails = list(dict.fromkeys(re.findall(r'[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}', html)))[:3]
         domains = list(dict.fromkeys(re.findall(r'https?://(?:www\.)?([a-zA-Z0-9.-]+\.[a-zA-Z]{2,})', html)))[:3]
-        return {"emails": emails, "domains": domains}
+        instagram = list(dict.fromkeys(re.findall(r'instagram\.com/([a-zA-Z0-9_.]+)', html)))[:3]
+        tiktok = list(dict.fromkeys(re.findall(r'tiktok\.com/@([a-zA-Z0-9_.]+)', html)))[:3]
+        return {"emails": emails, "domains": domains, "instagram": instagram, "tiktok": tiktok}
     except Exception as e:
         return {"error": str(e)}
+
+
+def save_enrichment(lead_id, email="", instagram="", tiktok=""):
+    """Save enrichment results back to the lead + close the transaction."""
+    import sqlite3
+    con = sqlite3.connect(f"{BASE}/data/depot_chaos/unified.db", timeout=30)
+    tags = " ".join(x for x in [f"ig:{instagram}" if instagram else "", f"tt:{tiktok}" if tiktok else ""] if x)
+    con.execute("UPDATE leads SET email=?, tags=?, enrichment_status='enriched', "
+                "enriched_at=? WHERE id=?",
+                (email or None, tags, datetime.now(timezone.utc).isoformat(), lead_id))
+    con.commit(); con.close()
 
 
 # --- geo enrichment: ZIP → city, else phone area code → region ---
