@@ -281,11 +281,13 @@ def search_email(business_name, city, state):
     try:
         req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
         html = urllib.request.urlopen(req, timeout=15).read().decode('utf-8', 'replace')
-        emails = list(dict.fromkeys(re.findall(r'[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}', html)))[:3]
+        emails = list(dict.fromkeys(re.findall(r'[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}', html)))[:5]
         domains = list(dict.fromkeys(re.findall(r'https?://(?:www\.)?([a-zA-Z0-9.-]+\.[a-zA-Z]{2,})', html)))[:3]
         instagram = list(dict.fromkeys(re.findall(r'instagram\.com/([a-zA-Z0-9_.]+)', html)))[:3]
         tiktok = list(dict.fromkeys(re.findall(r'tiktok\.com/@([a-zA-Z0-9_.]+)', html)))[:3]
-        return {"emails": emails, "domains": domains, "instagram": instagram, "tiktok": tiktok}
+        phones = list(dict.fromkeys(re.findall(r'\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}', html)))[:3]
+        return {"emails": emails, "domains": domains, "instagram": instagram,
+                "tiktok": tiktok, "phones": phones}
     except Exception as e:
         return {"error": str(e)}
 
