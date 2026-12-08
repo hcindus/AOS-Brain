@@ -369,38 +369,42 @@
     "dormant_reason": ""
   },
   "pipeline": {
-    "state": "active",
+    "state": "offline",
     "current_task": "",
     "jobs_done": [],
-    "since": "2026-12-07T21:34:55.219003+00:00",
+    "since": "2026-12-08T10:18:00.185840+00:00",
     "last_activity": "2026-12-07T21:34:55.219003+00:00",
     "dormant_since": "",
     "dormant_reason": ""
   },
   "pixel": {
-    "state": "active",
+    "state": "offline",
     "current_task": "",
     "jobs_done": [],
-    "since": "2026-12-07T21:34:55.219003+00:00",
+    "since": "2026-12-08T10:20:00.355928+00:00",
     "last_activity": "2026-12-07T21:34:55.219003+00:00",
     "dormant_since": "",
     "dormant_reason": ""
   },
   "pulp": {
-    "state": "active",
-    "current_task": "",
-    "jobs_done": [],
-    "since": "2026-12-07T21:34:55.219003+00:00",
-    "last_activity": "2026-12-07T21:34:55.219003+00:00",
+    "state": "working",
+    "current_task": "Assigned: Food Service Equipment Sales",
+    "jobs_done": [
+      "Assigned: Food Service Equipment Sales"
+    ],
+    "since": "2026-12-08T10:22:00.118660+00:00",
+    "last_activity": "2026-12-08T10:22:00.194301+00:00",
     "dormant_since": "",
     "dormant_reason": ""
   },
   "qora": {
-    "state": "active",
-    "current_task": "",
-    "jobs_done": [],
-    "since": "2026-12-07T21:34:55.219003+00:00",
-    "last_activity": "2026-12-07T21:34:55.219003+00:00",
+    "state": "working",
+    "current_task": "\ud83c\udfaf THE BIG NUMBER",
+    "jobs_done": [
+      "\ud83c\udfaf THE BIG NUMBER"
+    ],
+    "since": "2026-12-08T10:24:00.105623+00:00",
+    "last_activity": "2026-12-08T10:24:00.210354+00:00",
     "dormant_since": "",
     "dormant_reason": ""
   },
