@@ -112,10 +112,11 @@ def _owner_tickets():
 
 
 def _customer_menu(call_sid):
-    """Customer greeting menu — present options when the caller's intent isn't clear."""
+    """Customer fallback menu — shown when the caller's intent isn't clear."""
     return _xml(
-        _say("How can I help? Press 1 to place an order, 2 to check order status, "
-             "or 3 to speak with Antonio. You can also just tell me what you need.") +
+        _say("How can I help? You can say things like: place an order, check my order status, "
+             "make an appointment, get a repair, or speak with Antonio. "
+             "Or press 1 to place an order, 2 for status, 3 for an appointment, 4 to speak with Antonio.") +
         f'<Gather input="dtmf speech" action="{PUBLIC_URL}/voice/menu" numDigits="1" timeout="10" />'
     )
 
@@ -386,6 +387,7 @@ def _log_notice(text):
 
 
 _CALLERS = {}  # call_sid -> {"from": ..., "business": ...}
+_APPT = {}     # call_sid -> {"name": ...} (appointment flow state)
 
 
 def _transcribe_call(call_sid, text):
