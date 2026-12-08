@@ -63,6 +63,11 @@ def classify(from_addr, subject, body):
     if _BOUNCE.search(frm) or _BOUNCE.search(subj):
         return "bounce", "NORMAL"
 
+    # 1.5 Drop Ship — the Captain's explicit order signal, checked BEFORE questions
+    #     so "Drop Ship ... ship to X" isn't mis-classified as a question.
+    if "drop ship" in text or "dropship" in text:
+        return "order", "HIGH"
+
     # 2. Questions — before order ("How much is thermal paper?").
     if _QUESTION.search(text):
         return "question", "NORMAL"
