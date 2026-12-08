@@ -328,6 +328,25 @@ def _log_notice(text):
         pass
 
 
+_CALLERS = {}  # call_sid -> {"from": ..., "business": ...}
+
+
+def _transcribe_call(call_sid, text):
+    """Append a caller's speech to the wiki log (voice → readable log)."""
+    import datetime
+    info = _CALLERS.get(call_sid, {})
+    frm = info.get("from", "unknown")
+    biz = info.get("business", "")
+    entry = (f"\n---\n\n## {datetime.datetime.now().strftime('%Y-%m-%d %H:%M')} — 📞 Call\n\n"
+             f"From: {frm}  |  Business: {biz or 'unknown'}\n\n"
+             f"Transcript: {text}\n")
+    try:
+        with open("/root/.openclaw/workspace/wiki/INCOMING_EMAIL_LOG.md", "a") as f:
+            f.write(entry)
+    except Exception:
+        pass
+
+
 def _notify_captain(subject, text):
     """Notify the Captain — Telegram if configured, else email. Always BCC info@psdepot.com."""
     if _telegram(text):
@@ -526,6 +545,9 @@ def _ticket_log(call_sid, entry):
         tickets._append_log(tid, entry)
     except Exception:
         pass
+    # transcribe caller speech to the wiki log (voice → readable log)
+    if entry.get("who") == "caller" and entry.get("text"):
+        _transcribe_call(call_sid, entry.get("text"))
 
 
 def _close_ticket(call_sid, status, disposition="closed"):
@@ -548,6 +570,8 @@ def _open_ticket(call_sid, from_number, customer):
             call_sid, from_number,
             caller_name=c.get("name", ""), business_name=c.get("business", ""))
         TICKET_IDS[call_sid] = tid
+        _CALLERS[call_sid] = {"from": from_number,
+                              "business": c.get("business", "") or c.get("name", "")}
         _ticket_log(call_sid, {"ts": datetime.now(timezone.utc).isoformat(),
                                "who": "system", "text": f"ticket opened {ticket_no}"})
         return tid
