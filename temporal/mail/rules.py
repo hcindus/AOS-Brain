@@ -32,6 +32,14 @@ _ORDER = re.compile(
     r"|\bqty\b|quantity|ship|invoice",
     re.I,
 )
+# Strong order signal: part numbers + quantity units, so a Captain's drop-ship
+# ("9078-0473 ... 50 RLS/CTN") routes as an order, not a flagged captain note.
+_ORDER_STRONG = re.compile(
+    r"\d+\s*(?:ctn|rls|case|roll|dozen)\b"   # "50 RLS", "2 cases"
+    r"|\d{3,}-\d{3,}"                        # vendor part #s 9078-0473
+    r"|\bpf-\d+\b",                          # SKUs PF-157
+    re.I,
+)
 _QUESTION = re.compile(
     r"\?|how much|price|pricing|cost|shipping|tax|do you|what|which|available"
     r"|in stock|quote|lead time",
@@ -50,18 +58,18 @@ def classify(from_addr, subject, body):
     if _BOUNCE.search(frm) or _BOUNCE.search(subj):
         return "bounce", "NORMAL"
 
-    # 2. Direct from the Captain — flag, never auto-handle.
-    if any(a in frm for a in CAPTAIN_EMAILS):
-        return "captain", "URGENT"
-
-    # 3. Questions — route to Miles (answer/quote). Check BEFORE order so
-    #    "How much is thermal paper?" isn't misread as an order.
+    # 2. Questions — before order ("How much is thermal paper?").
     if _QUESTION.search(text):
         return "question", "NORMAL"
 
-    # 4. Orders — route to Miles (the desk).
-    if _ORDER.search(text):
+    # 3. Orders — strong signal (part # + qty) checked BEFORE captain, so the
+    #    Captain's drop-ship/order emails auto-route to the desk (process as order).
+    if _ORDER_STRONG.search(text) or _ORDER.search(text):
         return "order", "HIGH"
+
+    # 4. Direct from the Captain (non-order) — flag, never auto-handle.
+    if any(a in frm for a in CAPTAIN_EMAILS):
+        return "captain", "URGENT"
 
     # 5. Vendor correspondence — route to Miles (vendor comms).
     if any(d in frm for d in VENDOR_DOMAINS):
