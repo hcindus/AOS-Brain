@@ -12,9 +12,14 @@ LIVE_DB = f"{BASE}/data/depot_chaos/unified.db"
 
 from temporalio import activity
 
-# reuse the enrichment helpers from the agents module
-sys.path.insert(0, f"{BASE}/temporal/agents")
-from activities import resolve_city, search_email, save_enrichment
+# reuse the enrichment helpers from the agents module (avoid name collision)
+import importlib.util as _ilu
+_spec = _ilu.spec_from_file_location("agent_activities", f"{BASE}/temporal/agents/activities.py")
+_agent_activities = _ilu.module_from_spec(_spec)
+_spec.loader.exec_module(_agent_activities)
+resolve_city = _agent_activities.resolve_city
+search_email = _agent_activities.search_email
+save_enrichment = _agent_activities.save_enrichment
 
 
 @activity.defn
