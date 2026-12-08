@@ -5,7 +5,7 @@ from temporalio.client import Client
 from temporalio.worker import Worker
 
 from workflows import ReconcileWorkflow
-from activities import reconcile, notify
+from activities import reconcile, notify, status_summary
 
 
 async def main():
@@ -15,7 +15,7 @@ async def main():
         client,
         task_queue="reconcile-queue",
         workflows=[ReconcileWorkflow],
-        activities=[reconcile, notify],
+        activities=[reconcile, notify, status_summary],
         activity_executor=ThreadPoolExecutor(max_workers=2),
     )
     print("🔁 Reconcile worker running (reconcile-queue).")

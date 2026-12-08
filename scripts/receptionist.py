@@ -81,7 +81,64 @@ OWNER_MENU = set()     # CallSids currently in the owner admin menu
 OWNER_MENU_OPTIONS = "status, orders, revenue, leads, alerts, or unpaid"
 
 
+def _owner_order_status():
+    """Owner '2' — recent order status (PO, customer, total, status)."""
+    con = sqlite3.connect(DB)
+    con.row_factory = sqlite3.Row
+    rows = con.execute("SELECT po, customer_name, total, status FROM orders "
+                       "WHERE po IS NOT NULL AND po != '' ORDER BY id DESC LIMIT 6").fetchall()
+    con.close()
+    if not rows:
+        return "No orders on file yet."
+    parts = ["Recent orders:"]
+    for r in rows:
+        parts.append(f"{r['po']} — {r['customer_name'] or '?'} — ${r['total'] or 0:.0f} — {r['status']}")
+    return " ... ".join(parts)
+
+
+def _owner_tickets():
+    """Owner '3' — open tickets / calls needing attention."""
+    con = sqlite3.connect(DB)
+    con.row_factory = sqlite3.Row
+    rows = con.execute("SELECT id, business_name, status FROM tickets "
+                       "WHERE status NOT IN ('closed','resolved','greeting') ORDER BY id DESC LIMIT 6").fetchall()
+    con.close()
+    if not rows:
+        return "No open tickets."
+    parts = ["Open tickets:"]
+    for r in rows:
+        parts.append(f"#{r['id']} — {r['business_name'] or 'unknown'} — {r['status']}")
+    return " ... ".join(parts)
+
+
+def _customer_menu(call_sid):
+    """Customer greeting menu — present options when the caller's intent isn't clear."""
+    return _xml(
+        _say("How can I help? Press 1 to place an order, 2 to check order status, "
+             "or 3 to speak with Antonio. You can also just tell me what you need.") +
+        f'<Gather input="dtmf speech" action="{PUBLIC_URL}/voice/menu" numDigits="1" timeout="10" />'
+    )
+
+
+def _customer_order_status(from_number):
+    """Customer '2' — look up their order status by phone."""
+    con = sqlite3.connect(DB)
+    con.row_factory = sqlite3.Row
+    rows = con.execute("SELECT po, total, status FROM orders WHERE phone=? ORDER BY id DESC LIMIT 3",
+                       (from_number,)).fetchall()
+    con.close()
+    if not rows:
+        return "I don't see any orders for your number yet. An agent can help — press 3 to reach Antonio."
+    parts = ["Your recent orders:"]
+    for r in rows:
+        parts.append(f"{r['po']} — ${r['total'] or 0:.0f} — {r['status']}")
+    return " ... ".join(parts)
+
+
 def _owner_db():
+    """Owner '1' — today's numbers (orders, revenue, tickets)."""
+    con = sqlite3.connect(DB)
+    cur = con.cursor()
     """Read-only counts from depot_chaos.db. Returns a dict; safe on any schema drift."""
     import sqlite3
     db = "/root/.openclaw/workspace/DepotChaos/depot_chaos.db"
