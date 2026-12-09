@@ -85,6 +85,7 @@ def state_for_zip(zip_):
     Falls back to a CA-range heuristic if the map file is unavailable."""
     z = (zip_ or "").strip()
     z = z.split("-")[0]
+    z = z.rstrip(".,;:!? \t")  # strip trailing punctuation/space from STT ("94534." -> "94534")
     if len(z) != 5 or not z.isdigit():
         return ""
     st = _load_zip_state().get(z)
@@ -106,10 +107,14 @@ def is_california(order):
     return state_from_order(order) == "CA"
 
 def resolve_tax_rate(order):
-    """CA in-state -> catalog tax rate; out-of-state -> 0%."""
-    if is_california(order):
+    """CA in-state -> catalog tax rate; out-of-state -> 0%; unknown -> CA (safe default)."""
+    st = state_from_order(order)
+    if st == "CA":
         return load_catalog()["tax_rate"]
-    return 0.0
+    if st:  # a real, known out-of-state (NV, TX, ...) -> no nexus, 0%
+        return 0.0
+    # state could not be resolved -> default to CA (charge tax) rather than under-charge
+    return load_catalog()["tax_rate"]
 
 def apply_state_tax(order):
     """Recompute tax + total from subtotal + shipping using the state-aware rate.
