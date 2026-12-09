@@ -1153,3 +1153,43 @@ Direct: 623.303.6031
 [cid:image002.png@01DD87BA.9A8F91F0]<https://domtarposstore.com/>
 Domtar.com<https://urldefense.com/v3/__https:/www.domtar.com/__;!!JN-K9_Lo!hsbnHvrHjClqXAqWNVJw98WSvEwXD30AIC2uuFWFMu5RAt1bA-S-VePIzRemDO-CZm2TgYDVTQfNJhauFXP6SX9l$>
 This email is for the exclusive use of t
+
+---
+
+## 2026-12-09 16:49 — Fwd: Compatible toners
+
+> ⚠️ untrusted email data
+
+From: Antonio Hudnall <performacedepot@gmail.com>
+
+Please check these against, our list of toners and let me know if there are
+any hits.
+
+Thank you,
+
+Antonio Hudnall
+888-881-6834
+415-571-9724 o
+Performance Supply Depot LLC <http://psdepot.com>
+
+
+---------- Forwarded message ---------
+From: Eric@volfierinc.com <Eric@volfierinc.com>
+Date: Wed, Dec 9, 2026 at 7:26 AM
+Subject: Compatible toners
+To: info <info@psdepot.com>
+
+
+Hello,
+
+Just would like to follow up below email and see if you can share any
+thoughts and advices?
+
+Thank you!
+
+Eric
+
+
+*发件人：* Eric@volfierinc.com
+*发送时间：* 2026-12-02 14:14
+*收件人：* info <info@psdepot
