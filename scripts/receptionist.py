@@ -137,9 +137,6 @@ def _customer_order_status(from_number):
 
 
 def _owner_db():
-    """Owner '1' — today's numbers (orders, revenue, tickets)."""
-    con = sqlite3.connect(DB)
-    cur = con.cursor()
     """Read-only counts from depot_chaos.db. Returns a dict; safe on any schema drift."""
     import sqlite3
     db = "/root/.openclaw/workspace/DepotChaos/depot_chaos.db"
