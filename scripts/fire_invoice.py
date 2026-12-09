@@ -132,6 +132,13 @@ def fire_invoice(order, customer_email=None, source="manual"):
         cust = op.customer_email(order)
         html = op.courtesy_invoice_html(order)
         cc = op.owner_cc_emails(order)
+        # Auto-mint the payment link from the finalized order so it ALWAYS matches the
+        # invoice total (single source of truth) — no caller-supplied payment_url drift.
+        if not order.get("payment_url"):
+            try:
+                order["payment_url"] = op.mint_payment_link(order)
+            except Exception as e:
+                print("[payment] mint failed:", e)
         if order.get("payment_url"):
             pay = order["payment_url"]
             cust += f"\n\nComplete your payment online: {pay}\n"

@@ -140,6 +140,57 @@ def vendor_lines(order):
 def qty_str(l):
     return f"{l['qty']}.00 CT {l['cost']:.2f}"
 
+
+def mint_payment_link(order):
+    """Generate a Stripe Checkout link from the FINALIZED order dict so the charge
+    always matches the invoice total (single source of truth — no menu drift).
+
+    Builds line items from `order['lines']` (unit sell price × qty), net shipping
+    (after courtesy credit) and tax directly from the order, then delegates to
+    soa_booking.checkout_session. Returns the URL string, or None on failure."""
+    import os as _os
+    env = "/root/.openclaw/workspace/soa-swooah/.env"
+    if _os.path.exists(env):
+        for line in open(env):
+            line = line.strip()
+            if line.startswith("STRIPE_SECRET_KEY="):
+                _os.environ.setdefault("STRIPE_SECRET_KEY",
+                                        line.split("=", 1)[1].strip().strip('"').strip("'"))
+    import sys as _sys
+    soa_dir = "/root/.openclaw/workspace/soa-swooah/soa"
+    if soa_dir not in _sys.path:
+        _sys.path.insert(0, soa_dir)
+    try:
+        import soa_booking as _sb
+    except Exception:
+        return None
+
+    lines = []
+    for l in order.get("lines", []):
+        qty = l.get("qty") or 1
+        unit = round((l.get("sell", 0) or 0) / qty, 2)
+        lines.append({
+            "name": f"{l.get('name','')} {l.get('spec','')}".strip(),
+            "unit_cents": int(round(unit * 100)),
+            "qty": qty,
+        })
+    if not lines:
+        return None
+
+    net_ship = order.get("shipping_net", order.get("shipping", 0.0))
+    tax = order.get("tax", 0.0)
+    ref = order.get("po") or ""
+
+    r = _sb.checkout_session(
+        lines,
+        shipping_cents=int(round(net_ship * 100)),
+        tax_cents=int(round(tax * 100)),
+        reference=ref,
+    )
+    if r.get("ok"):
+        return r.get("url")
+    return None
+
 if __name__ == "__main__":
     o = process_order([{"sku": "62245", "qty": 1}, {"sku": "67240", "qty": 1}])
     print(json.dumps(o, indent=2))
