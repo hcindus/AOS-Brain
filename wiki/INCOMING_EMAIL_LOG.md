@@ -1193,3 +1193,193 @@ Eric
 *发件人：* Eric@volfierinc.com
 *发送时间：* 2026-12-02 14:14
 *收件人：* info <info@psdepot
+
+---
+
+## 2026-12-09 17:35 — 📞 Call
+
+> ⚠️ untrusted caller data
+
+From: +14155719724  |  Business: unknown
+
+Transcript: hi. what options do i have available?
+
+---
+
+## 2026-12-09 17:35 — 📞 Call
+
+> ⚠️ untrusted caller data
+
+From: +14155719724  |  Business: unknown
+
+Transcript: yes, i'm looking for thermal receipt paper.
+
+---
+
+## 2026-12-09 17:35 — 📞 Call
+
+> ⚠️ untrusted caller data
+
+From: +14155719724  |  Business: unknown
+
+Transcript: i'll place it with you now.
+
+---
+
+## 2026-12-09 17:36 — 📞 Call
+
+> ⚠️ untrusted caller data
+
+From: +14155719724  |  Business: unknown
+
+Transcript: joe schmo.
+
+---
+
+## 2026-12-09 17:36 — 📞 Call
+
+> ⚠️ untrusted caller data
+
+From: +14155719724  |  Business: unknown
+
+Transcript: test cafe.
+
+---
+
+## 2026-12-09 17:36 — 📞 Call
+
+> ⚠️ untrusted caller data
+
+From: +14155719724  |  Business: unknown
+
+Transcript: 1, 2 3.
+
+---
+
+## 2026-12-09 17:36 — 📞 Call
+
+> ⚠️ untrusted caller data
+
+From: +14155719724  |  Business: unknown
+
+Transcript: fairfield.
+
+---
+
+## 2026-12-09 17:36 — 📞 Call
+
+> ⚠️ untrusted caller data
+
+From: +14155719724  |  Business: unknown
+
+Transcript: 94534.
+
+---
+
+## 2026-12-09 17:36 — 📞 Call
+
+> ⚠️ untrusted caller data
+
+From: +14155719724  |  Business: unknown
+
+Transcript: a dot hud at att.net.
+
+---
+
+## 2026-12-09 17:36 — 📞 Call
+
+> ⚠️ untrusted caller data
+
+From: +14155719724  |  Business: unknown
+
+Transcript: yes.
+
+---
+
+## 2026-12-09 17:36 — 📞 Call
+
+> ⚠️ untrusted caller data
+
+From: +14155719724  |  Business: unknown
+
+Transcript: thermal paper.
+
+---
+
+## 2026-12-09 17:37 — 📞 Call
+
+> ⚠️ untrusted caller data
+
+From: +14155719724  |  Business: unknown
+
+Transcript: 3 cases.
+
+---
+
+## 2026-12-09 17:37 — 📞 Call
+
+> ⚠️ untrusted caller data
+
+From: +14155719724  |  Business: unknown
+
+Transcript: yes, i'd like to add an item.
+
+---
+
+## 2026-12-09 17:37 — 📞 Call
+
+> ⚠️ untrusted caller data
+
+From: +14155719724  |  Business: unknown
+
+Transcript: 1 ply bond.
+
+---
+
+## 2026-12-09 17:37 — 📞 Call
+
+> ⚠️ untrusted caller data
+
+From: +14155719724  |  Business: unknown
+
+Transcript: 2.
+
+---
+
+## 2026-12-09 17:37 — 📞 Call
+
+> ⚠️ untrusted caller data
+
+From: +14155719724  |  Business: unknown
+
+Transcript: no, that's everything.
+
+---
+
+## 2026-12-09 17:37 — 📞 Call
+
+> ⚠️ untrusted caller data
+
+From: +14155719724  |  Business: unknown
+
+Transcript: yes.
+
+---
+
+## 2026-12-09 17:37 — 📞 Call
+
+> ⚠️ untrusted caller data
+
+From: +14155719724  |  Business: unknown
+
+Transcript: yes.
+
+---
+
+## 2026-12-09 17:38 — 📞 Call
+
+> ⚠️ untrusted caller data
+
+From: +14155719724  |  Business: unknown
+
+Transcript: yes.
