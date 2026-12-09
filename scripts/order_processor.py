@@ -568,6 +568,7 @@ psdepot.com &bull; 888-881-6834 &bull; info@psdepot.com</p>
 # --- vendor order routing ---
 VENDORS = {
     "DOMTAR": {"to": "customersupport.pos@domtar.com", "cc": "arlene.belarde@domtar.com"},
+    "GODEX":  {"to": "insidesalesga@godexintl.com", "cc": "ordersga@godexintl.com"},
     "ACM":    {"api": "https://api.acm.com/orders", "mode": "demo"},  # placeholder, no real key yet
 }
 
@@ -575,6 +576,7 @@ VENDOR_BY_SKU = {
     "PF-230": "DOMTAR", "PF-157": "DOMTAR", "18-333": "DOMTAR",
     "CC-235": "DOMTAR", "13-305": "DOMTAR", "PF-175": "DOMTAR",
     "15-350": "DOMTAR",
+    "61-630": "GODEX",
     "62245": "ACM", "67240": "ACM",
 }
 
@@ -586,6 +588,7 @@ DESC_VENDOR = {
     "13-305": "9074-0243 3 x 165' BOND 50 RL/CTN",
     "PF-175": "9078-0175 2 1/4 X 74 48G NP 50RL/CTN",
     "15-350": "9078-2491 2.25 X 50 48G NP 50RL/CTN",
+    "61-630": "Shelf Tag - Godex 2.25 X 1.25 (per roll)",
     "62245": "38619ERC30BR EPSON COMPATIBLE RIBBON (ERC-30/34/38)",
     "67240": "51619RC700BR STAR SP700 COMPATIBLE RIBBON",
 }
@@ -607,6 +610,7 @@ def vendor_order_email(order):
 
     _cat = {p["sku"]: p for p in load_catalog()["products"]}
     domtar_lines = []
+    godex_lines = []
     acm_lines = []
     for l in order["lines"]:
         sku = l["sku"]
@@ -615,14 +619,22 @@ def vendor_order_email(order):
         desc = DESC_VENDOR.get(sku, f"{p.get('vendor', l.get('vendor',''))} {p.get('name', l['name'])}")
         if v == "ACM":
             acm_lines.append((l, desc))
+        elif v == "GODEX":
+            godex_lines.append((l, desc))
         else:
             domtar_lines.append((l, desc))
 
-    out = {"domtar": None, "acm": acm_lines}
+    out = {"domtar": None, "godex": None, "acm": acm_lines}
+
+    def _unit(l):
+        if l["sku"] in ("62245", "67240"):
+            return "dozen"
+        if _division_for(l["sku"]) in LABEL_DIVISIONS:
+            return "roll"
+        return "case"
 
     if domtar_lines:
-        items = "".join(f"{desc}\nQty: {l['qty']} {('dozen' if l['sku'] in ('62245','67240') else 'case')}\n\n"
-                        for l, desc in domtar_lines)
+        items = "".join(f"{desc}\nQty: {l['qty']} {_unit(l)}\n\n" for l, desc in domtar_lines)
         body = (f"Please process the following blind drop order:\n\n"
                 f"PO Number: {po}\n"
                 f"Ship To: {ship_to_full}\n"
@@ -633,6 +645,20 @@ def vendor_order_email(order):
         out["domtar"] = {
             "to": VENDORS["DOMTAR"]["to"], "cc": VENDORS["DOMTAR"]["cc"],
             "subject": f"Blind Drop PO {po} - {ship_to_short}",
+            "body": body,
+        }
+    if godex_lines:
+        items = "".join(f"{desc}\nQty: {l['qty']} {_unit(l)}\n\n" for l, desc in godex_lines)
+        body = (f"Please process the following order:\n\n"
+                f"PO Number: {po}\n"
+                f"Ship To: {ship_to_full}\n"
+                f"Attention: {attention}\n\n"
+                f"Items:\n------\n{items}"
+                f"Special Instructions: {notes or 'None'}\n\n"
+                f"Thank you,\nPerformance Supply Depot LLC")
+        out["godex"] = {
+            "to": VENDORS["GODEX"]["to"], "cc": VENDORS["GODEX"]["cc"],
+            "subject": f"Label Order {po} - {ship_to_short}",
             "body": body,
         }
     return out
