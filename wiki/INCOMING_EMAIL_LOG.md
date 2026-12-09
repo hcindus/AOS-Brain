@@ -1453,3 +1453,243 @@ Transcript: i'll place it with you now.
 From: +14155326834  |  Business: unknown
 
 Transcript: it's joe.
+
+---
+
+## 2026-12-09 17:48 — 📞 Call
+
+> ⚠️ untrusted caller data
+
+From: +14155326834  |  Business: unknown
+
+Transcript: joe's deli.
+
+---
+
+## 2026-12-09 17:48 — 📞 Call
+
+> ⚠️ untrusted caller data
+
+From: +14155326834  |  Business: unknown
+
+Transcript: highway 385.
+
+---
+
+## 2026-12-09 17:48 — 📞 Call
+
+> ⚠️ untrusted caller data
+
+From: +14155326834  |  Business: unknown
+
+Transcript: jellyfish.
+
+---
+
+## 2026-12-09 17:48 — 📞 Call
+
+> ⚠️ untrusted caller data
+
+From: +14155326834  |  Business: unknown
+
+Transcript: 94534.
+
+---
+
+## 2026-12-09 17:48 — 📞 Call
+
+> ⚠️ untrusted caller data
+
+From: +14155326834  |  Business: unknown
+
+Transcript: jellyfish at jellyfish.com?
+
+---
+
+## 2026-12-09 17:48 — 📞 Call
+
+> ⚠️ untrusted caller data
+
+From: +14155326834  |  Business: unknown
+
+Transcript: yes.
+
+---
+
+## 2026-12-09 17:49 — 📞 Call
+
+> ⚠️ untrusted caller data
+
+From: +14155326834  |  Business: unknown
+
+Transcript: i'd like to order some thermal paper.
+
+---
+
+## 2026-12-09 17:49 — 📞 Call
+
+> ⚠️ untrusted caller data
+
+From: +14155326834  |  Business: unknown
+
+Transcript: 3.
+
+---
+
+## 2026-12-09 17:49 — 📞 Call
+
+> ⚠️ untrusted caller data
+
+From: +14155326834  |  Business: unknown
+
+Transcript: no, i want to add something else.
+
+---
+
+## 2026-12-09 17:49 — 📞 Call
+
+> ⚠️ untrusted caller data
+
+From: +14155326834  |  Business: unknown
+
+Transcript: no.
+
+---
+
+## 2026-12-09 17:49 — 📞 Call
+
+> ⚠️ untrusted caller data
+
+From: +14155326834  |  Business: unknown
+
+Transcript: the items.
+
+---
+
+## 2026-12-09 17:50 — 📞 Call
+
+> ⚠️ untrusted caller data
+
+From: +14155326834  |  Business: unknown
+
+Transcript: 2 and a quarter inch by 230 ft thermal rolls item. number 15157
+
+---
+
+## 2026-12-09 17:50 — 📞 Call
+
+> ⚠️ untrusted caller data
+
+From: +14155326834  |  Business: unknown
+
+Transcript: 3 cases.
+
+---
+
+## 2026-12-09 17:50 — 📞 Call
+
+> ⚠️ untrusted caller data
+
+From: +14155326834  |  Business: unknown
+
+Transcript: yes, i want to add
+
+---
+
+## 2026-12-09 17:50 — 📞 Call
+
+> ⚠️ untrusted caller data
+
+From: +14155326834  |  Business: unknown
+
+Transcript: it's your pf 175.
+
+---
+
+## 2026-12-09 17:50 — 📞 Call
+
+> ⚠️ untrusted caller data
+
+From: +14155326834  |  Business: unknown
+
+Transcript: 4.
+
+---
+
+## 2026-12-09 17:50 — 📞 Call
+
+> ⚠️ untrusted caller data
+
+From: +14155326834  |  Business: unknown
+
+Transcript: yes.
+
+---
+
+## 2026-12-09 17:50 — 📞 Call
+
+> ⚠️ untrusted caller data
+
+From: +14155326834  |  Business: unknown
+
+Transcript: pf. 2, 3 0.
+
+---
+
+## 2026-12-09 17:51 — 📞 Call
+
+> ⚠️ untrusted caller data
+
+From: +14155326834  |  Business: unknown
+
+Transcript: 5.
+
+---
+
+## 2026-12-09 17:51 — 📞 Call
+
+> ⚠️ untrusted caller data
+
+From: +14155326834  |  Business: unknown
+
+Transcript: that's everything.
+
+---
+
+## 2026-12-09 17:51 — 📞 Call
+
+> ⚠️ untrusted caller data
+
+From: +14155326834  |  Business: unknown
+
+Transcript: no.
+
+---
+
+## 2026-12-09 17:51 — 📞 Call
+
+> ⚠️ untrusted caller data
+
+From: +14155326834  |  Business: unknown
+
+Transcript: yes.
+
+---
+
+## 2026-12-09 17:51 — 📞 Call
+
+> ⚠️ untrusted caller data
+
+From: +14155326834  |  Business: unknown
+
+Transcript: no.
+
+---
+
+## 2026-12-09 17:52 — 📞 Call
+
+> ⚠️ untrusted caller data
+
+From: +14155326834  |  Business: unknown
+
+Transcript: will mail a check.
