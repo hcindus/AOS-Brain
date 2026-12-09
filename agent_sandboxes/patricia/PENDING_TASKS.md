@@ -1,9 +1,9 @@
 # PENDING_TASKS — patricia
-**Updated:** 2026-12-08 (auto-refreshed by agent_daily_scheduler)
+**Updated:** 2026-12-09 (auto-refreshed by agent_daily_scheduler)
 **Pending tasks:** 1
 
 ## Today's focus
-- [ ] TASK_PSD2027_patricia_20261202_203819 (5d — 🟡 approaching)
+- [ ] TASK_PSD2027_patricia_20261202_203819 (6d — 🟡 approaching)
 
 ## Schedule
 - Daily: this file auto-refreshes + tasks flagged before they go stale.
