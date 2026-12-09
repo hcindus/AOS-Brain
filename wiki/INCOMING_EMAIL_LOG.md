@@ -1383,3 +1383,73 @@ Transcript: yes.
 From: +14155719724  |  Business: unknown
 
 Transcript: yes.
+
+---
+
+## 2026-12-09 17:45 — 📞 Call
+
+> ⚠️ untrusted caller data
+
+From: +14155326834  |  Business: unknown
+
+Transcript: i want to make an appointment.
+
+---
+
+## 2026-12-09 17:45 — 📞 Call
+
+> ⚠️ untrusted caller data
+
+From: +14155326834  |  Business: unknown
+
+Transcript: if you can get my information.
+
+---
+
+## 2026-12-09 17:45 — 📞 Call
+
+> ⚠️ untrusted caller data
+
+From: +14155326834  |  Business: unknown
+
+Transcript: uh, the name is tony's deli in san rafael. my phone number is 415-555-1111.
+
+---
+
+## 2026-12-09 17:46 — 📞 Call
+
+> ⚠️ untrusted caller data
+
+From: +14155326834  |  Business: unknown
+
+Transcript: uh, my name is joe and i got a couple of scales that need recalibrating
+
+---
+
+## 2026-12-09 17:47 — 📞 Call
+
+> ⚠️ untrusted caller data
+
+From: +14155326834  |  Business: unknown
+
+Transcript: i want to place an order.
+
+---
+
+## 2026-12-09 17:47 — 📞 Call
+
+> ⚠️ untrusted caller data
+
+From: +14155326834  |  Business: unknown
+
+Transcript: i'll place it with you now.
+
+---
+
+## 2026-12-09 17:47 — 📞 Call
+
+> ⚠️ untrusted caller data
+
+From: +14155326834  |  Business: unknown
+
+Transcript: it's joe.
