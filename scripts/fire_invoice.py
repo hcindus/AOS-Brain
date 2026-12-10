@@ -103,12 +103,24 @@ def fire_invoice(order, customer_email=None, source="manual"):
     po = order["po"]
     results = {}
 
+    # Auto-mint the payment link from the FINALIZED order (subtotal + tax + shipping)
+    # for EVERY order, not just ones with a customer email. Single source of truth —
+    # the link amount always matches the invoice total. No caller must ask for it.
+    if not order.get("payment_url"):
+        try:
+            order["payment_url"] = op.mint_payment_link(order)
+        except Exception as e:
+            print("[payment] mint failed:", e)
+
     # Bookkeeper's ledger — record the finalized order (state-aware totals + PO).
     try:
         import order_desk as _od
         _od.record_invoice(order, source=source, status="invoiced")
     except Exception as e:
         print("[ledger] record failed:", e)
+
+    if order.get("payment_url"):
+        body += f"\nPayment link: {order['payment_url']}\n"
 
     body = f"Source: {source}\n{body}"
     biz = order.get('business_name','') or order.get('manager_name','') or 'customer'
@@ -125,7 +137,12 @@ def fire_invoice(order, customer_email=None, source="manual"):
         else:
             results["vendor_review"] = _smtp_send(OWNER_EMAIL, f"Vendor PO (held for review) — {po}", d["body"])
     if vendor.get("acm"):
-        results["acm_items"] = [desc for _l, desc in vendor["acm"]]
+        a = vendor["acm"]
+        if op.vendor_emails_enabled():
+            results["vendor_acm"] = _smtp_send(a["to"], a["subject"], a["body"], bcc=OWNER_EMAIL,
+                                               cc=[a["cc"]] if a.get("cc") else None)
+        else:
+            results["vendor_acm_review"] = _smtp_send(OWNER_EMAIL, f"Vendor PO (held for review) — {po}", a["body"])
 
     # 3. Customer courtesy invoice (thank-you + HTML + PDF), references SLS PO
     if customer_email:

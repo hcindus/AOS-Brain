@@ -625,7 +625,7 @@ psdepot.com &bull; 888-881-6834 &bull; info@psdepot.com</p>
 VENDORS = {
     "DOMTAR": {"to": "customersupport.pos@domtar.com", "cc": "arlene.belarde@domtar.com"},
     "GODEX":  {"to": "insidesalesga@godexintl.com", "cc": "ordersga@godexintl.com"},
-    "ACM":    {"api": "https://api.acm.com/orders", "mode": "demo"},  # placeholder, no real key yet
+    "ACM":    {"to": "eorders@acmtech.com", "cc": "credit@acmtech.com"},
 }
 
 VENDOR_BY_SKU = {
@@ -680,7 +680,7 @@ def vendor_order_email(order):
         else:
             domtar_lines.append((l, desc))
 
-    out = {"domtar": None, "godex": None, "acm": acm_lines}
+    out = {"domtar": None, "godex": None, "acm": None}
 
     def _unit(l):
         if l["sku"] in ("62245", "67240"):
@@ -715,6 +715,20 @@ def vendor_order_email(order):
         out["godex"] = {
             "to": VENDORS["GODEX"]["to"], "cc": VENDORS["GODEX"]["cc"],
             "subject": f"Label Order {po} - {ship_to_short}",
+            "body": body,
+        }
+    if acm_lines:
+        items = "".join(f"{desc}\nQty: {l['qty']} {_unit(l)}\n\n" for l, desc in acm_lines)
+        body = (f"Please process the following order:\n\n"
+                f"PO Number: {po}\n"
+                f"Ship To: {ship_to_full}\n"
+                f"Attention: {attention}\n\n"
+                f"Items:\n------\n{items}"
+                f"Special Instructions: {notes or 'None'}\n\n"
+                f"Thank you,\nPerformance Supply Depot LLC")
+        out["acm"] = {
+            "to": VENDORS["ACM"]["to"], "cc": VENDORS["ACM"]["cc"],
+            "subject": f"Ribbon Order {po} - {ship_to_short}",
             "body": body,
         }
     return out
