@@ -182,7 +182,7 @@ Performance Supply Depot LLC
                 # Check if from Captain
                 captain_tokens = [
                     'antonio.hudnall', 'hcindus',
-                    'performacedepot@gmail.com',
+                    'performancesupplydepotsales@gmail.com',
                     'info@psdepot.com',
                 ]
                 is_captain = any(t in from_addr.lower() for t in captain_tokens)

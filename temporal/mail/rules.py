@@ -12,7 +12,7 @@ import re
 # The Captain / owner — never auto-handle, always flag.
 CAPTAIN_EMAILS = {
     "antonio.hudnall@gmail.com",
-    "performacedepot@gmail.com",
+    "performancesupplydepotsales@gmail.com",
     "info@psdepot.com",
 }
 

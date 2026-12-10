@@ -21,7 +21,7 @@ CONFIG = {
     'sender_password': 'Myl0n.R0s',
     'captain_email': 'antonio.hudnall@gmail.com',
     'cc_email': 'info@psdepot.com',
-    'bcc_email': 'performacedepot@gmail.com',
+    'bcc_email': 'performancesupplydepotsales@gmail.com',
     'smtp_server': 'smtp.hostinger.com',
     'smtp_port': 465,
     'min_delay_seconds': 60,  # 1 minute between sends

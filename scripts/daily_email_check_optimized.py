@@ -21,7 +21,7 @@ IMAP_PORT = 993
 # Captain's emails (authorized senders)
 CAPTAIN_EMAILS = [
     "antonio.hudnall@gmail.com",
-    "performacedepot@gmail.com",
+    "performancesupplydepotsales@gmail.com",
     "info@psdepot.com",
 ]
 
