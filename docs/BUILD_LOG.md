@@ -175,3 +175,46 @@ Live `data/depot_chaos/unified.db`: leads 19,963 | ca_abc_licenses 77,390 | data
 
 ### Verdict
 Live DBs consistent; integrity ok. Report reconciles except vendor-import timing delta (+158). Operational debt unchanged: enrichment (94.5% unknown data_class), dedup backlog (65% duplicate), stale no-op cron, deprecated empty table. No new drift; one prior flag (untracked demo DB) now closed.
+
+---
+
+## 2026-12-10 (Thursday) — Beets daily report
+
+**Scope:** review desk work vs record; append BUILD_LOG; cross-check DepotChaos integrity (read-only); flag drift.
+
+### Desk work reviewed (from `memory/2026-12-10.md`, `2026-12-09.md`)
+- 00:03 UTC AGI Company Daily Report ✅ SENT (cron, `scripts/daily_report.sh`, localhost SMTP → antonio.hudnall@gmail.com + performancedepot@gmail.com).
+- **No 06:00 UTC Daily Queue Report for 12-10** — no `daily_queue_report_2026-12-10.py` in `scripts/` and no 06:00 entry in today's memory. Last queue report = 12-09 09:41 UTC. Worth confirming the queue-report cron is still scheduled (flag).
+
+### DepotChaos data integrity (read-only, `PRAGMA integrity_check` = ok on both)
+Live `DepotChaos/depot_chaos.db`:
+| table | rows |
+|---|---|
+| vendors | 40,240 |
+| sales_contacts | 184 |
+| orders | 54 |
+| tickets | 37 |
+| psd_clients | 848 |
+| write_offs | 4 |
+| vendor_interactions | 0 |
+| calls_deprecated_20261205 | 0 |
+
+Live `data/depot_chaos/unified.db`: leads 20,381 | ca_abc_licenses 77,390 | datadepot_intelligence 77,390 | enriched_leads 919 | verified_leads 1 | unified_leads 1,460.
+
+### Report-vs-DB reconciliation (vs 12-09 close)
+- **vendors 40,240** (+448 from 39,792) — vendor import continuing.
+- **sales_contacts 184** (+13 from 171) | **orders 54** (+5 from 49) | **tickets 37** (+6 from 31).
+- **leads 20,381** (+418 from 19,963) in unified.db; licences/intelligence/enriched/verified/unified unchanged.
+
+### Flags / observations
+1. **No 12-10 queue-report script / no 06:00 report logged** — verify the daily queue report cron still fires (12-09 was the last one). NEW flag this cycle.
+2. **vendors.data_class = 94.6% "unknown"** (38,049 / 40,240; 2,191 "real"). Backlog unchanged — bulk enrichment not applied.
+3. **vendors.status = 64.5% "duplicate"** (25,947; active 14,192, new 81, promoted 20). Dedup backlog persists.
+4. **orders: count 54 vs max id 60** → 6 gaps (test fires/voids). **tickets: 37 vs max id 38** → 1 gap. Minor, not integrity-breaking.
+5. **`calls_deprecated_20261205` = 0 rows** — still present, candidate for drop.
+6. **Waste Emailer cron stale** — `waste_emailer.py` still DISABLED (`sys.exit(0)`); no-op firings continue.
+7. **`datadepot_intelligence` still lives in `unified.db`, not `depot_chaos.db`** — IDENTITY table-map drift (unchanged).
+8. **DepotChaos git status clean** — `unified_demo.db` gitignore flag remains resolved. ✅
+
+### Verdict
+Live DBs consistent; `integrity_check` = ok on both. No data corruption. One new flag: no 12-10 queue-report run logged (possible cron gap — needs a confirm). Operational debt otherwise unchanged: enrichment backlog (94.6% unknown), dedup backlog (64.5% duplicate), stale no-op cron, deprecated empty table.
