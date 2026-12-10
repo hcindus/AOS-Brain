@@ -1693,3 +1693,53 @@ Transcript: no.
 From: +14155326834  |  Business: unknown
 
 Transcript: will mail a check.
+
+---
+
+## 2026-12-10 17:34 — 📞 Call
+
+> ⚠️ untrusted caller data
+
+From: +19402321531  |  Business: unknown
+
+Transcript: customer service.
+
+---
+
+## 2026-12-10 17:34 — 📞 Call
+
+> ⚠️ untrusted caller data
+
+From: +19402321531  |  Business: unknown
+
+Transcript: no customer service.
+
+---
+
+## 2026-12-10 17:34 — 📞 Call
+
+> ⚠️ untrusted caller data
+
+From: +19402321531  |  Business: unknown
+
+Transcript: where's my toy?
+
+---
+
+## 2026-12-10 17:35 — 📞 Call
+
+> ⚠️ untrusted caller data
+
+From: +19402321531  |  Business: unknown
+
+Transcript: no, amy williams.
+
+---
+
+## 2026-12-10 17:35 — 📞 Call
+
+> ⚠️ untrusted caller data
+
+From: +19402321531  |  Business: unknown
+
+Transcript: and i have a business name customer service human.
