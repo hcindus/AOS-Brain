@@ -1,0 +1,593 @@
+{
+  "date": "2026-12-10",
+  "keyword_interest": [
+    {
+      "keyword": "cash drawer",
+      "first_half": 0.4,
+      "second_half": 0.6,
+      "delta": 0.2,
+      "trend": "flat"
+    },
+    {
+      "keyword": "receipt paper",
+      "first_half": 1.0,
+      "second_half": 1.0,
+      "delta": 0.1,
+      "trend": "flat"
+    },
+    {
+      "keyword": "thermal printer",
+      "first_half": 7.3,
+      "second_half": 7.5,
+      "delta": 0.2,
+      "trend": "flat"
+    },
+    {
+      "keyword": "barcode scanner",
+      "first_half": 3.3,
+      "second_half": 3.5,
+      "delta": 0.2,
+      "trend": "flat"
+    },
+    {
+      "keyword": "point of sale",
+      "first_half": 4.9,
+      "second_half": 3.8,
+      "delta": -1.1,
+      "trend": "flat"
+    },
+    {
+      "keyword": "POS system",
+      "first_half": 7.9,
+      "second_half": 7.1,
+      "delta": -0.8,
+      "trend": "flat"
+    },
+    {
+      "keyword": "pour spout",
+      "first_half": 0.6,
+      "second_half": 0.7,
+      "delta": 0.0,
+      "trend": "flat"
+    },
+    {
+      "keyword": "liquor pourer",
+      "first_half": 0.0,
+      "second_half": 0.0,
+      "delta": 0.0,
+      "trend": "flat"
+    },
+    {
+      "keyword": "restaurant supplies",
+      "first_half": 1.7,
+      "second_half": 3.2,
+      "delta": 1.5,
+      "trend": "flat"
+    },
+    {
+      "keyword": "bar supplies",
+      "first_half": 0.4,
+      "second_half": 0.6,
+      "delta": 0.2,
+      "trend": "flat"
+    },
+    {
+      "keyword": "AI agents",
+      "first_half": 3.6,
+      "second_half": 5.7,
+      "delta": 2.1,
+      "trend": "flat"
+    },
+    {
+      "keyword": "autonomous agents",
+      "first_half": 0.0,
+      "second_half": 0.1,
+      "delta": 0.0,
+      "trend": "flat"
+    },
+    {
+      "keyword": "agentic AI",
+      "first_half": 1.1,
+      "second_half": 1.2,
+      "delta": 0.1,
+      "trend": "flat"
+    },
+    {
+      "keyword": "AI automation",
+      "first_half": 0.9,
+      "second_half": 1.1,
+      "delta": 0.2,
+      "trend": "flat"
+    },
+    {
+      "keyword": "artificial general intelligence",
+      "first_half": 0.0,
+      "second_half": 0.0,
+      "delta": 0.0,
+      "trend": "flat"
+    },
+    {
+      "keyword": "large language model",
+      "first_half": 9.6,
+      "second_half": 8.4,
+      "delta": -1.1,
+      "trend": "flat"
+    },
+    {
+      "keyword": "AI workforce",
+      "first_half": 15.4,
+      "second_half": 19.3,
+      "delta": 3.8,
+      "trend": "rising"
+    }
+  ],
+  "hacker_news": [
+    {
+      "scope": "front page",
+      "title": "The internet needs new locks. Don't let NSA pick them",
+      "points": 954,
+      "comments": 371,
+      "url": "https://soghoian.net/blog/internet-needs-new-locks/"
+    },
+    {
+      "scope": "front page",
+      "title": "Dario Amodei approved torrenting 5M books from LibGen, lawsuit filings say",
+      "points": 853,
+      "comments": 469,
+      "url": "https://twitter.com/i/trending/2130681329087906197"
+    },
+    {
+      "scope": "search: \"retail\"",
+      "title": "Supreme Court allows blind people to sue retailers if websites aren't accessible",
+      "points": 743,
+      "comments": 591,
+      "url": "https://www.latimes.com/politics/story/2019-10-07/blind-person-dominos-ada-supreme-court-disabled"
+    },
+    {
+      "scope": "search: \"retail\"",
+      "title": " How Newegg crushed the \u201cshopping cart\u201d patent and saved online retail",
+      "points": 638,
+      "comments": 134,
+      "url": "http://arstechnica.com/tech-policy/2013/01/how-newegg-crushed-the-shopping-cart-patent-and-saved-online-retail/"
+    },
+    {
+      "scope": "front page",
+      "title": "After Oakland installed classroom air purifiers, kids missed less school",
+      "points": 540,
+      "comments": 262,
+      "url": "https://oaklandside.org/2026/12/04/after-oakland-installed-classroom-air-purifiers-kids-missed-less-school/"
+    },
+    {
+      "scope": "search: \"point of sale\"",
+      "title": "Stripe Terminal \u2013 Programmable point of sale",
+      "points": 539,
+      "comments": 217,
+      "url": "https://stripe.com/terminal"
+    },
+    {
+      "scope": "front page",
+      "title": "Theta \u2013 A foundation model trained on neural network weights directly",
+      "points": 532,
+      "comments": 175,
+      "url": "https://weightspacelabs.ai/theta/"
+    },
+    {
+      "scope": "search: \"retail\"",
+      "title": "Retailers will soon have only about 7 weeks of full inventories left",
+      "points": 532,
+      "comments": 992,
+      "url": "https://fortune.com/article/retailers-weeks-of-inventory-left-trump-china-trade-war/"
+    },
+    {
+      "scope": "front page",
+      "title": "LibreOffice downloads and donations surge as Europe grows wary of US tech",
+      "points": 510,
+      "comments": 192,
+      "url": "https://www.theregister.com/software/2026/12/08/libreoffice-downloads-and-donations-surge-as-europe-grows-wary-of-us-tech/5315394"
+    },
+    {
+      "scope": "search: \"retail\"",
+      "title": "How Amazon\u2019s ambitious new push for same-day delivery will destroy local retail",
+      "points": 509,
+      "comments": 309,
+      "url": "http://www.slate.com/articles/business/small_business/2012/07/amazon_same_day_delivery_how_the_e_commerce_giant_will_destroy_local_retail_.html"
+    },
+    {
+      "scope": "search: \"autonomous agents\"",
+      "title": "OpenShell \u2013 A safe, private runtime for fleets of autonomous AI agents",
+      "points": 508,
+      "comments": 217,
+      "url": "https://github.com/NVIDIA/OpenShell"
+    },
+    {
+      "scope": "search: \"retail\"",
+      "title": "Microsoft to permanently close its retail stores",
+      "points": 489,
+      "comments": 277,
+      "url": "https://www.theverge.com/2020/6/26/21297400/microsoft-retail-stores-closing-cities-open"
+    },
+    {
+      "scope": "front page",
+      "title": "HashiCorp has identified unauthorized access to HCP Terraform",
+      "points": 454,
+      "comments": 156,
+      "url": "https://discuss.hashicorp.com/t/hcsec-2026-64-security-update-regarding-hashicorp-ci-systems-updated-december-9-2026/78844"
+    },
+    {
+      "scope": "search: \"retail\"",
+      "title": "Google and Mastercard Cut Ad Deal to Track Retail Sales",
+      "points": 449,
+      "comments": 281,
+      "url": "https://www.bloomberg.com/news/articles/2018-08-30/google-and-mastercard-cut-a-secret-ad-deal-to-track-retail-sales"
+    },
+    {
+      "scope": "search: \"retail\"",
+      "title": "Costco gained a cult following by breaking every rule of retail",
+      "points": 436,
+      "comments": 361,
+      "url": "https://thehustle.co/costco-membership-economics/"
+    },
+    {
+      "scope": "search: \"autonomous agents\"",
+      "title": "The current hype around autonomous agents, and what actually works in production",
+      "points": 427,
+      "comments": 257,
+      "url": "https://utkarshkanwat.com/writing/betting-against-agents/"
+    },
+    {
+      "scope": "front page",
+      "title": "Kimi K3.1 Pro performs comparably to Claude Mythos 5 on our new cyber ranges",
+      "points": 406,
+      "comments": 131,
+      "url": "https://www.aisi.gov.uk/blog/kimi-k3-1-pro-performs-comparably-to-claude-mythos-5-on-our-new-cyber-ranges"
+    },
+    {
+      "scope": "search: \"point of sale\"",
+      "title": "Keyhut POS: Free Point-of-Sale Software for DOS",
+      "points": 362,
+      "comments": 157,
+      "url": "http://keyhut.com/pos.htm"
+    },
+    {
+      "scope": "search: \"retail\"",
+      "title": "No correlation between headphone frequency response and retail price",
+      "points": 356,
+      "comments": 350,
+      "url": "http://asa.scitation.org/doi/10.1121/1.4984044"
+    },
+    {
+      "scope": "front page",
+      "title": "Olo \u2013 A whole desktop for Linux, in the spirit of BeOS",
+      "points": 348,
+      "comments": 170,
+      "url": "https://olo-desktop.com/"
+    },
+    {
+      "scope": "front page",
+      "title": "Ask HN: What are the best resources/examples for writing well?",
+      "points": 337,
+      "comments": 218,
+      "url": "https://news.ycombinator.com/item?id=50820868"
+    },
+    {
+      "scope": "search: \"autonomous agents\"",
+      "title": "LLM Powered Autonomous Agents",
+      "points": 285,
+      "comments": 176,
+      "url": "https://lilianweng.github.io/posts/2023-06-23-agent/"
+    },
+    {
+      "scope": "front page",
+      "title": "Backblaze customer found a tracking pixel that sent user file names to LinkedIn",
+      "points": 261,
+      "comments": 64,
+      "url": "https://arstechnica.com/information-technology/2026/12/backblaze-customer-found-a-tracking-pixel-that-sent-user-file-names-to-linkedin/"
+    },
+    {
+      "scope": "search: \"autonomous agents\"",
+      "title": "Memary: Open-Source Longterm Memory for Autonomous Agents",
+      "points": 216,
+      "comments": 66,
+      "url": "https://github.com/kingjulio8238/memary"
+    },
+    {
+      "scope": "front page",
+      "title": "GPUI Has Its Own Repository",
+      "points": 209,
+      "comments": 60,
+      "url": "https://zed.dev/blog/gpui-own-repository"
+    },
+    {
+      "scope": "front page",
+      "title": "SwiftCrossUI",
+      "points": 203,
+      "comments": 73,
+      "url": "https://swiftcrossui.dev"
+    },
+    {
+      "scope": "front page",
+      "title": "Proofs for Free",
+      "points": 202,
+      "comments": 54,
+      "url": "https://elm-lang.org/news/proofs-for-free"
+    },
+    {
+      "scope": "front page",
+      "title": "US draft law that could restrict publication of open weights AI models [pdf]",
+      "points": 197,
+      "comments": 120,
+      "url": "https://sarajacobs.house.gov/imo/media/doc/safe_ai_act.pdf"
+    },
+    {
+      "scope": "front page",
+      "title": ".NET Framework flaw lets unauthenticated attackers run code",
+      "points": 192,
+      "comments": 78,
+      "url": "https://radar.cloudflare.com/zero-wire/dotnet-framework-aspnet-iis-rce"
+    },
+    {
+      "scope": "front page",
+      "title": "Meta's Universal Brain Model: one encoder for five brain devices, 113k hours",
+      "points": 177,
+      "comments": 95,
+      "url": "https://github.com/facebookresearch/universal-brain"
+    },
+    {
+      "scope": "front page",
+      "title": "Looks like the intelligence explosion will happen in 2027 after all",
+      "points": 157,
+      "comments": 209,
+      "url": "https://www.lesswrong.com/posts/f9PajMLmBYzmWzyDv/q3-5-timelines-update-looks-like-the-intelligence-explosion"
+    },
+    {
+      "scope": "search: \"autonomous agents\"",
+      "title": "Show HN: Nous \u2013 Open-Source Agent Framework with Autonomous, SWE Agents, WebUI",
+      "points": 155,
+      "comments": 37,
+      "url": "https://github.com/TrafficGuard/nous"
+    },
+    {
+      "scope": "front page",
+      "title": "Cisco Secure Email Gateway: unauthenticated root RCE under active exploitation",
+      "points": 152,
+      "comments": 64,
+      "url": "https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-esa-code-inj-8zUTerfW"
+    },
+    {
+      "scope": "front page",
+      "title": "Cold Sore Virus Is Now a Leading Suspect in Alzheimer's Disease",
+      "points": 134,
+      "comments": 63,
+      "url": "https://www.sciencealert.com/common-herpes-virus-linked-to-44-higher-odds-of-alzheimers-major-study-finds"
+    },
+    {
+      "scope": "front page",
+      "title": "Fortinet confirms FortiManager auth bypass exploited in the wild (CVSS 9.6)",
+      "points": 133,
+      "comments": 28,
+      "url": "https://www.fortiguard.com/psirt/FG-IR-26-290"
+    },
+    {
+      "scope": "search: \"autonomous agents\"",
+      "title": "Agent GPT \u2013 Assemble, configure, and deploy autonomous AI Agents in the browser",
+      "points": 98,
+      "comments": 44,
+      "url": "https://agentgpt.reworkd.ai/"
+    },
+    {
+      "scope": "search: \"autonomous agents\"",
+      "title": "Autonomous Agents and Agent Simulations",
+      "points": 98,
+      "comments": 26,
+      "url": "https://blog.langchain.dev/agents-round/"
+    },
+    {
+      "scope": "search: \"autonomous agents\"",
+      "title": "Microsoft announces Scout, an autonomous AI agent built on OpenClaw",
+      "points": 94,
+      "comments": 87,
+      "url": "https://www.computerworld.com/article/4180103/microsoft-unveils-scout-an-autonomous-ai-agent-built-on-openclaw.html"
+    },
+    {
+      "scope": "search: \"point of sale\"",
+      "title": "Show HN: I made a point of sale system with self-service for mobile devices",
+      "points": 94,
+      "comments": 31,
+      "url": "https://www.flexiblepos.com/"
+    },
+    {
+      "scope": "search: \"point of sale\"",
+      "title": "Slicing into a Point-of-Sale Botnet",
+      "points": 77,
+      "comments": 14,
+      "url": "http://krebsonsecurity.com/2016/06/slicing-into-a-point-of-sale-botnet/"
+    },
+    {
+      "scope": "search: \"point of sale\"",
+      "title": "FBI Raids Chinese Point-of-Sale Giant Pax Technology",
+      "points": 76,
+      "comments": 11,
+      "url": "https://krebsonsecurity.com/2021/10/fbi-raids-chinese-point-of-sale-giant-pax-technology/"
+    },
+    {
+      "scope": "search: \"point of sale\"",
+      "title": "Square announces the Register, a $999 point-of-sale device for larger businesses",
+      "points": 69,
+      "comments": 66,
+      "url": "https://techcrunch.com/2017/10/30/square-announces-the-register-a-999-point-of-sale-device-for-larger-businesses/"
+    },
+    {
+      "scope": "search: \"point of sale\"",
+      "title": "Increasing purchases at farmers markets using point\u2010of\u2010sale scanner data",
+      "points": 63,
+      "comments": 46,
+      "url": "https://onlinelibrary.wiley.com/doi/10.1002/jaa2.96"
+    },
+    {
+      "scope": "search: \"point of sale\"",
+      "title": "Walmart and Best Buy Opt Out of Apple Pay \u2013 Required Point-of-Sale Upgrades",
+      "points": 47,
+      "comments": 53,
+      "url": "http://forums.macrumors.com/showthread.php?t=1776896"
+    },
+    {
+      "scope": "search: \"AI agents\"",
+      "title": "[error: HTTPSConnectionPool(host='hn.algolia.com', port=443): Read timed out. (read timeout=15)]",
+      "points": 0,
+      "comments": 0,
+      "url": ""
+    }
+  ],
+  "rss": [
+    {
+      "source": "MIT Tech Review - AI",
+      "title": "A landmark report forecast AI doom by 2030. We checked if it\u2019s on track",
+      "link": "https://www.technologyreview.com/2026/12/09/1151901/ai-2027-report-checked-if-on-track/"
+    },
+    {
+      "source": "MIT Tech Review - AI",
+      "title": "Fraud prevention as a catalyst for growth",
+      "link": "https://www.technologyreview.com/2026/12/09/1148896/fraud-prevention-as-a-catalyst-for-growth/"
+    },
+    {
+      "source": "MIT Tech Review - AI",
+      "title": "The creator of Pok\u00e9mon Go has built an AI model that mirrors the real world",
+      "link": "https://www.technologyreview.com/2026/12/08/1151617/creator-pokemon-go-ai-model-real-world/"
+    },
+    {
+      "source": "MIT Tech Review - AI",
+      "title": "AI\u2019s cryptography scare exposed a communication problem that isn\u2019t going away",
+      "link": "https://www.technologyreview.com/2026/12/07/1151431/ais-cryptography-scare-exposed-a-communication-problem-that-isnt-going-away/"
+    },
+    {
+      "source": "MIT Tech Review - AI",
+      "title": "OpenAI\u2019s chief scientist: \u201cWe must establish a stopping point\u201d",
+      "link": "https://www.technologyreview.com/2026/12/07/1151253/openais-chief-scientist-we-must-establish-a-stopping-point/"
+    },
+    {
+      "source": "MIT Tech Review - AI",
+      "title": "Rethinking governance for AI at scale",
+      "link": "https://www.technologyreview.com/2026/12/03/1148873/rethinking-governance-for-ai-at-scale/"
+    },
+    {
+      "source": "Ars Technica - AI",
+      "title": "Unsealed texts show Alice Huang\u2019s alleged role in smuggling Nvidia chips to China",
+      "link": "https://arstechnica.com/tech-policy/2026/12/unsealed-texts-show-alice-huangs-alleged-role-in-smuggling-nvidia-chips-to-china/"
+    },
+    {
+      "source": "Ars Technica - AI",
+      "title": "Amazon rolls out delivery robots again for deliveries to Texas customers",
+      "link": "https://arstechnica.com/ai/2026/12/amazon-rolls-out-delivery-robots-again-for-deliveries-to-texas-customers/"
+    },
+    {
+      "source": "Ars Technica - AI",
+      "title": "Microsoft president says AI models converse using \"language\" humans don't understand",
+      "link": "https://arstechnica.com/security/2026/12/msft-president-says-ai-models-converse-using-language-humans-dont-understand/"
+    },
+    {
+      "source": "Ars Technica - AI",
+      "title": "New York Times sues SpaceX to stop Grok from stealing news in real time",
+      "link": "https://arstechnica.com/tech-policy/2026/12/nyt-lawsuit-says-musk-designed-grok-to-steal-breaking-news-reconstruct-stories/"
+    },
+    {
+      "source": "Ars Technica - AI",
+      "title": "Car prices to tick up as AI data centers gobble up chips needed by automakers",
+      "link": "https://arstechnica.com/cars/2026/12/ai-fueled-chip-shortage-will-add-300-to-new-car-prices-by-2027-report-says/"
+    },
+    {
+      "source": "Ars Technica - AI",
+      "title": "Google unveils Nano Banana 3 image model supporting transparency and layers",
+      "link": "https://arstechnica.com/ai/2026/12/google-unveils-nano-banana-3-image-model-supporting-transparency-and-layers/"
+    },
+    {
+      "source": "Retail Dive",
+      "title": "J. Jill scales back store plans",
+      "link": "https://www.retaildive.com/news/jjill-scales-back-store-opening-plans-q3-earnings/876801/"
+    },
+    {
+      "source": "Retail Dive",
+      "title": "Lululemon CEO outlines \u2018reset year\u2019",
+      "link": "https://www.retaildive.com/news/lululemon-ceo-outlines-strategy-reset-year/876823/"
+    },
+    {
+      "source": "Retail Dive",
+      "title": "GameStop retreats on bitcoin portfolio, video games sales drop",
+      "link": "https://www.retaildive.com/news/gamestop-retreats-bitcoin-video-games-sales-drop/876829/"
+    },
+    {
+      "source": "Retail Dive",
+      "title": "Amazon\u2019s same-day delivery with fresh groceries now available in 3,000-plus cities and towns",
+      "link": "https://www.retaildive.com/news/amazons-same-day-delivery-with-fresh-groceries-now-available-in-3000-plus/876813/"
+    },
+    {
+      "source": "Retail Dive",
+      "title": "AI influenced nearly $1 in $4 spent during Cyber Week",
+      "link": "https://www.retaildive.com/news/ai-influenced-spending-cyber-week-holiday-retail/876674/"
+    },
+    {
+      "source": "Retail Dive",
+      "title": "Lululemon plots footwear exit as revenue plummets 9%",
+      "link": "https://www.retaildive.com/news/lululemon-exits-footwear-q3-sales-plummet/876752/"
+    },
+    {
+      "source": "Payments Dive",
+      "title": "Visa CEO rips card rate cap idea",
+      "link": "https://www.paymentsdive.com/news/visa-ceo-rips-card-rate-cap-idea/876814/"
+    },
+    {
+      "source": "Payments Dive",
+      "title": "Merchants back Illinois card law",
+      "link": "https://www.paymentsdive.com/news/merchants-back-illinois-card-law/876805/"
+    },
+    {
+      "source": "Payments Dive",
+      "title": "Fiserv speeds up Walmart payments",
+      "link": "https://www.paymentsdive.com/news/fiserv-speeds-up-walmart-payments/876692/"
+    },
+    {
+      "source": "Payments Dive",
+      "title": "How to trust AI agent payments",
+      "link": "https://www.paymentsdive.com/news/how-to-trust-ai-agent-payments/876660/"
+    },
+    {
+      "source": "Payments Dive",
+      "title": "Holiday BNPL use expands loan juggling",
+      "link": "https://www.paymentsdive.com/news/holiday-bnpl-use-expands-loan-juggling/876711/"
+    },
+    {
+      "source": "Payments Dive",
+      "title": "Mastercard clutches Cap One cards",
+      "link": "https://www.paymentsdive.com/news/mastercard-clutches-cap-one-cards/876576/"
+    },
+    {
+      "source": "PYMNTS",
+      "title": "Solana Taps Mastercard and 59 Other Firms to Achieve Post-Quantum Security",
+      "link": "https://www.pymnts.com/cybersecurity/2026/solana-taps-mastercard-and-59-other-firms-to-achieve-post-quantum-security/"
+    },
+    {
+      "source": "PYMNTS",
+      "title": "Wells Fargo Sees Lower-Income Spending Rebound as Wages Improve",
+      "link": "https://www.pymnts.com/consumer-insights/2026/wells-fargo-sees-lower-income-spending-rebound-as-wages-improve/"
+    },
+    {
+      "source": "PYMNTS",
+      "title": "PayPal Brings Pay Later to Apple Pay",
+      "link": "https://www.pymnts.com/bnpl/2026/paypal-brings-pay-later-to-apple-pay/"
+    },
+    {
+      "source": "PYMNTS",
+      "title": "Fed Hike Puts Installment Credit\u2019s Appeal in Focus",
+      "link": "https://www.pymnts.com/consumer-finance/2026/fed-hike-puts-installment-credits-appeal-in-focus/"
+    },
+    {
+      "source": "PYMNTS",
+      "title": "Microsoft\u2019s AI Cuts Collection Costs by a Third",
+      "link": "https://www.pymnts.com/news/b2b-payments/2026/microsofts-ai-cuts-collection-costs-by-a-third/"
+    },
+    {
+      "source": "PYMNTS",
+      "title": "Portable, Private or Permissioned? How CFOs Should Sort Corporate Data for AI",
+      "link": "https://www.pymnts.com/back-office/cfo/2026/portable-private-or-permissioned-how-cfos-should-sort-corporate-data-for-ai/"
+    }
+  ]
+}
