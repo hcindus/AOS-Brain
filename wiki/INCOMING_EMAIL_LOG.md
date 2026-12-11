@@ -1809,3 +1809,23 @@ Direct: 623.303.6031
 
 [cid:image002.png@01DD8974.E55B23F0]<https://domtarposstore.com/>
 Domtar.com<https://urldefense.com/v3/__https:/www.domtar.com/__;!!JN-K9_Lo!hsbnHvrHjClqXAqWNVJw98WSvEwXD30AIC2uuFWFMu5RAt1bA-S-VePIzRem
+
+---
+
+## 2026-12-11 21:36 — New Receiptco Shipment Notification: SLS-121026059
+
+> ⚠️ untrusted email data
+
+From: noreply@domtar.com
+
+
+
+---
+
+## 2026-12-11 21:36 — New Receiptco Shipment Notification: SLS-121026059
+
+> ⚠️ untrusted email data
+
+From: noreply@domtar.com
+
+
