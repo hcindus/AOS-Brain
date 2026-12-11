@@ -1783,3 +1783,29 @@ From: noreply@domtar.com
 From: noreply@domtar.com
 
 
+
+---
+
+## 2026-12-11 20:38 — hi Team
+
+> ⚠️ untrusted email data
+
+From: Arlene Belarde <Arlene.Belarde@Domtar.com>
+
+I will be out Monday returning on Tuesday, please send your questions or pos to Customersupport.pos@domtar.com<mailto:Customersupport.pos@domtar.com>.
+Thank you
+
+
+[cid:image001.png@01DD8974.E55B23F0]
+
+
+Arlene Belarde | Inside Sales Account Manager
+New Receiptco Opco LLC dba Domtar POS
+
+Office: 800.821.5484
+Direct: 623.303.6031
+4850 W. Jefferson St. Phx, AZ 85043
+8:00 am - 4:30pm
+
+[cid:image002.png@01DD8974.E55B23F0]<https://domtarposstore.com/>
+Domtar.com<https://urldefense.com/v3/__https:/www.domtar.com/__;!!JN-K9_Lo!hsbnHvrHjClqXAqWNVJw98WSvEwXD30AIC2uuFWFMu5RAt1bA-S-VePIzRem
