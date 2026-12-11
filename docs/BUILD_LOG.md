@@ -218,3 +218,52 @@ Live `data/depot_chaos/unified.db`: leads 20,381 | ca_abc_licenses 77,390 | data
 
 ### Verdict
 Live DBs consistent; `integrity_check` = ok on both. No data corruption. One new flag: no 12-10 queue-report run logged (possible cron gap — needs a confirm). Operational debt otherwise unchanged: enrichment backlog (94.6% unknown), dedup backlog (64.5% duplicate), stale no-op cron, deprecated empty table.
+
+---
+
+## 2026-12-11 (Friday) — Beets daily report
+
+**Scope:** review desk work vs record; append BUILD_LOG; cross-check DepotChaos integrity (read-only); flag drift.
+
+### Desk work reviewed (from `memory/2026-12-10.md`)
+- **No `memory/2026-12-11.md` yet** (report run 07:00 UTC — today's log not yet written).
+- 12-10 close (from memory/2026-12-10.md): 07:26 CREAM Realtor lead scraper ran (220,000 prospects, streak 218); 09:41 Daily Queue Report ✅ SENT (live); 21:55 payment-link auto-mint fix (Captain feedback — every finalized order now auto-mints Stripe link for full invoice total incl. tax+shipping; root cause was `fire_invoice.py` only minting when `customer_email` present).
+- **Queue-report timing note:** last report fired 09:41 UTC (not 06:00). 12-10's "no queue report" flag was a timing false-alarm — report still fires, just later. At 07:00 today, no 12-11 script exists yet (expected — fires ~09:41).
+
+### DepotChaos data integrity (read-only, `PRAGMA integrity_check` = ok on both)
+Live `DepotChaos/depot_chaos.db`:
+| table | rows |
+|---|---|
+| vendors | 40,688 |
+| sales_contacts | 187 |
+| orders | 55 |
+| tickets | 39 |
+| psd_clients | 848 |
+| psd_client_products | 1,542 |
+| teriyaki_madness | 190 |
+| write_offs | 4 |
+| suppliers | 18 |
+| vendor_invoices | 2 |
+| work_log | 271 |
+| vendor_interactions | 0 |
+| calls_deprecated_20261205 | 0 |
+
+Live `data/depot_chaos/unified.db`: leads 20,805 | ca_abc_licenses 77,390 | datadepot_intelligence 77,390 | enriched_leads 919 | verified_leads 1 | unified_leads 1,460.
+
+### Report-vs-DB reconciliation (vs 12-10 close)
+- **vendors 40,688** (+448 from 40,240) — daily vendor import continuing on the same cadence.
+- **sales_contacts 187** (+3) | **orders 55** (+1) | **tickets 39** (+2) | **leads 20,805** (+424).
+- **vendor_invoices 2** (was 0 on 12-08) — new AP data landing. **work_log 271** (was 10) — agent activity now being logged at volume.
+
+### Flags / observations
+1. **work_log jumped 10 → 271** — agent activity logging went live at scale (mylfives, mylsixs, patricia, jordan, the-great-cryptonio all logging). Expected, not drift.
+2. **vendor_invoices now populated (2 open, ACM Tech)** — AP module producing real records since 12-08. Good.
+3. **vendors.data_class = 94.6% "unknown"** (38,497 / 40,688; 2,191 "real"). Backlog unchanged — bulk enrichment still not applied.
+4. **vendors.status = 63.8% "duplicate"** (25,947; active 14,640, new 81, promoted 20). Dedup backlog persists (constant 25,947 duplicate count across days).
+5. **orders: count 55 vs max id 61** → 6 gaps (test fires/voids). **tickets: 39 vs max id 40** → 1 gap. Minor, not integrity-breaking.
+6. **`calls_deprecated_20261205` = 0 rows** — still present, candidate for drop.
+7. **Waste Emailer cron stale** — `waste_emailer.py` still DISABLED (`sys.exit(0)`); no-op firings continue.
+8. **`datadepot_intelligence` still lives in `unified.db`, not `depot_chaos.db`** — IDENTITY table-map drift (unchanged).
+
+### Verdict
+Live DBs consistent; `integrity_check` = ok on both. No data corruption. Prior "queue report missing" flag was a timing false-alarm (report fires ~09:41, not 06:00). Operational debt unchanged: enrichment backlog (94.6% unknown data_class), dedup backlog (63.8% duplicate), stale no-op cron, deprecated empty table, and the IDENTITY table-map doc drift.
