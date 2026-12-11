@@ -2062,3 +2062,24 @@ order
 two cases of thermal paper
 1 case of tmu220 ribon
 
+
+---
+
+## 2026-12-11 23:15 — POS Supplies
+
+> ⚠️ untrusted email data
+
+From: Antonio Hudnall <performacedepot@gmail.com>
+
+Hi Daniel,
+
+Please find my contact information below
+If you have any questions, or POS supplies please let me know.
+
+Kind regards,
+
+Antonio Hudnall
+888-881-6834
+415-571-9724 o
+Performance Supply Depot LLC <http://psdepot.com>
+
