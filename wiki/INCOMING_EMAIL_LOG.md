@@ -2100,3 +2100,27 @@ Can I order 1 case of single ply kitchen paper and 1 case of thermal.
 
 Add Gilberts' email.
 
+
+---
+
+## 2026-12-12 00:29 — Drop ship
+
+> ⚠️ untrusted email data
+
+From: Antonio Hudnall <performacedepot@gmail.com>
+
+Jackie@parkcafegroup.com
+
+Paradise Park Cafe
+Shipping to 6334 San Pablo Ave, Oakland, CA 94608
+<https://www.google.com/maps/search/6334+San+Pablo+Ave,+Oakland,+CA+94608?entry=gmail&source=g>
+(510) 756-3131
+
+1case PF-230
+1 case 13-305
+
+Antonio Hudnall
+888-881-6834
+415-571-9724 o
+Performance Supply Depot LLC <http://psdepot.com>
+
