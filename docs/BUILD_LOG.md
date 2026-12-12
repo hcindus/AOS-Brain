@@ -267,3 +267,51 @@ Live `data/depot_chaos/unified.db`: leads 20,805 | ca_abc_licenses 77,390 | data
 
 ### Verdict
 Live DBs consistent; `integrity_check` = ok on both. No data corruption. Prior "queue report missing" flag was a timing false-alarm (report fires ~09:41, not 06:00). Operational debt unchanged: enrichment backlog (94.6% unknown data_class), dedup backlog (63.8% duplicate), stale no-op cron, deprecated empty table, and the IDENTITY table-map doc drift.
+
+---
+
+## 2026-12-12 (Saturday) — Beets daily report
+
+**Scope:** review desk work vs record; append BUILD_LOG; cross-check DepotChaos integrity (read-only); flag drift.
+
+### Desk work reviewed (from `memory/2026-12-11.md`, git log)
+- **No `memory/2026-12-12.md` yet** (report run 07:00 UTC — today's log not yet written).
+- 12-11 close (from memory/2026-12-11.md): 09:41 UTC Daily Queue Report ✅ SENT (live, `daily_queue_report_2026-12-11.py`); agent keepalive 04:03 all green (Minecraft + society-agents intentionally disabled); ollama keepalive 04:28 ✅; ca_sos_scraper MOCK +50 synthetic → PENDING_TASKS 5,600 (demo path, KEEP).
+- Git activity today (12-12): Jordan office sync commits every ~10 min through 06:39 UTC; heartbeat/audit updates; Chelios audit `audit_2026-12-12.txt` written. New untracked files: `AGI_COMPANY/media_advertising/trend_radar/reports/2026-12-12.{json,md}`.
+
+### DepotChaos data integrity (read-only, `PRAGMA integrity_check` = ok on both)
+Live `DepotChaos/depot_chaos.db`:
+| table | rows |
+|---|---|
+| vendors | 41,136 |
+| sales_contacts | 192 |
+| orders | 59 |
+| tickets | 41 |
+| psd_clients | 848 |
+| psd_client_products | 1,542 |
+| teriyaki_madness | 190 |
+| write_offs | 4 |
+| suppliers | 18 |
+| vendor_invoices | 2 |
+| work_log | 360 |
+| vendor_interactions | 0 |
+| calls_deprecated_20261205 | 0 |
+
+Live `data/depot_chaos/unified.db`: leads 21,213 | ca_abc_licenses 77,390 | datadepot_intelligence 77,390 | enriched_leads 919 | verified_leads 1 | unified_leads 1,460.
+
+### Report-vs-DB reconciliation (vs 12-11 close)
+- **vendors 41,136** (+448 from 40,688) — daily import cadence unchanged.
+- **sales_contacts 192** (+5) | **orders 59** (+4) | **tickets 41** (+2) | **leads 21,213** (+408).
+- **work_log 360** (+89 from 271) — agent activity logging continues at volume.
+
+### Flags / observations
+1. **vendors.data_class = 94.7% "unknown"** (38,945 / 41,136; 2,191 "real"). Backlog unchanged — bulk enrichment still not applied.
+2. **vendors.status = 63.1% "duplicate"** (25,947; active 15,088, new 81, promoted 20). Dedup backlog persists (constant 25,947 duplicate count across days).
+3. **orders: count 59 vs max id 65** → 6 gaps (test fires/voids). **tickets: 41 vs max id 42** → 1 gap. Minor, not integrity-breaking.
+4. **`calls_deprecated_20261205` = 0 rows** — still present, candidate for drop.
+5. **Waste Emailer cron stale** — `waste_emailer.py` still DISABLED (`sys.exit(0)`); no-op firings continue.
+6. **`datadepot_intelligence` still lives in `unified.db`, not `depot_chaos.db`** — IDENTITY table-map drift (unchanged).
+7. **New untracked trend_radar reports** (`2026-12-12.json/.md`) in git — media_advertising artifact not yet committed/ignored. Minor, watch.
+
+### Verdict
+Live DBs consistent; `integrity_check` = ok on both. No data corruption. No new report/DB drift; queue-report fires ~09:41 UTC (not yet run at 07:00). Operational debt unchanged: enrichment backlog (94.7% unknown data_class), dedup backlog (63.1% duplicate), stale no-op cron, deprecated empty table, and the IDENTITY table-map doc drift.
