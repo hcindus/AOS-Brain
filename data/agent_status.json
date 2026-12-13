@@ -634,7 +634,7 @@
   },
   "patricia": {
     "state": "working",
-    "current_task": "2. DNS Records ESCALATION (psdepot.com)",
+    "current_task": "3. Heartbeat Alert Triage (7 agents, 15 days stale)",
     "jobs_done": [
       "\ud83d\udd34 CRITICAL (Today - Must Complete)",
       "1. PENDING_TASKS Discipline RESTORATION",
@@ -668,10 +668,11 @@
       "5. Task Tracking Automation Hardening",
       "\ud83d\udd34 CRITICAL (Today - Must Complete)",
       "1. PENDING_TASKS Discipline RESTORATION",
-      "2. DNS Records ESCALATION (psdepot.com)"
+      "2. DNS Records ESCALATION (psdepot.com)",
+      "3. Heartbeat Alert Triage (7 agents, 15 days stale)"
     ],
     "since": "2026-12-13T10:14:00.301157+00:00",
-    "last_activity": "2026-12-13T18:14:00.637458+00:00",
+    "last_activity": "2026-12-13T22:14:00.773272+00:00",
     "dormant_since": "",
     "dormant_reason": ""
   },
@@ -704,7 +705,7 @@
   },
   "pulp": {
     "state": "working",
-    "current_task": "Task 3: Coordinate with Jane (30 min)",
+    "current_task": "Task 4: Prepare for Lead Deployment (Ongoing)",
     "jobs_done": [
       "Assigned: Food Service Equipment Sales",
       "Task 1: Review Customer Profile (30 min)",
@@ -749,10 +750,11 @@
       "Assigned: Food Service Equipment Sales",
       "Task 1: Review Customer Profile (30 min)",
       "Task 2: Prepare Sales Materials (60 min)",
-      "Task 3: Coordinate with Jane (30 min)"
+      "Task 3: Coordinate with Jane (30 min)",
+      "Task 4: Prepare for Lead Deployment (Ongoing)"
     ],
     "since": "2026-12-13T10:22:00.086497+00:00",
-    "last_activity": "2026-12-13T19:22:00.529662+00:00",
+    "last_activity": "2026-12-13T22:22:00.635629+00:00",
     "dormant_since": "",
     "dormant_reason": ""
   },
