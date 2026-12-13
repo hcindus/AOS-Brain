@@ -2144,3 +2144,34 @@ From: FedEx Tracking <TrackingUpdates@fedex.com>
 From: FedEx Tracking <TrackingUpdates@fedex.com>
 
 
+
+---
+
+## 2026-12-13 02:03 — Upcoming changes to Google Play purchase verification
+
+> ⚠️ untrusted email data
+
+From: Google Play <googleplay-noreply@google.com>
+
+Hello,
+
+In the coming weeks, we’re making changes that will affect purchase  
+verification settings for Google Play.
+
+What’s changing?
+
+Biometrics (face or fingerprint) will become the default purchase  
+verification method on Play instead of Google Account password.
+
+Exceptions
+
+Under the following circumstances, this change won’t apply to you.
+
+• If you have explicitly set a different verification preference
+
+• If you haven’t set up biometrics on your device yet, or your device  
+doesn’t support biometrics
+
+Keep in mind
+
+• You can change your purchase verification method
