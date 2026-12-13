@@ -1,5 +1,6 @@
 ### TTS
 - Preferred voice: "Adam" (deep, energetic, professional, consultative—perfect for a sales agent).
+- **Pacing (Captain, 2026-12-13):** slow down when reading back email addresses / numbers — they read too fast. Add pauses and spell/digit-space clearly.
 - Default provider: ElevenLabs
 - **Watch item (2026-10-28):** stack is text-in-middle (ASR → LLM → TTS). Block's **Dessa** is speech-to-speech (audio-native, full-duplex, native emotion, local M4 Max) — the successor path when an open speech-native model lands. Reference: `AGI_COMPANY/dessa-voice-model-reference.md`.
 
