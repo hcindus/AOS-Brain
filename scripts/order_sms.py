@@ -157,13 +157,17 @@ def _build_summ(order):
 
 # ---------- formatting ----------
 def format_order_sms(summ, ask_confirm=True):
+    import sys
+    if f"{BASE}/scripts" not in sys.path:
+        sys.path.insert(0, f"{BASE}/scripts")
+    import order_processor as op
     lines = ["PERFORMANCE SUPPLY DEPOT"]
     biz = summ.get("business_name")
     if biz:
         lines.append(biz)
     lines.append("")
     for l in summ.get("lines", []):
-        lines.append(f"{l['sku']} x{l['qty']}  ${l['sell']:,.2f}")
+        lines.append(f"{op.readback_line(l)}  ${l['sell']:,.2f}")
     lines.append(f"Total: ${summ['total']:,.2f}")
     if ask_confirm:
         lines.append("")

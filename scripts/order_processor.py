@@ -451,6 +451,49 @@ def shipping_for(items):
 def _fmt(n):
     return f"${n:,.2f}"
 
+
+def _spoken_unit(sku, qty):
+    """Sales unit for a spoken/SMS read-back. Paper -> case(s) (a case = 50 rolls),
+    ribbon -> dozen, labels -> roll(s), everything else -> each."""
+    if sku in RIBBON_SKUS:
+        return "dozen"
+    if _division_for(sku) in LABEL_DIVISIONS:
+        return "roll" if qty == 1 else "rolls"
+    if _division_for(sku) == "Paper":
+        return "case" if qty == 1 else "cases"
+    return "each"
+
+
+def readback_line(l):
+    """Spoken/SMS read-back of one line item: catalog description + correct sales unit.
+
+    Paper is quoted in CASES (never rolls). e.g.
+        "2 cases of Epson Thermal 3 1/8\" x 230', Phenol-Free"  (not "2x PF-230", not "100 rolls")
+    """
+    qty = int(l.get("qty") or 1)
+    sku = (l.get("sku") or "").strip()
+    name = (l.get("name") or "").strip()
+    spec = (l.get("spec") or "").strip()
+    # Paper names carry "Rolls" (e.g. "Epson Thermal Rolls") — strip it so we don't
+    # say "Thermal Rolls ... cases" (Captain: paper is sold as cases, not rolls).
+    if _division_for(sku) == "Paper":
+        name = _re.sub(r"\s*rolls?$", "", name, flags=_re.IGNORECASE).strip()
+    desc = " ".join(x for x in [name, spec] if x)
+    unit = _spoken_unit(sku, qty)
+    return f"{qty} {unit} of {desc}"
+
+
+def spoken_po(po):
+    """Render an SLS- PO for speech so the digits are read one-at-a-time, not as a
+    giant number. 'SLS-121325001' -> 'S L S 1 2 1 3 2 5 0 0 1'."""
+    p = (po or "").strip()
+    if not p:
+        return p
+    if p.upper().startswith("SLS-"):
+        return "S L S " + " ".join(p[4:])
+    return " ".join(p)
+
+
 def customer_email(order):
     """Customer thank-you email body (matches production wording)."""
     po = order.get("po")

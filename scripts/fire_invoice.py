@@ -159,7 +159,10 @@ def fire_invoice(order, customer_email=None, source="manual"):
         if order.get("payment_url"):
             pay = order["payment_url"]
             cust += f"\n\nComplete your payment online: {pay}\n"
-            html += f'<p style="margin-top:16px">Complete your payment online: <a href="{pay}">{pay}</a></p>'
+            html += (f'<div style="margin-top:20px">'
+                     f'<a href="{pay}" style="display:inline-block;background:#2d5a87;color:#fff;'
+                     f'padding:13px 30px;border-radius:8px;text-decoration:none;font-weight:bold;'
+                     f'font-size:15px">Pay Now</a></div>')
         pdf = f"/tmp/invoice_{po}.pdf"
         try:
             op.courtesy_invoice_pdf(order, pdf)

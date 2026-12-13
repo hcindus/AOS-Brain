@@ -17,7 +17,7 @@ import requests
 from datetime import datetime, timezone
 from fastapi import FastAPI, Request, Response
 from xml.sax.saxutils import escape
-from fastapi.responses import PlainTextResponse, JSONResponse
+from fastapi.responses import PlainTextResponse, JSONResponse, RedirectResponse
 
 app = FastAPI(title="PSD AI Receptionist (Miles)")
 
@@ -81,6 +81,15 @@ OWNER_MENU = set()     # CallSids currently in the owner admin menu
 OWNER_MENU_OPTIONS = "status, orders, revenue, leads, alerts, or unpaid"
 
 
+def _spoken_po(po):
+    """Render an SLS- PO so the TTS reads its digits one-at-a-time, not as one huge
+    number. 'SLS-121325001' -> 'S L S 1 2 1 3 2 5 0 0 1'."""
+    p = (po or "").strip()
+    if p.upper().startswith("SLS-"):
+        return "S L S " + " ".join(p[4:])
+    return " ".join(p)
+
+
 def _owner_order_status():
     """Owner '2' — recent order status (PO, customer, total, status)."""
     con = sqlite3.connect(DB)
@@ -92,7 +101,7 @@ def _owner_order_status():
         return "No orders on file yet."
     parts = ["Recent orders:"]
     for r in rows:
-        parts.append(f"{r['po']} — {r['customer_name'] or '?'} — ${r['total'] or 0:.0f} — {r['status']}")
+        parts.append(f"{_spoken_po(r['po'])} — {r['customer_name'] or '?'} — ${r['total'] or 0:.0f} — {r['status']}")
     return " ... ".join(parts)
 
 
@@ -132,7 +141,7 @@ def _customer_order_status(from_number):
         return "I don't see any orders for your number yet. An agent can help — press 3 to reach Antonio."
     parts = ["Your recent orders:"]
     for r in rows:
-        parts.append(f"{r['po']} — ${r['total'] or 0:.0f} — {r['status']}")
+        parts.append(f"{_spoken_po(r['po'])} — ${r['total'] or 0:.0f} — {r['status']}")
     return " ... ".join(parts)
 
 
@@ -289,7 +298,11 @@ def _owner_place_order(speech):
     except Exception:
         items = []
     if items:
-        parts = ", ".join(f"{it['sku']} x{it['qty']}" for it in items)
+        try:
+            quote = op.process_order(items)
+            parts = ", ".join(op.readback_line(l) for l in quote.get("lines", []))
+        except Exception:
+            parts = ", ".join(f"{it['sku']} x{it['qty']}" for it in items)
         return f"Got it: {parts}. I'll process that order now."
     return "I didn't catch the items. Please say the SKU and quantity, like P F 157 times 2."
 
@@ -579,7 +592,11 @@ def _order_recap_sms(from_number, customer, quote):
     business = c.get("business") or c.get("name") or "your business"
     location = c.get("shipping_address") or "your shipping location"
     lines = q.get("lines") or []
-    items = ", ".join(f"{l.get('name')} x{l.get('qty')}" for l in lines if l.get("qty")) or "your items"
+    try:
+        import order_processor as op
+        items = ", ".join(op.readback_line(l) for l in lines if l.get("qty")) or "your items"
+    except Exception:
+        items = ", ".join(f"{l.get('name')} x{l.get('qty')}" for l in lines if l.get("qty")) or "your items"
     total = q.get("total")
     total_s = f"${total:,.2f}" if total is not None else "TBD"
     body = (
@@ -1763,6 +1780,19 @@ async def poll(request: Request):
 @app.get("/receptionist/health")
 async def health():
     return {"status": "ok", "model": MODEL}
+
+
+@app.get("/pay/{token}")
+def pay_redirect(token: str):
+    """Resolve a short branded payment link (psdepot.com/pay/<token>) -> 302 to Stripe."""
+    path = "/root/.openclaw/workspace/data/pay_links.json"
+    try:
+        url = json.load(open(path)).get(token, {}).get("url")
+    except Exception:
+        url = None
+    if not url:
+        return Response("Payment link not found.", status_code=404)
+    return RedirectResponse(url, status_code=302)
 
 
 def _website_order_paid(event):
