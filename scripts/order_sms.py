@@ -179,6 +179,11 @@ def format_order_sms(summ, ask_confirm=True):
 def parse_reply(body):
     t = (body or "").strip().lower()
     t = re.sub(r"^[\s:;,\-]+", "", t)
+    # Opt-out / help come first — honour them regardless of anything else.
+    if re.search(r"\b(stop|stopall|unsubscribe|cancel|end|quit)\b", t):
+        return {"action": "optout", "text": t}
+    if re.search(r"\bhelp\b", t) and len(t) <= 20:
+        return {"action": "help", "text": t}
     yes_pat = r"\b(yes|yep|yeah|correct|ok|okay|confirmed|confirm|approve|good|looks good|y)\b"
     no_pat = r"\b(no|nope|incorrect|wrong|not right|reject)\b"
     if re.search(no_pat, t) and not re.search(yes_pat, t):
@@ -315,7 +320,21 @@ def handle_reply(from_number, body):
         "business": (pending or {}).get("order", {}).get("business"),
     }
 
-    if pending:
+    # Opt-out / help are honoured even without a pending order (compliance).
+    if parsed["action"] == "optout":
+        state[key] = {"status": "opted_out", "opted_out_at": now}
+        _save_state(state)
+        _send_sms(from_number,
+                  "You've been unsubscribed from Performance Supply Depot texts. "
+                  "Reply HELP for help. - Performance Supply Depot")
+        result["opted_out"] = True
+    elif parsed["action"] == "help":
+        _send_sms(from_number,
+                  "Performance Supply Depot: Reply YES to confirm an order, STOP to "
+                  "unsubscribe, or text your question. Msg & data rates may apply. "
+                  "Call 888-881-6834 for help.")
+        result["help"] = True
+    elif pending:
         summ = pending.get("summ")
         if parsed["action"] == "confirm":
             pending["status"] = "confirmed"

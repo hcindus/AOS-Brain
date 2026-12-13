@@ -12,6 +12,11 @@ import requests
 SECRETS = "/root/.openclaw/workspace/aocros/secrets/twilio.env"
 FROM_NUMBER = "+18557899606"
 
+# Toll-free compliance: every customer-facing outbound message MUST carry an
+# opt-out path (Twilio toll-free verification requirement). We append this footer
+# automatically unless the body already includes one (idempotent).
+COMPLIANCE_FOOTER = "Reply STOP to unsubscribe. Reply HELP for help. Msg & data rates may apply."
+
 
 def _creds():
     c = {}
@@ -26,7 +31,7 @@ def _creds():
     return c
 
 
-def send_sms(to, body, from_=None):
+def send_sms(to, body, from_=None, footer=True):
     c = _creds()
     sid = c.get("TWILIO_ACCOUNT_SID", "")
     token = c.get("TWILIO_AUTH_TOKEN", "")
@@ -36,6 +41,10 @@ def send_sms(to, body, from_=None):
         return None
     if not to:
         return None
+    # Toll-free compliance: ensure an opt-out path is present on every outbound
+    # message (append the footer unless the body already carries one).
+    if footer and "STOP" not in (body or ""):
+        body = f"{body}\n\n{COMPLIANCE_FOOTER}"
     url = f"https://api.twilio.com/2010-04-01/Accounts/{sid}/Messages.json"
     try:
         r = requests.post(url, auth=(sid, token),
