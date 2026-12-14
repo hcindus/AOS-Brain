@@ -365,3 +365,52 @@ Live `data/depot_chaos/unified.db`: leads 21,605 | ca_abc_licenses 77,390 | data
 
 ### Verdict
 Live DBs consistent; `integrity_check` = ok on both. No data corruption. Report figures reconcile exactly except a vendor-import timing delta (+158 after the 06:00 snapshot) — expected, not drift. Operational debt unchanged: enrichment backlog (94.7% unknown data_class), dedup backlog (62.4% duplicate), stale no-op cron, deprecated empty table, the IDENTITY table-map doc drift, and a slow disk-trend climb (84%).
+
+---
+
+## 2026-12-14 (Monday) — Beets daily report
+
+**Scope:** review desk work vs record; append BUILD_LOG; cross-check DepotChaos integrity (read-only); flag drift.
+
+### Desk work reviewed (from `memory/2026-12-14.md`)
+- 00:30 UTC — **CaliPOS competitive response + Frontline SOA build**: CaliPOS (cali-pos.com) scraped our catalog verbatim (part numbers, prices, descriptions) via public `catalog.csv` + `products.json` (HTTP 200, not robots.txt). C&D drafted (not sent); out-execute strategy. Product naming pivoted to "Frontline SOA — Service Oriented Assistant" (Miles stays internal). Captain durable pref: "home built" over third-party (rejected Cal.com, kept native `/receptionist/book`).
+- Live builds on receptionist.py (port 8100, nginx `/receptionist/`): `/receptionist/chat`, `/book`, `/call-me`; new `/ai-assistant.html`; chat widget wired site-wide (was dead localhost:8080).
+- 06:00 UTC Daily Queue Report ✅ SENT (live, `daily_queue_report_2026-12-14.py`).
+- 00:00 UTC git push — 33 commits (heartbeat triggers, Chelios daily audit, CaliPOS strategy doc); clean.
+
+### DepotChaos data integrity (read-only, `PRAGMA integrity_check` = ok on both)
+Live `DepotChaos/depot_chaos.db`:
+| table | rows |
+|---|---|
+| vendors | 42,032 |
+| sales_contacts | 193 |
+| orders | 59 |
+| tickets | 41 |
+| psd_clients | 848 |
+| psd_client_products | 1,542 |
+| teriyaki_madness | 190 |
+| write_offs | 4 |
+| suppliers | 18 |
+| vendor_invoices | 2 |
+| work_log | 538 |
+| vendor_interactions | 0 |
+| calls_deprecated_20261205 | 0 |
+
+Live `data/depot_chaos/unified.db`: leads 21,998 | ca_abc_licenses 77,390 | datadepot_intelligence 77,390 | enriched_leads 919 | verified_leads 1 | unified_leads 1,460.
+
+### Report-vs-DB reconciliation (vs 06:00 report)
+- **sales_contacts 193 / orders 59 / tickets 41 / leads 21,998** — match the 06:00 report **exactly**. ✅
+- **vendors**: report said 41,874 @ 06:00; DB now 42,032 (+158). Timing delta — import continuing after snapshot (same pattern every day).
+
+### Flags / observations
+1. **vendors.data_class = 94.8% "unknown"** (39,841 / 42,032; 2,191 "real"). Backlog unchanged — bulk enrichment still not applied.
+2. **vendors.status = 61.7% "duplicate"** (25,947; active 15,984, new 81, promoted 20). Dedup backlog persists (constant 25,947 duplicate count across days).
+3. **orders: count 59 vs max id 65** → 6 gaps (test fires/voids). **tickets: 41 vs max id 42** → 1 gap. Minor, not integrity-breaking.
+4. **`calls_deprecated_20261205` = 0 rows** — still present, candidate for drop.
+5. **Waste Emailer cron stale** — `waste_emailer.py` still DISABLED (`sys.exit(0)`); no-op firings continue.
+6. **`datadepot_intelligence` still lives in `unified.db`, not `depot_chaos.db`** — IDENTITY table-map drift (unchanged).
+7. **Disk 84%** (161G/193G) — steady, no change from 12-13. Watch trend only.
+8. **Swap 6.2Gi/29Gi 🟡** — +2.0Gi from prior day (noted in queue report); watch.
+
+### Verdict
+Live DBs consistent; `integrity_check` = ok on both. No data corruption. Report figures reconcile exactly except the standing vendor-import timing delta (+158 after the 06:00 snapshot). No new drift. Operational debt unchanged: enrichment backlog (94.8% unknown data_class), dedup backlog (61.7% duplicate), stale no-op cron, deprecated empty table, and the IDENTITY table-map doc drift.
