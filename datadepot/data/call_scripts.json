@@ -1,4 +1,14 @@
 {
+  "territory_note": "Week 33 (2026-12-14): queue expanded to 125 (Sonoma County wine-country cluster added). Refine opener per cluster — see outgoing_60s_sonoma below. NO DIALS EXECUTED YET (5 weeks).",
+  "outgoing_60s_sonoma": {
+    "budget": "60 seconds",
+    "cluster": "Sebastopol / Petaluma / Guerneville / Cotati / Graton / Jenner — wine-country independent restaurants",
+    "open": "Hi, this is {name} from Performance Supply Depot — did I catch you at a bad time? Just a minute.",
+    "body": "Independent wine-country spots run on tight margins. We supply POS printer ribbons/thermal paper to restaurants like yours — usually cheaper than your current supplier, and we keep it in stock so you're never out mid-service.",
+    "ask_prices": "Mind if I email our price sheet so you can compare against what you're paying now?",
+    "close": "Thanks for your time — hope we can earn the business.",
+    "tone": "Low-pressure, local/small-business aware, no hard sell."
+  },
   "outgoing_60s": {
     "budget": "60 seconds",
     "open": "Hi, this is {name} from Performance Supply Depot — did I catch you at a bad time? Could I grab just a minute of your time?",

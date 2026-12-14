@@ -159,3 +159,41 @@ DECISION REQUIRED (unchanged):
 3. Fix submit_leads.py (Forge)
 4. Diagnose Temporal stuck workflows / segfault (Forge)
 5. Refresh Hume territory intel (Hume)
+
+Sales Execution Week 33: 2026-12-08 to 2026-12-14
+Agent: Pulp (Head of Sales) | Report: 2026-12-14 17:00 UTC
+
+WEEKLY SPRINT REVIEW COMPLETE (status-only):
+
+MATERIAL CHANGES (vs Week 32):
+1. Phone queue EXPANDED 49 → 125 restaurants. New Sonoma County territory
+   (Sebastopol 29, Petaluma 14, Guerneville 10, Cotati 10, Rohnert Park 4,
+   Graton 3, Jenner 2) + Martinez 17 + Pittsburg 3. Still 0 dials (5 weeks idle).
+2. Reorder loop DEGRADED — intermittent Hostinger 451 rate-limit (Dec 14:
+   18/19 sent, 1 bounce). Was 0-bounce for weeks; now the last clean channel
+   is throttling too.
+3. Temporal PROGRESS — ~1,513 workflows COMPLETED (was "3 RUNNING/0 completed");
+   13-14 still RUNNING (stuck).
+
+Outbound (Week 33):
+- Emails: reorder-reminder loop only (~3-6/wk, now intermittent 451) | Demos: 0
+- Calls: 0 (125 queued) | DMs: 0 | Closes: 0 | MRR: $0
+
+Cumulative:
+- Emails: ~300+ attempted (all loops, no bulk) | Calls: 30 (all-time) | Demos: 0
+  (3 all-time, expired) | Closes: 0 | MRR: $0
+
+Infrastructure (verified live):
+- Reorder loop: DEGRADED (451 rate-limit spreading from bulk → reorder)
+- CLOSETER: ACTIVE (all fixtures, 0 real revenue)
+- Multi-state scraper: ACTIVE (158 biz / 13 states)
+- Temporal: ~1,513 completed, 13-14 stuck RUNNING
+- submit_leads.py: BROKEN (WorkflowHandle import)
+- Hume intel: ~229 days stale (Sonoma County leads flowing without formal intel)
+
+DECISION REQUIRED (unchanged, urgency rising):
+1. Activate phone pivot — now 125 dials (was 49), 5 weeks idle, no blocker
+2. Lift Hostinger 451 (now degrading the reorder loop too)
+3. Fix submit_leads.py (Forge)
+4. Diagnose Temporal 13-14 stuck workflows (Forge)
+5. Refresh Hume territory intel (Hume)
