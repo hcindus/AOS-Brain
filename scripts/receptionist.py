@@ -1870,6 +1870,50 @@ async def chat(request: Request):
     return JSONResponse({"response": reply})
 
 
+@app.post("/receptionist/book")
+async def book(request: Request):
+    """Public booking form — store the lead + alert the team (no auth, website only)."""
+    try:
+        data = await request.json()
+    except Exception:
+        data = {}
+    name = (data.get("name") or "").strip()
+    business = (data.get("business") or "").strip()
+    email = (data.get("email") or "").strip()
+    phone = (data.get("phone") or "").strip()
+    when = (data.get("date") or data.get("when") or "").strip()
+    notes = (data.get("notes") or "").strip()
+
+    if not name and not business and not phone:
+        return JSONResponse({"ok": False, "error": "Please provide your name and phone number."}, status_code=400)
+
+    # Log to the CRM (sales_contacts) as a booking lead.
+    try:
+        con = sqlite3.connect(DB)
+        cur = con.cursor()
+        cur.execute(
+            "INSERT INTO sales_contacts (vendor_id, lead_name, contact_type, channel, outcome, want_prices, notes, contacted_at) "
+            "VALUES (NULL, ?, ?, 'web', 'booking', NULL, ?, ?)",
+            (business or name, phone or email,
+             f"Booking request — {name} / {business} / {email} / {when} / {notes}".strip(),
+             datetime.now(timezone.utc).isoformat()))
+        con.commit(); con.close()
+    except Exception as e:
+        print("[book] crm error:", e)
+
+    # Alert the Captain via Telegram.
+    lines = ["📅 New booking request"]
+    if name: lines.append(f"Name: {name}")
+    if business: lines.append(f"Business: {business}")
+    if phone: lines.append(f"Phone: {phone}")
+    if email: lines.append(f"Email: {email}")
+    if when: lines.append(f"Requested: {when}")
+    if notes: lines.append(f"Notes: {notes}")
+    _telegram("\n".join(lines))
+
+    return JSONResponse({"ok": True, "message": "Thanks! We've received your request and will reach out shortly to confirm a time."})
+
+
 @app.get("/pay/{token}")
 def pay_redirect(token: str):
     """Resolve a short branded payment link (psdepot.com/pay/<token>) -> 302 to Stripe."""
