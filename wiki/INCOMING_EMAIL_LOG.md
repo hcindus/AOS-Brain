@@ -2185,3 +2185,23 @@ Keep in mind
 From: FedEx Tracking <TrackingUpdates@fedex.com>
 
 
+
+---
+
+## 2026-12-14 17:20 — New Receiptco Shipment Notification: 121026001
+
+> ⚠️ untrusted email data
+
+From: noreply@domtar.com
+
+
+
+---
+
+## 2026-12-14 17:20 — New Receiptco Shipment Notification: 121026001
+
+> ⚠️ untrusted email data
+
+From: noreply@domtar.com
+
+
