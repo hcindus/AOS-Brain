@@ -1830,6 +1830,46 @@ async def call_me(request: Request):
         return JSONResponse({"ok": False, "error": str(e)}, status_code=500)
 
 
+CHAT_SYSTEM_PROMPT = (
+    "You are the AI assistant for Performance Supply Depot, helping a website visitor "
+    "over live chat. Be warm, concise, and genuinely helpful.\n\n"
+    "We supply restaurants and retailers with thermal receipt paper, POS printer ribbons, "
+    "compatible toner/ink, cash registers, and POS/scale/printer repair. We also offer a "
+    "service-oriented AI assistant (Frontline SOA) that answers calls, books appointments, "
+    "and takes orders for your business.\n\n"
+    "Hours: Mon-Fri 8am-6pm, Sat 9am-2pm Pacific. Website: psdepot.com. "
+    "Phone: (888) 881-6834.\n\n"
+    "If the visitor wants a quote or to order, ask for their name, business, phone number, "
+    "and what they need, then tell them someone will follow up shortly. If they want to book "
+    "a consultation or demo, point them to /booking.html or invite them to use the 'call me' "
+    "demo.\n\n"
+    "Keep replies to 1-3 short sentences. Never invent pricing or a URL other than psdepot.com."
+)
+
+
+@app.post("/receptionist/chat")
+async def chat(request: Request):
+    """Website chat widget endpoint: {message, history} -> {response}."""
+    try:
+        data = await request.json()
+    except Exception:
+        data = {}
+    message = (data.get("message") or data.get("text") or "").strip()
+    if not message:
+        return JSONResponse({"response": "Hi! How can I help you with your POS supplies today?"})
+
+    messages = [{"role": "system", "content": CHAT_SYSTEM_PROMPT}]
+    for h in (data.get("history") or [])[-6:]:
+        role = h.get("role")
+        content = (h.get("content") or "").strip()
+        if role in ("user", "assistant") and content:
+            messages.append({"role": role, "content": content})
+    messages.append({"role": "user", "content": message})
+
+    reply = await asyncio.to_thread(_ollama, messages)
+    return JSONResponse({"response": reply})
+
+
 @app.get("/pay/{token}")
 def pay_redirect(token: str):
     """Resolve a short branded payment link (psdepot.com/pay/<token>) -> 302 to Stripe."""
