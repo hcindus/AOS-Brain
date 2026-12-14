@@ -1782,6 +1782,54 @@ async def health():
     return {"status": "ok", "model": MODEL}
 
 
+@app.post("/receptionist/call-me")
+async def call_me(request: Request):
+    """Demo 'call me' — place an outbound call so Miles rings the visitor's phone."""
+    try:
+        data = await request.json()
+    except Exception:
+        data = {}
+    phone = (data.get("phone") or "").strip()
+    digits = "".join(ch for ch in phone if ch.isdigit())
+    if len(digits) == 10:
+        to = "+1" + digits
+    elif len(digits) == 11 and digits.startswith("1"):
+        to = "+" + digits
+    else:
+        return JSONResponse({"ok": False, "error": "Please enter a valid 10-digit US phone number."},
+                            status_code=400)
+
+    creds = {}
+    try:
+        for line in open("/root/.openclaw/workspace/aocros/secrets/twilio.env"):
+            line = line.strip()
+            if "=" in line and not line.startswith("#"):
+                k, v = line.split("=", 1)
+                creds[k] = v.strip()
+    except Exception:
+        pass
+    sid = creds.get("TWILIO_ACCOUNT_SID", "")
+    token = creds.get("TWILIO_AUTH_TOKEN", "")
+    from_number = creds.get("TWILIO_FROM_NUMBER", "+18557899606")
+    twiml = "https://psdepot.com/receptionist/outbound"
+    if not sid or not token:
+        return JSONResponse({"ok": False, "error": "Twilio not configured."}, status_code=503)
+
+    try:
+        r = requests.post(
+            f"https://api.twilio.com/2010-04-01/Accounts/{sid}/Calls.json",
+            data={"To": to, "From": from_number, "Url": twiml},
+            auth=(sid, token),
+            timeout=30,
+        )
+        if r.status_code in (200, 201):
+            j = r.json()
+            return JSONResponse({"ok": True, "status": j.get("status", "queued"), "sid": j.get("sid")})
+        return JSONResponse({"ok": False, "error": f"Twilio HTTP {r.status_code}"}, status_code=502)
+    except Exception as e:
+        return JSONResponse({"ok": False, "error": str(e)}, status_code=500)
+
+
 @app.get("/pay/{token}")
 def pay_redirect(token: str):
     """Resolve a short branded payment link (psdepot.com/pay/<token>) -> 302 to Stripe."""
