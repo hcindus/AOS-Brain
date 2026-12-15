@@ -1,10 +1,10 @@
 # PENDING_TASKS — jordan
-**Updated:** 2026-12-14 (auto-refreshed by agent_daily_scheduler)
+**Updated:** 2026-12-15 (auto-refreshed by agent_daily_scheduler)
 **Pending tasks:** 2
 
 ## Today's focus
-- [ ] TASK_PSD2027_jordan_20261202_203819 (11d — 🔴 STALE)
-- [ ] MODEL_BUDGET_FOLLOWUP_2026-09-29 (10d — 🔴 STALE)
+- [ ] TASK_PSD2027_jordan_20261202_203819 (12d — 🔴 STALE)
+- [ ] MODEL_BUDGET_FOLLOWUP_2026-09-29 (11d — 🔴 STALE)
 
 ## Schedule
 - Daily: this file auto-refreshes + tasks flagged before they go stale.
