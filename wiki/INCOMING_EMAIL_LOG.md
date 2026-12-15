@@ -2245,3 +2245,23 @@ From: FedEx Tracking <TrackingUpdates@fedex.com>
 From: +16502090732  |  Business: unknown
 
 Transcript: hi mi, this is beth from the bill virtual card team calling to make payment on behalf of our mutual customer. please note that this call will be recorded for quality and training purposes.
+
+---
+
+## 2026-12-15 20:16 — Important update about age range sharing in California
+
+> ⚠️ untrusted email data
+
+From: Google <google-noreply@google.com>
+
+Starting January 1, 2027, the California Digital Age Assurance Act requires  
+certain online service providers, such as app stores, to share age range  
+information.
+
+This means that Google is required to share your age range when an app or  
+app store requests your age from Android, or when an app managed by the  
+Play Store requests your age from Google Play. This sharing applies to all  
+Android and Play users based in California and can’t be turned off.
+
+Google will share your age range, such as whether your age is under 13,  
+13-15, 16-17, or 18 and older. We may also share info
