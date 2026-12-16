@@ -230,6 +230,13 @@ def process_order(email: dict) -> dict:
         "date": datetime.now().strftime("%m/%d/%Y"),
         "special_instructions": "",
     })
+    # Address gate (Captain, 2026-12-16): a drop-ship order with no ship-to address
+    # must be HELD, not auto-fired. Reverse-lookup came up empty → flag + ask.
+    if not _address_complete(q):
+        _hold_missing_address(q, sender_email)
+        return {"po": None, "held": "missing_address", "business": q.get("business_name"),
+                "total": q["total"], "items": len(q["lines"])}
+
     # LIVE — fire the full invoice (customer email + vendor PO + ledger).
     import fire_invoice as fi
     res = fi.fire_invoice(q, customer_email=sender_email, source="email")
@@ -243,6 +250,62 @@ def _first_line(text):
         if line and not line.lower().startswith(("hi", "hello", "dear", "subject")):
             return line[:60]
     return ""
+
+
+def _address_complete(order):
+    """True only if all four ship-to fields are present. A drop-ship order with any
+    missing piece (street, city, state, zip) is unsafe to fire to the vendor."""
+    return bool(order.get("address") and order.get("city")
+                and order.get("state") and order.get("zip"))
+
+
+def _smtp_reply(to, subject, body_plain):
+    """Send a plain reply via the sales SMTP. Returns {'ok', 'error'}."""
+    import smtplib
+    from email.mime.text import MIMEText
+    c = _env(f"{BASE}/aocros/secrets/sales_smtp.env")
+    user = c.get("SALES_SMTP_USER", "")
+    pw = c.get("SALES_SMTP_PASS", "")
+    host = c.get("SALES_SMTP_HOST", "smtp.gmail.com")
+    port = int(c.get("SALES_SMTP_PORT", "587"))
+    from_name = c.get("SALES_FROM_NAME", "Performance Supply Depot")
+    if not (user and pw):
+        return {"ok": False, "error": "sales SMTP not configured"}
+    msg = MIMEText(body_plain, "plain")
+    msg["From"] = f"{from_name} <{user}>"
+    msg["To"] = to
+    msg["Subject"] = subject
+    try:
+        s = smtplib.SMTP(host, port, timeout=30)
+        s.starttls()
+        s.login(user, pw)
+        s.sendmail(user, [to], msg.as_string())
+        s.quit()
+        return {"ok": True}
+    except Exception as e:
+        return {"ok": False, "error": str(e)}
+
+
+def _hold_missing_address(order, sender_email):
+    """Hold an email order whose ship-to is incomplete: flag the Captain (Telegram)
+    and reply to the customer asking for the address. Does NOT fire the invoice."""
+    biz = order.get("business_name") or "(unknown)"
+    _telegram(
+        f"🛑 HELD — email order missing ship-to address\n"
+        f"Customer: {biz}\n"
+        f"Email: {sender_email}\n"
+        f"Total: ${order['total']:.2f}\n\n"
+        f"Reverse-lookup found no address. Replied to customer asking for it. "
+        f"Re-fire manually once collected."
+    )
+    _smtp_reply(
+        sender_email,
+        "Re: your order — need your shipping address",
+        "Thanks for your order!\n\n"
+        "To get it out to you, we just need your shipping address "
+        "(street, city, state, ZIP). Reply with it and we'll have it on the way.\n\n"
+        "— Performance Supply Depot",
+    )
 
 
 @activity.defn
