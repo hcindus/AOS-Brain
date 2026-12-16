@@ -464,3 +464,53 @@ Live `data/depot_chaos/unified.db`: leads 22,384 | ca_abc_licenses 77,390 | data
 
 ### Verdict
 Live DBs consistent; `integrity_check` = ok on both. No data corruption. No new drift. Operational debt unchanged: enrichment backlog (94.8% unknown data_class), dedup backlog (61.1% duplicate), stale no-op cron, deprecated empty table, and the IDENTITY table-map doc drift. All systems steady; disk/swap held flat.
+
+---
+
+## 2026-12-16 (Wednesday) — Beets daily report
+
+**Scope:** review desk work vs record; append BUILD_LOG; cross-check DepotChaos integrity (read-only); flag drift.
+
+### Desk work reviewed (git log through 07:00 UTC)
+- Jordan office sync commits every ~10 min through 06:52 (latest `8f65b539ea`). Clean, 0 ahead/0 behind.
+- `chore:` commits: heartbeat triggers + Chelios audit update, psdepot submodule bump, auto-commit of leads data / agent status / heartbeats / audit / scraper config.
+- `scripts/daily_queue_report_2026-12-16.py` present (06:02) — live report due in the ~06:00–09:41 window; not yet confirmed sent at 07:00 (no `memory/2026-12-16.md` yet).
+- No untracked drift; `git status` clean.
+
+### DepotChaos data integrity (read-only, `PRAGMA integrity_check` = ok on both)
+Live `DepotChaos/depot_chaos.db`:
+| table | rows |
+|---|---|
+| vendors | 42,928 |
+| sales_contacts | 195 |
+| orders | 59 |
+| tickets | 43 |
+| psd_clients | 848 |
+| psd_client_products | 1,542 |
+| teriyaki_madness | 190 |
+| write_offs | 4 |
+| suppliers | 18 |
+| vendor_invoices | 2 |
+| work_log | 716 |
+| vendor_interactions | 0 |
+| calls_deprecated_20261205 | 0 |
+
+Live `data/depot_chaos/unified.db`: leads 22,786 | ca_abc_licenses 77,390 | datadepot_intelligence 77,390 | enriched_leads 919 | verified_leads 1 | unified_leads 1,460.
+
+### Report-vs-DB reconciliation (vs 12-15 close)
+- **vendors 42,928** (+415 from 42,513) — import cadence steady.
+- **sales_contacts 195** (+1) | **tickets 43** (+1) | **orders 59** (flat) | **leads 22,786** (+402) | **work_log 716** (+89).
+- Vendor status reconciles exactly: duplicate 25,947 + active 16,880 + new 81 + promoted 20 = 42,928. ✓
+- data_class reconciles exactly: unknown 40,737 + real 2,191 = 42,928. ✓
+
+### Flags / observations
+1. **vendors.data_class = 94.9% "unknown"** (40,737 / 42,928; 2,191 "real"). Enrichment backlog unchanged — bulk enrichment still not applied.
+2. **vendors.status = 60.4% "duplicate"** (25,947 constant across days; active 16,880, new 81, promoted 20). Dedup backlog persists.
+3. **orders: 59 vs max id 65** → 6 gaps (test fires/voids). **tickets: 43 vs max id 44** → 1 gap. Minor, not integrity-breaking.
+4. **`calls_deprecated_20261205` = 0 rows** — still present, candidate for drop.
+5. **`datadepot_intelligence` still lives in `unified.db`, not `depot_chaos.db`** — IDENTITY table-map drift (unchanged).
+6. **Waste Emailer cron stale** — `waste_emailer.py` still DISABLED (`sys.exit(0)`); no-op firings continue.
+7. **Disk 84%** (161G/193G) | **Swap 6.1Gi/29Gi** — both flat vs 12-15. Watch only.
+
+### Verdict
+Live DBs consistent; `integrity_check` = ok on both. No data corruption. Report figures reconcile exactly (status + data_class both sum to vendor total). No new drift. Operational debt unchanged: enrichment backlog (94.9% unknown data_class), dedup backlog (60.4% duplicate), stale no-op cron, deprecated empty table, and the IDENTITY table-map doc drift.
