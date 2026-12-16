@@ -88,7 +88,7 @@ def _smtp_send(to, subject, body_plain, html=None, attachments=None, bcc="info@p
         return {"ok": False, "error": str(e)}
 
 
-def fire_invoice(order, customer_email=None, source="manual"):
+def fire_invoice(order, customer_email=None, source="manual", customer_review_only=False):
     """Fire the order emails — SAME flow as CLOSETER (closeter_reply_handler.py ORDER):
     1. Summary = order_processor.order_email (profit + totals + vendor format at bottom) → info@psdepot.com
     2. Vendor blind-drop PO → vendor (if switch ON) + review copy → info@psdepot.com
@@ -145,7 +145,9 @@ def fire_invoice(order, customer_email=None, source="manual"):
             results["vendor_acm_review"] = _smtp_send(OWNER_EMAIL, f"Vendor PO (held for review) — {po}", a["body"])
 
     # 3. Customer courtesy invoice (thank-you + HTML + PDF), references SLS PO
-    if customer_email:
+    #    In beta, customer_review_only=True routes this to the Captain (info@psdepot.com)
+    #    as a DRAFT instead of emailing the customer directly.
+    if customer_email or customer_review_only:
         cust = op.customer_email(order)
         html = op.courtesy_invoice_html(order)
         cc = op.owner_cc_emails(order)
@@ -168,8 +170,18 @@ def fire_invoice(order, customer_email=None, source="manual"):
             op.courtesy_invoice_pdf(order, pdf)
         except Exception:
             pdf = None
-        results["customer"] = _smtp_send(customer_email, f"Courtesy Invoice — PO {po}", cust,
-                                         html=html, attachments=[pdf] if pdf else None, cc=cc)
+        if customer_review_only:
+            # Beta review-only: send the DRAFT to the Captain, never the customer.
+            dest = OWNER_EMAIL
+            subj = f"DRAFT — Courtesy Invoice — PO {po} (review before sending)"
+            cust = (f"REVIEW ONLY — do not forward to the customer yet.\n\n"
+                    f"Intended recipient: {customer_email or '(none)'}\n\n"
+                    f"--- DRAFT CUSTOMER EMAIL ---\n\n" + cust)
+            results["customer"] = _smtp_send(dest, subj, cust,
+                                             html=html, attachments=[pdf] if pdf else None)
+        else:
+            results["customer"] = _smtp_send(customer_email, f"Courtesy Invoice — PO {po}", cust,
+                                             html=html, attachments=[pdf] if pdf else None, cc=cc)
 
     return {"po": po, **results}
 

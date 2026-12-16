@@ -237,9 +237,11 @@ def process_order(email: dict) -> dict:
         return {"po": None, "held": "missing_address", "business": q.get("business_name"),
                 "total": q["total"], "items": len(q["lines"])}
 
-    # LIVE — fire the full invoice (customer email + vendor PO + ledger).
+    # BETA review-only: fire the invoice but route the customer-facing courtesy
+    # invoice to the Captain (info@psdepot.com) as a DRAFT — never to the customer.
     import fire_invoice as fi
-    res = fi.fire_invoice(q, customer_email=sender_email, source="email")
+    res = fi.fire_invoice(q, customer_email=sender_email, source="email",
+                          customer_review_only=True)
     return {"po": q.get("po"), "business": q.get("business_name"), "total": q["total"],
             "items": len(q["lines"]), "fired": res}
 
