@@ -287,24 +287,38 @@ def _smtp_reply(to, subject, body_plain):
 
 
 def _hold_missing_address(order, sender_email):
-    """Hold an email order whose ship-to is incomplete: flag the Captain (Telegram)
-    and reply to the customer asking for the address. Does NOT fire the invoice."""
+    """Hold an email order whose ship-to is incomplete. We do NOT email the customer
+    (still in beta — all outbound goes to the Captain for review). Flags the Captain
+    on Telegram AND emails a review copy with a DRAFT reply to info@psdepot.com.
+    Does NOT fire the invoice."""
     biz = order.get("business_name") or "(unknown)"
     _telegram(
         f"🛑 HELD — email order missing ship-to address\n"
         f"Customer: {biz}\n"
         f"Email: {sender_email}\n"
         f"Total: ${order['total']:.2f}\n\n"
-        f"Reverse-lookup found no address. Replied to customer asking for it. "
-        f"Re-fire manually once collected."
+        f"Reverse-lookup found no address. Review copy (with draft reply) sent to "
+        f"info@psdepot.com — NOT sent to the customer. Re-fire manually once collected."
     )
+    # Review email to the Captain, including a DRAFT of the address request for him
+    # to approve/forward — we never email the customer directly in beta.
     _smtp_reply(
-        sender_email,
-        "Re: your order — need your shipping address",
-        "Thanks for your order!\n\n"
-        "To get it out to you, we just need your shipping address "
-        "(street, city, state, ZIP). Reply with it and we'll have it on the way.\n\n"
-        "— Performance Supply Depot",
+        "info@psdepot.com",
+        f"HELD — email order missing ship-to ({biz})",
+        f"A drop-ship order came in via email but no ship-to address could be resolved.\n\n"
+        f"Customer: {biz}\n"
+        f"Customer email: {sender_email}\n"
+        f"Total: ${order['total']:.2f}\n\n"
+        f"Items:\n" +
+        "\n".join(f"  - {l['qty']}x {l['name']} ({l.get('spec','')})" for l in order.get("lines", [])) +
+        f"\n\n"
+        f"--- DRAFT REPLY (review before sending) ---\n\n"
+        f"To: {sender_email}\n"
+        f"Subject: Re: your order — need your shipping address\n\n"
+        f"Thanks for your order!\n\n"
+        f"To get it out to you, we just need your shipping address "
+        f"(street, city, state, ZIP). Reply with it and we'll have it on the way.\n\n"
+        f"— Performance Supply Depot",
     )
 
 
