@@ -1,9 +1,9 @@
 # PENDING_TASKS — pulp
-**Updated:** 2026-12-15 (auto-refreshed by agent_daily_scheduler)
+**Updated:** 2026-12-16 (auto-refreshed by agent_daily_scheduler)
 **Pending tasks:** 1
 
 ## Today's focus
-- [ ] TASK_PSD2027_pulp_20261202_203819 (12d — 🔴 STALE)
+- [ ] TASK_PSD2027_pulp_20261202_203819 (13d — 🔴 STALE)
 
 ## Schedule
 - Daily: this file auto-refreshes + tasks flagged before they go stale.
