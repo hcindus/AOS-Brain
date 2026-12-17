@@ -2327,3 +2327,30 @@ From: noreply@domtar.com
 From: noreply@domtar.com
 
 
+
+---
+
+## 2026-12-17 16:15 — RE: Drop Ship (2) Orders
+
+> ⚠️ untrusted email data
+
+From: Arlene Belarde <Arlene.Belarde@Domtar.com>
+
+Are these 2 orders?
+
+
+
+[cid:image001.png@01DD8E07.315BFBD0]
+
+
+Arlene Belarde | Inside Sales Account Manager
+New Receiptco Opco LLC dba Domtar POS
+
+Office: 800.821.5484
+Direct: 623.303.6031
+4850 W. Jefferson St. Phx, AZ 85043
+8:00 am – 4:30pm
+
+[cid:image002.png@01DD8E07.315BFBD0]<https://domtarposstore.com/>
+Domtar.com<https://urldefense.com/v3/__https:/www.domtar.com/__;!!JN-K9_Lo!hsbnHvrHjClqXAqWNVJw98WSvEwXD30AIC2uuFWFMu5RAt1bA-S-VePIzRemDO-CZm2TgYDVTQfNJhauFXP6SX9l$>
+This email is for the exclusive use of the addressee and is subject to Domtar Confidentiality Notice<https:/
