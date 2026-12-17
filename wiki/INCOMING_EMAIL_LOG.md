@@ -2354,3 +2354,43 @@ Direct: 623.303.6031
 [cid:image002.png@01DD8E07.315BFBD0]<https://domtarposstore.com/>
 Domtar.com<https://urldefense.com/v3/__https:/www.domtar.com/__;!!JN-K9_Lo!hsbnHvrHjClqXAqWNVJw98WSvEwXD30AIC2uuFWFMu5RAt1bA-S-VePIzRemDO-CZm2TgYDVTQfNJhauFXP6SX9l$>
 This email is for the exclusive use of the addressee and is subject to Domtar Confidentiality Notice<https:/
+
+---
+
+## 2026-12-17 17:02 — Domtar Order Confirmation - Your PO # 707643
+
+> ⚠️ untrusted email data
+
+From: noreply@domtar.com
+
+
+
+---
+
+## 2026-12-17 17:02 — Domtar Order Confirmation - Your PO # 707643
+
+> ⚠️ untrusted email data
+
+From: noreply@domtar.com
+
+
+
+---
+
+## 2026-12-17 17:02 — Domtar Order Confirmation - Your PO # 707645
+
+> ⚠️ untrusted email data
+
+From: noreply@domtar.com
+
+
+
+---
+
+## 2026-12-17 17:02 — Domtar Order Confirmation - Your PO # 707645
+
+> ⚠️ untrusted email data
+
+From: noreply@domtar.com
+
+
