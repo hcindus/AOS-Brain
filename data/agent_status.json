@@ -193,8 +193,8 @@
     "dormant_reason": ""
   },
   "jordan": {
-    "state": "active",
-    "current_task": "",
+    "state": "needs_help",
+    "current_task": "NEEDS HELP",
     "jobs_done": [
       "\ud83d\udd34 CRITICAL (Today - Must Complete)",
       "1. CLOSE Model Budget Line (APPROVED 2026-09-29)",
@@ -258,45 +258,46 @@
       "2. PENDING_TASKS Discipline RESTORATION",
       "3. System Health Audit Refresh",
       "4. Ollama Model Performance Baseline",
-      "| **Model Budget closure** | 64 days | Re-flagging CRITICAL daily | None \u2014 Jorda"
+      "| **Model Budget closure** | 64 days | Re-flagging CRITICAL daily | None \u2014 Jorda",
+      "\ud83d\udd34 CRITICAL (Today - Must Complete)"
     ],
-    "since": "2026-12-17T06:12:13.111637+00:00",
-    "last_activity": "2026-12-17T09:27:12.364651+00:00",
+    "since": "2026-12-17T09:38:00.222158+00:00",
+    "last_activity": "2026-12-17T09:38:00.401077+00:00",
     "dormant_since": "",
-    "dormant_reason": ""
+    "dormant_reason": "NEEDS HELP \u2014 stuck on model-budget closure (64d) + PENDING_TASKS discipline (147d)"
   },
   "judy": {
-    "state": "active",
+    "state": "offline",
     "current_task": "",
     "jobs_done": [],
-    "since": "2026-12-16T09:40:00.305047+00:00",
+    "since": "2026-12-17T09:40:00.609098+00:00",
     "last_activity": "2026-12-17T09:27:12.364651+00:00",
     "dormant_since": "",
     "dormant_reason": ""
   },
   "ledger": {
-    "state": "active",
+    "state": "offline",
     "current_task": "",
     "jobs_done": [],
-    "since": "2026-12-16T09:42:00.263076+00:00",
+    "since": "2026-12-17T09:42:00.445749+00:00",
     "last_activity": "2026-12-17T09:27:12.364651+00:00",
     "dormant_since": "",
     "dormant_reason": ""
   },
   "ledger-9": {
-    "state": "active",
+    "state": "offline",
     "current_task": "",
     "jobs_done": [],
-    "since": "2026-12-16T09:44:00.290563+00:00",
+    "since": "2026-12-17T09:44:00.432498+00:00",
     "last_activity": "2026-12-17T09:27:12.364651+00:00",
     "dormant_since": "",
     "dormant_reason": ""
   },
   "miles": {
-    "state": "active",
+    "state": "offline",
     "current_task": "",
     "jobs_done": [],
-    "since": "2026-12-16T09:46:00.202238+00:00",
+    "since": "2026-12-17T09:46:00.302654+00:00",
     "last_activity": "2026-12-17T09:27:12.364651+00:00",
     "dormant_since": "",
     "dormant_reason": ""
