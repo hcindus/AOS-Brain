@@ -264,7 +264,7 @@
     "since": "2026-12-17T09:38:00.222158+00:00",
     "last_activity": "2026-12-17T09:38:00.401077+00:00",
     "dormant_since": "",
-    "dormant_reason": "NEEDS HELP \u2014 stuck on model-budget closure (64d) + PENDING_TASKS discipline (147d)"
+    "dormant_reason": "NEEDS HELP \u2014 PENDING_TASKS discipline lapse (147d) \u2014 needs automated triage"
   },
   "judy": {
     "state": "active",
@@ -312,26 +312,26 @@
     "dormant_reason": ""
   },
   "mill": {
-    "state": "active",
+    "state": "offline",
     "current_task": "",
     "jobs_done": [],
-    "since": "2026-12-16T09:50:00.264625+00:00",
+    "since": "2026-12-17T09:50:00.375072+00:00",
     "last_activity": "2026-12-17T09:27:12.364651+00:00",
     "dormant_since": "",
     "dormant_reason": ""
   },
   "mortimer": {
-    "state": "active",
+    "state": "offline",
     "current_task": "",
     "jobs_done": [],
-    "since": "2026-12-16T09:52:00.260590+00:00",
+    "since": "2026-12-17T09:52:00.372041+00:00",
     "last_activity": "2026-12-17T09:27:12.364651+00:00",
     "dormant_since": "",
     "dormant_reason": ""
   },
   "mylfives": {
-    "state": "active",
-    "current_task": "",
+    "state": "working",
+    "current_task": "Objective",
     "jobs_done": [
       "Objective",
       "Your Teachers",
@@ -404,18 +404,19 @@
       "Success Milestones",
       "Learning Resources",
       "Coordination",
-      "First Actions (Today)"
+      "First Actions (Today)",
+      "Objective"
     ],
-    "since": "2026-12-17T06:54:02.956318+00:00",
-    "last_activity": "2026-12-17T09:27:12.364651+00:00",
+    "since": "2026-12-17T09:54:00.221679+00:00",
+    "last_activity": "2026-12-17T09:54:00.355356+00:00",
     "dormant_since": "",
     "dormant_reason": ""
   },
   "mylfours": {
-    "state": "active",
+    "state": "offline",
     "current_task": "",
     "jobs_done": [],
-    "since": "2026-12-16T09:56:00.338216+00:00",
+    "since": "2026-12-17T09:56:00.359064+00:00",
     "last_activity": "2026-12-17T09:27:12.364651+00:00",
     "dormant_since": "",
     "dormant_reason": ""
