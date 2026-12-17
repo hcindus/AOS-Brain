@@ -514,3 +514,54 @@ Live `data/depot_chaos/unified.db`: leads 22,786 | ca_abc_licenses 77,390 | data
 
 ### Verdict
 Live DBs consistent; `integrity_check` = ok on both. No data corruption. Report figures reconcile exactly (status + data_class both sum to vendor total). No new drift. Operational debt unchanged: enrichment backlog (94.9% unknown data_class), dedup backlog (60.4% duplicate), stale no-op cron, deprecated empty table, and the IDENTITY table-map doc drift.
+
+---
+
+## 2026-12-17 (Thursday) — Beets daily report
+
+**Scope:** review desk work vs record; append BUILD_LOG; cross-check DepotChaos integrity (read-only); flag drift.
+
+### Desk work reviewed (from `memory/2026-12-17.md`, `2026-12-16.md`, git log)
+- 06:00 UTC Daily Queue Report ✅ SENT (live, `daily_queue_report_2026-12-17.py`).
+- 12-16 close: **Beta review-only policy locked** — Captain: "We are not emailing customers, you are still in beta, all emails come to me for review." Email intake now holds orders missing ship-to + fires invoices in `customer_review_only=True` (draft → info@psdepot.com, never customer). OPEN: voice (`receptionist.py`) + website flows still email customers directly — pending Captain's call.
+- **Stripe webhook re-registered (12-16 ~22:40)** — dead "engaging-brilliance" endpoint (CLI artifact) was to be disabled Dec 19; single correct key verified (`acct_1PJRYHJ5gaWR1O3E`, PSDepot LLC), zero endpoints registered → re-registered `https://psdepot.com/stripe/webhook` (`we_1UnQqmJ5…`), new secret → `soa-swooah/.env` `STRIPE_WEBHOOK_SECRET`. Self-test passed.
+- Git: Jordan office sync commits every ~10 min through 06:55 (latest `66fd1b8b14`). `git status` clean aside from routine heartbeat/audit/submodule (aocros, psdepot) bumps.
+
+### DepotChaos data integrity (read-only, `PRAGMA integrity_check` = ok on both)
+Live `depot_chaos.db`:
+| table | rows |
+|---|---|
+| vendors | 43,376 |
+| sales_contacts | 196 |
+| orders | 60 |
+| tickets | 44 |
+| psd_clients | 848 |
+| psd_client_products | 1,542 |
+| teriyaki_madness | 190 |
+| write_offs | 4 |
+| suppliers | 18 |
+| vendor_invoices | 2 |
+| work_log | 805 |
+| vendor_interactions | 0 |
+| calls_deprecated_20261205 | 0 |
+
+Live `data/depot_chaos/unified.db`: leads 23,190 | ca_abc_licenses 77,390 | datadepot_intelligence 77,390 | enriched_leads 919 | verified_leads 1 | unified_leads 1,460.
+
+### Report-vs-DB reconciliation (vs 06:00 report)
+- **sales_contacts 196 / orders 60 / tickets 44 / leads 23,190** — match the 06:00 report **exactly**. ✅
+- **vendors**: report said 43,218 @ 06:00; DB now 43,376 (+158). Timing delta — import continuing after snapshot (standing pattern).
+- Vendor status reconciles exactly: duplicate 25,947 + active 17,328 + new 81 + promoted 20 = 43,376. ✓
+- data_class reconciles exactly: unknown 41,185 + real 2,191 = 43,376. ✓
+
+### Flags / observations
+1. **vendors.data_class = 94.9% "unknown"** (41,185 / 43,376; 2,191 "real"). Enrichment backlog unchanged — bulk enrichment still not applied.
+2. **vendors.status = 59.8% "duplicate"** (25,947 constant across days; active 17,328, new 81, promoted 20). Dedup backlog persists.
+3. **orders: 60 vs max id 66** → 6 gaps (test fires/voids). **tickets: 44 vs max id 45** → 1 gap. Minor, not integrity-breaking.
+4. **`calls_deprecated_20261205` = 0 rows** — still present, candidate for drop.
+5. **`datadepot_intelligence` lives in `unified.db`, not `depot_chaos.db`** — IDENTITY table-map drift (unchanged).
+6. **Waste Emailer cron stale** — `waste_emailer.py` still DISABLED (`sys.exit(0)`); no-op firings continue.
+7. **Beta email scope OPEN** — voice + website flows still email customers directly while order/invoice intake is review-only. Pending Captain's call to flip.
+8. **Disk 84% / Swap 6.2Gi/29Gi** — flat vs 12-16. Watch only.
+
+### Verdict
+Live DBs consistent; `integrity_check` = ok on both. No data corruption. Report figures reconcile exactly (status + data_class both sum to vendor total; all core counts match). No new drift. Operational debt unchanged: enrichment backlog (94.9% unknown data_class), dedup backlog (59.8% duplicate), stale no-op cron, deprecated empty table, IDENTITY table-map doc drift — plus one OPEN action: extend the beta review-only policy to voice/website email flows (Captain's call).
