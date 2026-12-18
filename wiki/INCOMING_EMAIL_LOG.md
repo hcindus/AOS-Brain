@@ -2458,3 +2458,23 @@ item #s
 
 9714 9.5 x 11 1 part perf
 
+
+---
+
+## 2026-12-18 18:06 — RE: Droop Ship Order
+
+> ⚠️ untrusted email data
+
+From: Impreso Orders <orders@tstimpreso.com>
+
+
+
+Hello,
+
+Thank you for your purchase order! It has been received and will be processed shortly. An order confirmation will be sent once we have finalized the order. Please let us know immediately if you have any concerns with the order.
+
+We appreciate your business!
+
+Please note!
+**Customer Pick Ups/Will Call Orders**:
+All orders set up for Customer Pickup/Will Call require a TST order number.  This number is provided within your order confirmation, and will need to be provided to a TST Warehouse Associate.  Please verify that the order is ready to pick up before sending your driver
