@@ -34,32 +34,33 @@ PRODUCTS = [
         "sku": "91192",
         "slug": "91192-2-ply-computer-paper",
         "name": "2-Ply Computer Paper",
-        "title_name": "9.5 x 11 2-Ply Computer Paper (White/Canary)",
-        "spec": "9.5\" x 11\" 2-Ply Carbonless, White/Canary",
-        "subtitle_tags": ["9.5\" x 11\"", "2-Ply Carbonless", "White/Canary"],
+        "title_name": "9.5 x 11 2-Ply Computer Paper (White/Yellow)",
+        "spec": "9.5\" x 11\" 2-Ply Carbonless, White/Yellow, Full Page",
+        "subtitle_tags": ["9.5\" x 11\"", "2-Ply White/Yellow", "Full Page"],
         "category": "Computer Paper",
         "division": "Paper",
-        "cost": None,
-        "sell": None,
+        "cost": 55.09,
+        "sell": 110.00,
         "pack": "case",
         "features": [
-            "2-ply carbonless (white/canary)",
+            "2-ply carbonless (white/yellow)",
             "9.5\" x 11\" continuous feed",
+            "Full page — no mid-perforation",
             "Pin-feed tractor drive",
             "Instant copies — no carbon sheet",
-            "Crisp, smudge-free impressions",
             "For dot-matrix / impact printers",
         ],
         "desc_blocks": [
-            ("2-Ply Carbonless Computer Paper", "TST Impresso item #91192 is a 9.5\" x 11\" continuous-feed, 2-ply carbonless computer paper with a white original and canary copy. It's the dependable choice for multi-part invoices, work orders, statements, and any form where you need an instant duplicate on the same pass through your impact printer."),
-            ("Why 2-Ply Carbonless", "<ul><li><strong>Instant duplicates:</strong> White top sheet + canary copy produce a clean second copy without the mess of carbon paper.</li><li><strong>Continuous feed:</strong> Pin-feed tractor margins keep forms aligned and jam-free through high-volume print runs.</li><li><strong>Reliable impressions:</strong> Coated carbonless chemistry yields crisp, smudge-resistant copies.</li></ul>"),
+            ("2-Ply Carbonless Computer Paper", "TST Impresso item #91192 is a 9.5\" x 11\" continuous-feed, 2-ply carbonless computer paper with a white original and yellow copy — full page, with no mid-form perforation. It's the dependable choice for multi-part invoices, work orders, statements, and any form where you need an instant duplicate on the same pass through your impact printer."),
+            ("Why 2-Ply Carbonless", "<ul><li><strong>Instant duplicates:</strong> White top sheet + yellow copy produce a clean second copy without the mess of carbon paper.</li><li><strong>Continuous feed:</strong> Pin-feed tractor margins keep forms aligned and jam-free through high-volume print runs.</li><li><strong>Full page:</strong> A full 11\" form with no middle perforation, ideal for longer documents.</li></ul>"),
             ("Common Applications", "<ul><li>Invoices and statements</li><li>Work orders and service tickets</li><li>Shipping manifests and bills of lading</li><li>Multi-part forms for accounting and dispatch</li></ul>"),
         ],
         "specs": [
             ("SKU", "91192"),
             ("Product Type", "2-Ply Carbonless Computer Paper"),
             ("Size", "9.5\" x 11\""),
-            ("Plies", "2 (White / Canary)"),
+            ("Plies", "2 (White / Yellow)"),
+            ("Perforation", "Full page (no mid-perf)"),
             ("Feed", "Continuous pin-feed"),
             ("Printer Type", "Dot-matrix / impact"),
             ("Vendor", "TST Impresso"),
@@ -69,33 +70,33 @@ PRODUCTS = [
         "sku": "9714",
         "slug": "9714-1-part-perf-computer-paper",
         "name": "1-Part Perforated Computer Paper",
-        "title_name": "9.5 x 11 1-Part Perforated Computer Paper",
-        "spec": "9.5\" x 11\" 1-Part Bond, Perforated",
-        "subtitle_tags": ["9.5\" x 11\"", "1-Part Bond", "Perforated"],
+        "title_name": "9.5 x 11 1-Part Perforated Computer Paper (White)",
+        "spec": "9.5\" x 11\" 1-Part Bond, White, Perforated in Middle",
+        "subtitle_tags": ["9.5\" x 11\"", "1-Part White Bond", "Perforated in Middle"],
         "category": "Computer Paper",
         "division": "Paper",
-        "cost": None,
-        "sell": None,
+        "cost": 51.95,
+        "sell": 104.00,
         "pack": "case",
         "features": [
-            "Single-ply bond paper",
+            "Single-ply white bond paper",
             "9.5\" x 11\" continuous feed",
-            "Perforated for clean separation",
+            "Perforated in the middle",
             "Pin-feed tractor drive",
             "Bright, high-contrast printing",
             "For dot-matrix / impact printers",
         ],
         "desc_blocks": [
-            ("1-Part Perforated Computer Paper", "TST Impresso item #9714 is a 9.5\" x 11\" continuous-feed, single-part bond computer paper with clean perforations for easy tearing. It's the go-to stock for reports, documents, pick lists, and any single-copy output from your impact printer."),
-            ("Why 1-Part Perforated", "<ul><li><strong>Clean perforations:</strong> Tear away forms smoothly without ragged edges.</li><li><strong>Continuous feed:</strong> Pin-feed tractor margins keep pages aligned for long, uninterrupted runs.</li><li><strong>Bright bond stock:</strong> Delivers sharp, high-contrast output.</li></ul>"),
+            ("1-Part Perforated Computer Paper", "TST Impresso item #9714 is a 9.5\" x 11\" continuous-feed, single-part white bond computer paper with a clean perforation down the middle — so each 11\" form tears neatly into two. It's the go-to stock for reports, documents, pick lists, and any single-copy output from your impact printer."),
+            ("Why 1-Part Perforated", "<ul><li><strong>Mid-form perforation:</strong> Tears cleanly into two halves for smaller documents or dual-purpose forms.</li><li><strong>Continuous feed:</strong> Pin-feed tractor margins keep pages aligned for long, uninterrupted runs.</li><li><strong>Bright white bond:</strong> Delivers sharp, high-contrast output.</li></ul>"),
             ("Common Applications", "<ul><li>Reports and document printing</li><li>Pick lists and packing slips</li><li>Inventory and production logs</li><li>General single-copy forms</li></ul>"),
         ],
         "specs": [
             ("SKU", "9714"),
             ("Product Type", "1-Part Bond Computer Paper"),
             ("Size", "9.5\" x 11\""),
-            ("Plies", "1 (Bond)"),
-            ("Perforated", "Yes"),
+            ("Plies", "1 (White Bond)"),
+            ("Perforated", "Yes — in the middle"),
             ("Feed", "Continuous pin-feed"),
             ("Printer Type", "Dot-matrix / impact"),
             ("Vendor", "TST Impresso"),
@@ -423,16 +424,18 @@ footer{{background:var(--primary);color:#fff;padding:24px;text-align:center;font
 
 def update_catalog(path, products, vendor_key):
     cat = json.load(open(path))
-    existing = {p["sku"] for p in cat["products"]}
     for p in products:
-        if p["sku"] in existing:
-            continue
-        cat["products"].append({
+        entry = {
             "sku": p["sku"], "name": p["name"], "spec": p["spec"],
             "pack": p["pack"], "cost": p["cost"], "sell": p["sell"],
             "vendor": VENDOR["acct"], "vendor_name": vendor_key,
             "division": p["division"], "category": p["category"], "brand": "psd",
-        })
+        }
+        existing = next((x for x in cat["products"] if x["sku"] == p["sku"]), None)
+        if existing:
+            existing.update(entry)
+        else:
+            cat["products"].append(entry)
     json.dump(cat, open(path, "w"), indent=2)
 
 
