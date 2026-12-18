@@ -2434,3 +2434,27 @@ From: noreply@domtar.com
 From: noreply@domtar.com
 
 
+
+---
+
+## 2026-12-18 17:54 — Droop Ship Order
+
+> ⚠️ untrusted email data
+
+From: Don Gohore Be Huszar <antonio.hudnall@gmail.com>
+
+Please drop ship order to the following address:
+
+*Open *
+*9-6 *
+*Please don't leave order outside.*
+Andree Jansheski
+*Bellam Self Storage*
+24 Bellam Blvd
+San Rafael Ca 94901
+
+item #s
+91192 9.5 x 11 2 ply W/C Computer Paper
+
+9714 9.5 x 11 1 part perf
+
