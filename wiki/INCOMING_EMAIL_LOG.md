@@ -2414,3 +2414,23 @@ From: noreply@domtar.com
 From: noreply@domtar.com
 
 
+
+---
+
+## 2026-12-18 15:04 — New Receiptco Shipment Notification: 707645
+
+> ⚠️ untrusted email data
+
+From: noreply@domtar.com
+
+
+
+---
+
+## 2026-12-18 15:04 — New Receiptco Shipment Notification: 707645
+
+> ⚠️ untrusted email data
+
+From: noreply@domtar.com
+
+
