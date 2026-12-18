@@ -186,17 +186,17 @@
     "dormant_reason": ""
   },
   "jane": {
-    "state": "active",
+    "state": "offline",
     "current_task": "",
     "jobs_done": [],
-    "since": "2026-12-17T09:36:00.406249+00:00",
+    "since": "2026-12-18T09:36:00.379646+00:00",
     "last_activity": "2026-12-17T09:48:57.323107+00:00",
     "dormant_since": "",
     "dormant_reason": ""
   },
   "jordan": {
-    "state": "offline",
-    "current_task": "",
+    "state": "working",
+    "current_task": "\ud83d\udd34 CRITICAL (Today - Must Complete)",
     "jobs_done": [
       "\ud83d\udd34 CRITICAL (Today - Must Complete)",
       "1. CLOSE Model Budget Line (APPROVED 2026-09-29)",
@@ -267,36 +267,37 @@
       "2. PENDING_TASKS Discipline RESTORATION",
       "3. System Health Audit Refresh",
       "4. Ollama Model Performance Baseline",
-      "| **Model Budget closure** | 64 days | Re-flagging CRITICAL daily | None \u2014 Jorda"
+      "| **Model Budget closure** | 64 days | Re-flagging CRITICAL daily | None \u2014 Jorda",
+      "\ud83d\udd34 CRITICAL (Today - Must Complete)"
     ],
-    "since": "2026-12-18T06:12:13.224221+00:00",
-    "last_activity": "2026-12-18T06:12:13.154741+00:00",
+    "since": "2026-12-18T09:38:00.192615+00:00",
+    "last_activity": "2026-12-18T09:38:00.284230+00:00",
     "dormant_since": "",
     "dormant_reason": "NEEDS HELP \u2014 PENDING_TASKS discipline lapse (147d) \u2014 needs automated triage"
   },
   "judy": {
-    "state": "active",
+    "state": "offline",
     "current_task": "",
     "jobs_done": [],
-    "since": "2026-12-17T09:40:00.609098+00:00",
+    "since": "2026-12-18T09:40:00.314934+00:00",
     "last_activity": "2026-12-17T09:48:57.323107+00:00",
     "dormant_since": "",
     "dormant_reason": ""
   },
   "ledger": {
-    "state": "active",
+    "state": "offline",
     "current_task": "",
     "jobs_done": [],
-    "since": "2026-12-17T09:42:00.445749+00:00",
+    "since": "2026-12-18T09:42:00.227110+00:00",
     "last_activity": "2026-12-17T09:49:14.494861+00:00",
     "dormant_since": "",
     "dormant_reason": ""
   },
   "ledger-9": {
-    "state": "active",
+    "state": "offline",
     "current_task": "",
     "jobs_done": [],
-    "since": "2026-12-17T09:44:00.432498+00:00",
+    "since": "2026-12-18T09:44:00.319095+00:00",
     "last_activity": "2026-12-17T09:49:14.494861+00:00",
     "dormant_since": "",
     "dormant_reason": ""
