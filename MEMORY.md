@@ -1,5 +1,8 @@
 # MEMORY.md - Curated Knowledge
 
+## Pricing Standard (Captain, 2026-12-18)
+**Sell price = cost ÷ 0.6** (≈1.667× markup, 40% gross margin). This is the standard for deriving retail from vendor cost. (I had defaulted to 2× keystone on the first TST Impresso items — Captain corrected to cost/0.6. Those two pages were left at 2× per his instruction to keep the profit.)
+
 ## Synthetic Demo Data — KEEP (Captain, 2026-11-20)
 Captain wants the **synthetic/mock CA_SOS data preserved for sales demonstrations** — do NOT purge it. Specifically keep intact:
 - `datadepot_intelligence_demo` table (79,060 rows incl. `CA_SOS_MOCK` 4,542) — DEMO table is *intentionally* synthetic for show/sell.
