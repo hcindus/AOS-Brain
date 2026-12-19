@@ -615,3 +615,56 @@ Live `data/depot_chaos/unified.db`: leads 23,576 | ca_abc_licenses 77,390 | data
 
 ### Verdict
 Live DBs consistent; `integrity_check` = ok on both. No data corruption. Report figures reconcile exactly (status + data_class both sum to vendor total; core counts flat). No new drift. Operational debt unchanged: enrichment backlog (95.0% unknown data_class), dedup backlog (59.2% duplicate), stale no-op cron, deprecated empty table, IDENTITY table-map doc drift — plus one OPEN action: extend the beta review-only policy to voice/website email flows (Captain's call).
+
+---
+
+## 2026-12-19 (Saturday) — Beets daily report
+
+**Scope:** review desk work vs record; append BUILD_LOG; cross-check DepotChaos integrity (read-only); flag drift.
+
+### Desk work reviewed (from `memory/2026-12-19.md`, `2026-12-18.md`, git log)
+- 06:00 UTC Daily Queue Report ✅ SENT (live, `daily_queue_report_2026-12-19.py`). Back on the 06:00 schedule this cycle.
+- Unified Agent Health Check (06:07 / 06:27) + Agent Keepalive (06:17) — all core healthy (Mortimer, Brain v4.5, BHSI, Mission Control, Roblox Bridge; patricia/forge/chelios/jordan/aurora ACTIVE). Mem 53–54%.
+- 12-18 close: **TST Impresso** new vendor (acct #238250, computer paper / continuous-form); two product pages built (91192, 9714). Captain corrected pricing standard: **sell = cost / 0.6** (40% GM), not 2× keystone. Andree Jansheski / Bellam Self Storage order logged (`orders` id=67, invoiced, $1,412 subtotal, margin $705.25); followup set 2026-12-23.
+- Git today: Jordan office sync every ~10 min through 06:55 (latest `90233f50e9`); `git status` clean aside from routine heartbeat/audit/submodule (aocros, psdepot) bumps. No untracked drift.
+
+### DepotChaos data integrity (read-only, `PRAGMA integrity_check` = ok on both)
+Live `depot_chaos.db`:
+| table | rows |
+|---|---|
+| vendors | 44,272 |
+| sales_contacts | 197 |
+| orders | 61 |
+| tickets | 44 |
+| psd_clients | 848 |
+| psd_client_products | 1,542 |
+| teriyaki_madness | 190 |
+| write_offs | 4 |
+| suppliers | 18 |
+| vendor_invoices | 2 |
+| work_log | 983 |
+| vendor_interactions | 0 |
+| calls_deprecated_20261205 | 0 |
+
+Live `data/depot_chaos/unified.db`: leads 23,963 | ca_abc_licenses 77,390 | datadepot_intelligence 77,390 | enriched_leads 919 | verified_leads 1 | unified_leads 1,460.
+
+### Report-vs-DB reconciliation (vs 06:00 report + 12-18 close)
+- **sales_contacts 197 / orders 61 / tickets 44 / leads 23,963** — match the 06:00 report (sales_contacts 197, leads 23,963). ✅
+- **vendors**: report said 44,114 @ 06:00; DB now 44,272 (+158). Timing delta — import continuing after snapshot (standing pattern).
+- **orders 61** (+1 from 60) — Bellam Self Storage order (id=67) landed 12-18 18:20. **work_log 983** (+89).
+- Vendor status reconciles exactly: duplicate 25,947 + active 18,224 + new 81 + promoted 20 = 44,272. ✓
+- data_class reconciles exactly: unknown 42,081 + real 2,191 = 44,272. ✓
+
+### Flags / observations
+1. **vendors.data_class = 95.1% "unknown"** (42,081 / 44,272; 2,191 "real"). Enrichment backlog unchanged — bulk enrichment still not applied.
+2. **vendors.status = 58.6% "duplicate"** (25,947 constant across days; active 18,224, new 81, promoted 20). Dedup backlog persists.
+3. **orders: 61 vs max id 67** → 6 gaps (test fires/voids). **tickets: 44 vs max id 45** → 1 gap. **sales_contacts: 197 = max id 197** (no gaps). Minor, not integrity-breaking.
+4. **`calls_deprecated_20261205` = 0 rows** — still present, candidate for drop.
+5. **`datadepot_intelligence` lives in `unified.db`, not `depot_chaos.db`** — IDENTITY table-map drift (unchanged).
+6. **Waste Emailer cron stale** — `waste_emailer.py` still DISABLED (`sys.exit(0)`); no-op firings continue (fired 12-18 08:21).
+7. **Beta email scope OPEN** — voice + website flows still email customers directly while order/invoice intake is review-only. Pending Captain's call to flip.
+8. **certbot + dailyaidecheck services FAILED** (multi-week, standing) — surfaced in queue report 🔴.
+9. **Disk 84%** — flat vs 12-18 (down from prior 84%+; steady). Watch only.
+
+### Verdict
+Live DBs consistent; `integrity_check` = ok on both. No data corruption. Report figures reconcile exactly (status + data_class both sum to vendor total; core counts match the 06:00 report). No new drift. Operational debt unchanged: enrichment backlog (95.1% unknown data_class), dedup backlog (58.6% duplicate), stale no-op cron, deprecated empty table, IDENTITY table-map doc drift, two failed services — plus one OPEN action: extend the beta review-only policy to voice/website email flows (Captain's call).
