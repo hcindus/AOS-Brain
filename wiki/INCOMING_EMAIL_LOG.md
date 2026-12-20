@@ -2506,3 +2506,79 @@ Enter the code below on the login screen to continue: 360031
 This is a one-time code that expires in 10 minutes.
 Didn't request this code? Just ignore this email. 
 Sepolia support will never ask you for this code.
+
+---
+
+## 2026-12-20 21:37 — Confirm order out to Boliinas
+
+> ⚠️ untrusted email data
+
+From: Antonio Hudnall <performacedepot@gmail.com>
+
+Please confirm order for 1 case out to:
+Send tracking number if you have it.
+
+VENDOR ORDER FORMAT (COPY & PASTE BELOW)
+----------------------------------------
+
+Ship To:
+Bolinas Peoples Store
+14 Wharf Rd
+Bolinas, CA 94924
+
+Items:
+Shelf Tag (1) Case
+RDT4-200100-1P
+2" x 1"
+Direct Thermal
+Perforated
+1310 labels/roll
+12 rolls/case
+1" Core
+4" OD
+
+Thank you,
+
+Antonio Hudnall
+888-881-6834
+415-571-9724 o
+Performance Supply Depot LLC <http://psdepot.com>
+
+
+---
+
+## 2026-12-20 21:37 — Confirm order out to Boliinas
+
+> ⚠️ untrusted email data
+
+From: Antonio Hudnall <performacedepot@gmail.com>
+
+Please confirm order for 1 case out to:
+Send tracking number if you have it.
+
+VENDOR ORDER FORMAT (COPY & PASTE BELOW)
+----------------------------------------
+
+Ship To:
+Bolinas Peoples Store
+14 Wharf Rd
+Bolinas, CA 94924
+
+Items:
+Shelf Tag (1) Case
+RDT4-200100-1P
+2" x 1"
+Direct Thermal
+Perforated
+1310 labels/roll
+12 rolls/case
+1" Core
+4" OD
+
+Thank you,
+
+Antonio Hudnall
+888-881-6834
+415-571-9724 o
+Performance Supply Depot LLC <http://psdepot.com>
+
