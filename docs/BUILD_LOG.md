@@ -668,3 +668,56 @@ Live `data/depot_chaos/unified.db`: leads 23,963 | ca_abc_licenses 77,390 | data
 
 ### Verdict
 Live DBs consistent; `integrity_check` = ok on both. No data corruption. Report figures reconcile exactly (status + data_class both sum to vendor total; core counts match the 06:00 report). No new drift. Operational debt unchanged: enrichment backlog (95.1% unknown data_class), dedup backlog (58.6% duplicate), stale no-op cron, deprecated empty table, IDENTITY table-map doc drift, two failed services — plus one OPEN action: extend the beta review-only policy to voice/website email flows (Captain's call).
+
+---
+
+## 2026-12-20 (Sunday) — Beets daily report
+
+**Scope:** review desk work vs record; append BUILD_LOG; cross-check DepotChaos integrity (read-only); flag drift.
+
+### Desk work reviewed (from `memory/2026-12-20.md`, git log)
+- 06:00 UTC Daily Queue Report ✅ SENT (live, `daily_queue_report_2026-12-20.py`).
+- Today's memory is almost entirely cron noise: 9× Unified Agent Health Check (04:05–06:53, all green) + 5× Waste Emailer SKIP (04:11–06:41). No substantive new desk work logged overnight.
+- 06:00 report key stats: Uptime 42d 5h12m | Load 3.28 🟡 | Mem 9.8Gi/15Gi 🟡 | Disk 83% (down 1pt) | Swap 2.4Gi/29Gi 🟢 (down from 5.2) | Email queue 59 SENT + 148 synthetic | PENDING_TASKS 6,000 (+50) | failed_emails 54.
+- Git today: Jordan office sync every ~10 min through 06:59 (latest `8a82717f1e`); chore commits (heartbeat/audit/memory). New untracked trend_radar reports `2026-12-20.{json,md}` (recurring media_advertising artifact). `git status` otherwise clean aside from routine heartbeat/submodule bumps.
+
+### DepotChaos data integrity (read-only, `PRAGMA integrity_check` = ok on both)
+Live `DepotChaos/depot_chaos.db`:
+| table | rows |
+|---|---|
+| vendors | 44,720 |
+| sales_contacts | 197 |
+| orders | 61 |
+| tickets | 44 |
+| psd_clients | 848 |
+| psd_client_products | 1,542 |
+| teriyaki_madness | 190 |
+| write_offs | 4 |
+| suppliers | 18 |
+| vendor_invoices | 2 |
+| work_log | 1,072 |
+| vendor_interactions | 0 |
+| calls_deprecated_20261205 | 0 |
+
+Live `data/depot_chaos/unified.db`: leads 24,324 | ca_abc_licenses 77,390 | datadepot_intelligence 77,390 | enriched_leads 919 | verified_leads 1 | unified_leads 1,460.
+
+### Report-vs-DB reconciliation (vs 06:00 report)
+- **leads 24,324** — matches 06:00 report **exactly**. ✅
+- **vendors**: report said 44,562 @ 06:00; DB now 44,720 (+158). Timing delta — import continuing after snapshot (standing pattern).
+- Vendor status reconciles exactly: duplicate 25,947 + active 18,672 + new 81 + promoted 20 = 44,720. ✓
+- data_class reconciles exactly: unknown 42,529 + real 2,191 = 44,720. ✓
+- **work_log 1,072** (+89 from 983) — agent activity logging continues at volume.
+
+### Flags / observations
+1. **NEW — stale 0-byte DB artifact:** the 06:00 report notes `data/depot_chaos/depot_chaos.db` is 0 bytes (stale); canonical CRM lives at `DepotChaos/depot_chaos.db`. Worth confirming nothing is still pointed at the stale path (read-only flag).
+2. **Waste Emailer cron firing ~6×/day** (04:11/04:41/05:11/05:41/06:11/06:41) — all no-op `sys.exit(0)`. Increasingly stale; reminder job should be retired.
+3. **vendors.data_class = 95.1% "unknown"** (42,529 / 44,720; 2,191 "real"). Enrichment backlog unchanged — bulk enrichment still not applied.
+4. **vendors.status = 58.0% "duplicate"** (25,947 constant across days; active 18,672, new 81, promoted 20). Dedup backlog persists.
+5. **orders: 61 vs max id 67** → 6 gaps (test fires/voids). **tickets: 44 vs max id 45** → 1 gap. **sales_contacts: 197 = max 197** (no gaps). Minor, not integrity-breaking.
+6. **`calls_deprecated_20261205` = 0 rows** — still present, candidate for drop.
+7. **`datadepot_intelligence` lives in `unified.db`, not `depot_chaos.db`** — IDENTITY table-map drift (unchanged).
+8. **Beta email scope OPEN** — voice + website flows still email customers directly while order/invoice intake is review-only. Pending Captain's call to flip.
+9. **certbot.service + dailyaidecheck.service FAILED** (multi-week, standing). Disk 83% (down 1pt vs 12-19). Watch only.
+
+### Verdict
+Live DBs consistent; `integrity_check` = ok on both. No data corruption. Report figures reconcile exactly (leads exact; status + data_class both sum to vendor total). No new drift. One new flag (stale 0-byte `data/depot_chaos/depot_chaos.db` artifact). Operational debt otherwise unchanged: enrichment backlog (95.1% unknown), dedup backlog (58.0% duplicate), stale no-op waste-emailer cron (now ~6×/day), deprecated empty table, IDENTITY table-map doc drift, two failed services — plus the standing OPEN action: extend beta review-only policy to voice/website email flows (Captain's call).
