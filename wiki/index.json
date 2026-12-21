@@ -3,22 +3,22 @@
     {
       "name": "thyroid-v12",
       "file": "systems/thyroid-v12.md",
-      "modified": "2026-12-19T04:30:04.998762"
+      "modified": "2026-12-20T04:30:06.398966"
     },
     {
       "name": "bhsi-v4",
       "file": "systems/bhsi-v4.md",
-      "modified": "2026-12-19T04:30:04.988762"
+      "modified": "2026-12-20T04:30:06.397966"
     },
     {
       "name": "brain-v45",
       "file": "systems/brain-v45.md",
-      "modified": "2026-12-19T04:30:04.986762"
+      "modified": "2026-12-20T04:30:06.395966"
     },
     {
       "name": "mission-control",
       "file": "systems/mission-control.md",
-      "modified": "2026-12-19T04:30:04.997762"
+      "modified": "2026-12-20T04:30:06.398966"
     },
     {
       "name": "brain-v45",
@@ -45,12 +45,12 @@
     {
       "name": "ollama",
       "file": "integrations/ollama.md",
-      "modified": "2026-12-19T04:30:04.999762"
+      "modified": "2026-12-20T04:30:06.413966"
     },
     {
       "name": "sendgrid",
       "file": "integrations/sendgrid.md",
-      "modified": "2026-12-19T04:30:04.998762"
+      "modified": "2026-12-20T04:30:06.399966"
     }
   ],
   "skills": [],
@@ -2198,8 +2198,19 @@
     {
       "date": "2026-12-20",
       "file": "memory/2026-12-20.md",
-      "events": [],
+      "events": [
+        "- Script `scripts/waste_emailer.py` is DISABLED (Captain stopped it 2026-07-15; `sys.exit(0)` hardcoded). No email sent. Expected \u2014 not an error.",
+        "- PENDING_TASKS: 6,000 (+50); lastUpdated 12-19 08:08 UTC"
+      ],
       "summary": " 04:05 UTC \u2014 Unified Agent Health Check cron, --no-restart - \u2705 Mortimer RESPONSIVE | Brain v4.5 MONITORED PID 3790518 | BHSI v4 MONITORED | Mission Control RUNNING | Roblox Bridge RUNNING - \u2705 Agent se..."
+    },
+    {
+      "date": "2026-12-21",
+      "file": "memory/2026-12-21.md",
+      "events": [
+        "- Ran daily_data_scraper.sh. \u2705 Created data/DAILY_DATA_20261221.json (48 lines), committed (de0f486e95), pushed to GitHub (hcindus/AOS-Brain)."
+      ],
+      "summary": " 00:02 UTC \u2014 Daily Report cron - Daily AGI Company status report sent to antonio.hudnall@gmail.com + performancedepot@gmail.com. Notification only; report already delivered. 00:03 UTC \u2014 Ollama Keepali..."
     },
     {
       "date": "CRYPTONIO_ICP_PHASE1",
@@ -2361,5 +2372,5 @@
       "summary": " Pending Tasks - Miles ACM Technologies API Integration Created: 2026-05-02 17:51 UTC Updated: 2026-05-16 05:06 UTC Status: SOAP Client Rebuilt - Testing Required Issue Fixed \u274c Problem: Automation sen..."
     }
   ],
-  "last_updated": "2026-12-20T04:30:03.973690"
+  "last_updated": "2026-12-21T04:30:01.227004"
 }
