@@ -671,6 +671,59 @@ Live DBs consistent; `integrity_check` = ok on both. No data corruption. Report 
 
 ---
 
+## 2026-12-21 (Monday) — Beets daily report
+
+**Scope:** review desk work vs record; append BUILD_LOG; cross-check DepotChaos integrity (read-only); flag drift.
+
+### Desk work reviewed (from `memory/2026-12-21.md`, git log)
+- 00:02 UTC Daily AGI Company Report ✅ SENT (cron → antonio.hudnall@gmail.com + performancedepot@gmail.com).
+- 02:00 UTC Daily Data Scraper + GitHub Sync ✅ — `DAILY_DATA_20261221.json` (356 agent files, 79 queue items, 0 emails) committed + pushed (de0f486e95).
+- 03:00 UTC Daily Lead Import ✅ — no new 12-21 prospect file; used 12-20 CSV; 0 imported / 1,000 skipped (already in DB).
+- Overnight otherwise pure cron noise: Unified Agent Health Check every ~10 min (all green), Ollama keepalive (Mortimer resident), Waste Emailer no-op ~6×.
+- Git today (12-21): Jordan office sync every ~10 min through 06:56 (latest `5a09557502`); routine heartbeat/audit (chelios) + submodule (aocros, psdepot) bumps. `git status` otherwise clean — no untracked drift.
+
+### DepotChaos data integrity (read-only, `PRAGMA integrity_check` = ok on both)
+Live `DepotChaos/depot_chaos.db`:
+| table | rows |
+|---|---|
+| vendors | 45,168 |
+| sales_contacts | 198 |
+| orders | 61 |
+| tickets | 45 |
+| psd_clients | 848 |
+| psd_client_products | 1,542 |
+| teriyaki_madness | 190 |
+| write_offs | 4 |
+| suppliers | 18 |
+| vendor_invoices | 2 |
+| work_log | 1,161 |
+| vendor_interactions | 0 |
+| calls_deprecated_20261205 | 0 |
+
+Live `data/depot_chaos/unified.db`: leads 24,691 | ca_abc_licenses 77,390 | datadepot_intelligence 77,390 | enriched_leads 919 | verified_leads 1 | unified_leads 1,460.
+
+### Report-vs-DB reconciliation (vs 12-20 close)
+- **vendors 45,168** (+448 from 44,720) — daily import cadence unchanged.
+- **sales_contacts 198** (+1) | **tickets 45** (+1) | **orders 61** (flat) | **leads 24,691** (+367) | **work_log 1,161** (+89).
+- Vendor status reconciles exactly: duplicate 25,947 + active 19,120 + new 81 + promoted 20 = 45,168. ✓
+- data_class reconciles exactly: unknown 42,977 + real 2,191 = 45,168. ✓
+
+### Flags / observations
+1. **Lead-count drift vs 03:00 import log:** memory 03:00 says "Leads total 24,324 (239 CREAM)" but live `unified.db` reads **24,691** (+367). Likely the import script tallies a different path/scope than the canonical `leads` table — worth confirming which is authoritative (read-only flag).
+2. **vendors.data_class = 95.1% "unknown"** (42,977 / 45,168; 2,191 "real"). Enrichment backlog unchanged — bulk enrichment still not applied.
+3. **vendors.status = 57.4% "duplicate"** (25,947 constant across days; active 19,120, new 81, promoted 20). Dedup backlog persists.
+4. **orders: 61 vs max id 67** → 6 gaps (test fires/voids). **tickets: 45 vs max id 46** → 1 gap. **sales_contacts: 198 = max 198** (no gaps). Minor, not integrity-breaking.
+5. **`calls_deprecated_20261205` = 0 rows** — still present, candidate for drop.
+6. **`datadepot_intelligence` lives in `unified.db`, not `depot_chaos.db`** — IDENTITY table-map drift (unchanged).
+7. **Waste Emailer cron stale** — `waste_emailer.py` still DISABLED (`sys.exit(0)`); ~6 no-op firings/day. Reminder job should be retired.
+8. **certbot.service + dailyaidecheck.service FAILED** (multi-week, standing). Disk 83–84% (oscillating). Watch only.
+9. **Beta email scope OPEN** — voice + website flows still email customers directly while order/invoice intake is review-only. Pending Captain's call to flip.
+
+### Verdict
+Live DBs consistent; `integrity_check` = ok on both. No data corruption. Vendor status + data_class both sum exactly to vendor total; core counts match trend. No new drift beyond the lead-count reconciliation note (flag #1). Operational debt unchanged: enrichment backlog (95.1% unknown data_class), dedup backlog (57.4% duplicate), stale no-op cron, deprecated empty table, IDENTITY table-map doc drift, two failed services — plus the standing OPEN action to extend the beta review-only policy to voice/website email flows (Captain's call).
+
+---
+
 ## 2026-12-20 (Sunday) — Beets daily report
 
 **Scope:** review desk work vs record; append BUILD_LOG; cross-check DepotChaos integrity (read-only); flag drift.
