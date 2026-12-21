@@ -2636,3 +2636,45 @@ Direct: 623.303.6031
 8:00 am – 4:30pm
 
 [cid:ima
+
+---
+
+## 2026-12-21 16:32 — You shared some Google Account data with Pinterest
+
+> ⚠️ untrusted email data
+
+From: Google <noreply-accounts@google.com>
+
+Keep track of your Google Account data
+
+
+
+performancesupplydepotsales@gmail.com
+
+ 
+
+<!--[if !mso]><!-->
+
+<!--[if false]><!-->
+
+
+You're receiving this email because you used Sign in with Google to sign in  
+to
+
+
+<https://c.gle/AOA7T2W1SimCrkyMmbGX963mfEIaz9tDxJLRZfCAXYAVQc9lbMHeZuia8YDU-UJ6HFpy6F3ML_kcCx53gCC77AtyZZNCjCwu3XpOE9DwaOo3GU_42A>Pinterest
+
+
+on December 21 at 8:31 AM .
+
+This email summarizes the info you shared. There’s nothing you need to do  
+right now.
+
+
+<!--[if !mso]><!-->
+
+<!--[if false]><!-->
+
+<!--[if false]><!-->
+
+You're receiving this email beca
