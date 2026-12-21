@@ -2582,3 +2582,57 @@ Antonio Hudnall
 415-571-9724 o
 Performance Supply Depot LLC <http://psdepot.com>
 
+
+---
+
+## 2026-12-21 15:58 — RE: Drop Ship
+
+> ⚠️ untrusted email data
+
+From: Arlene Belarde <Arlene.Belarde@Domtar.com>
+
+Hi I show you have 2 orders for this location  is that correct?
+
+The one below in the email chain and this one?
+
+
+PO Number:
+
+122026001
+
+
+
+Ship To:
+
+Paradise Park Caf
+
+6334 San Pablo Avenue
+
+Oakland, California 94608
+
+
+
+9078-2489 3 1/8 X 230 48G NP 50RL/CTN
+
+1.00 CT 60.94
+
+
+
+9074-0243 3 x 165' BOND 50 RL/CTN
+
+1.00 CT 35.66
+
+
+
+[cid:image001.png@01DD9129.60091EC0]
+
+
+Arlene Belarde | Inside Sales Account Manager
+New Receiptco Opco LLC dba Domtar POS
+
+Office: 800.821.5484
+Direct: 623.303.6031
+4850 W. Jefferson St. Phx, AZ 85043
+8:00 am – 4:30pm
+
+[cid:ima
