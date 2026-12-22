@@ -2778,3 +2778,42 @@ From: noreply@domtar.com
 From: noreply@domtar.com
 
 
+
+---
+
+## 2026-12-22 22:42 — FW: 0922226001
+
+> ⚠️ untrusted email data
+
+From: Arlene Belarde <Arlene.Belarde@Domtar.com>
+
+Here is the credit. See below.
+
+Let me know if you have any questions.
+
+Thank you
+
+Arlene Belarde
+
+From: RMA Team
+Sent: Tuesday, December 22, 2026 1:49 PM
+To: Arlene Belarde <Arlene.Belarde@Domtar.com>; RMA Team
+Subject: RE: 0922226001
+
+Hi,
+
+Credit will be 0080070300
+
+Thank you.
+
+[A green logo with a leafDescription automatically generated]
+Aja Watson She/Her | Senior AR Compliance and Refund Analyst
+T
+
+
+From: Arlene Belarde <Arlene.Belarde@Domtar.com<mailto:Arlene.Belarde@Domtar.com>>
+Sent: Tuesday, December 22, 2026 2:41 PM
+To: RMA Team
+Subject: FW: 0922226001
+
+W
