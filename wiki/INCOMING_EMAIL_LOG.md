@@ -2718,3 +2718,43 @@ From: noreply@domtar.com
 From: noreply@domtar.com
 
 
+
+---
+
+## 2026-12-22 15:57 — New Receiptco Shipment Notification: 122026001
+
+> ⚠️ untrusted email data
+
+From: noreply@domtar.com
+
+
+
+---
+
+## 2026-12-22 15:57 — New Receiptco Shipment Notification: 122026001
+
+> ⚠️ untrusted email data
+
+From: noreply@domtar.com
+
+
+
+---
+
+## 2026-12-22 15:59 — New Receiptco Shipment Notification: 121826001
+
+> ⚠️ untrusted email data
+
+From: noreply@domtar.com
+
+
+
+---
+
+## 2026-12-22 15:59 — New Receiptco Shipment Notification: 121826001
+
+> ⚠️ untrusted email data
+
+From: noreply@domtar.com
+
+
