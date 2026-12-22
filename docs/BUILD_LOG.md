@@ -774,3 +774,58 @@ Live `data/depot_chaos/unified.db`: leads 24,324 | ca_abc_licenses 77,390 | data
 
 ### Verdict
 Live DBs consistent; `integrity_check` = ok on both. No data corruption. Report figures reconcile exactly (leads exact; status + data_class both sum to vendor total). No new drift. One new flag (stale 0-byte `data/depot_chaos/depot_chaos.db` artifact). Operational debt otherwise unchanged: enrichment backlog (95.1% unknown), dedup backlog (58.0% duplicate), stale no-op waste-emailer cron (now ~6×/day), deprecated empty table, IDENTITY table-map doc drift, two failed services — plus the standing OPEN action: extend beta review-only policy to voice/website email flows (Captain's call).
+
+---
+
+## 2026-12-22 (Tuesday) — Beets daily report
+
+**Scope:** review desk work vs record; append BUILD_LOG; cross-check DepotChaos integrity (read-only); flag drift.
+
+### Desk work reviewed (from `memory/2026-12-22.md`, git log)
+- **06:00 UTC Daily Queue Report ❌ FAILED** — `scripts/daily_queue_report_2026-12-22.py` ran and gathered live data, but Hostinger SMTP rejected with **554 5.7.1 "Outbound sending is disabled for this account"**. Login succeeded (creds valid); failure is account-level outbound restriction on `miles@myl0nr0s.cloud`. **Action needed (Captain):** re-enable outbound SMTP in Hostinger.
+- Live data still gathered (for the record): Uptime 44d 5h12m | Load 3.29 🟢 | Mem 8.7Gi/15Gi | Disk 84% | Swap 4.8Gi/29Gi | email_queue 207 (59 SENT + 148 synthetic) | PENDING_TASKS 6,100 (+50) | failed 54.
+- 04:05 Agent Health Check: core agents green; ⚠️ Minecraft process not found; ⚠️ society-agents.service disabled (keepalive expects auto-restart, won't); Disk 84%.
+- Git: Jordan office sync every ~10 min through 06:58 (latest `6e87a57960`); routine heartbeat/audit/submodule (aocros, psdepot) bumps. `git status` clean aside from those.
+
+### DepotChaos data integrity (read-only, `PRAGMA integrity_check` = ok on both)
+Live `DepotChaos/depot_chaos.db`:
+| table | rows |
+|---|---|
+| vendors | 45,616 |
+| sales_contacts | 198 |
+| orders | 61 |
+| tickets | 45 |
+| psd_clients | 848 |
+| psd_client_products | 1,542 |
+| teriyaki_madness | 190 |
+| write_offs | 4 |
+| suppliers | 18 |
+| vendor_invoices | 2 |
+| work_log | 1,250 |
+| vendor_interactions | 0 |
+| calls_deprecated_20261205 | 0 |
+
+Live `data/depot_chaos/unified.db`: leads 25,043 | ca_abc_licenses 77,390 | datadepot_intelligence 77,390 | enriched_leads 919 | verified_leads 1 | unified_leads 1,460.
+
+### Report-vs-DB reconciliation
+- **leads 25,043** — matches the 06:00 report snapshot exactly. ✅
+- **vendors**: report said 45,458 @ 06:00; DB now 45,616 (+158). Timing delta — import continuing after snapshot (standing pattern).
+- Vendor status reconciles exactly: duplicate 25,947 + active 19,568 + new 81 + promoted 20 = 45,616. ✓
+- data_class reconciles exactly: unknown 43,425 + real 2,191 = 45,616. ✓
+- **work_log 1,250** (+89 from 1,161).
+
+### Flags / observations
+1. **NEW — 06:00 queue report FAILED to send** (Hostinger 554 5.7.1 outbound disabled for `miles@myl0nr0s.cloud`). Account-level flag, not credentials. Captain action required to restore the daily report delivery.
+2. **society-agents.service DISABLED** while keepalive expects auto-restart (surfaced 04:05). Watch — service won't self-heal.
+3. **vendors.data_class = 95.2% "unknown"** (43,425 / 45,616; 2,191 "real"). Enrichment backlog unchanged.
+4. **vendors.status = 56.9% "duplicate"** (25,947 constant across days; active 19,568, new 81, promoted 20). Dedup backlog persists.
+5. **orders: 61 vs max id 67** → 6 gaps (test fires/voids). **tickets: 45 vs max id 46** → 1 gap. **sales_contacts: 198 = max 198** (no gaps). Minor, not integrity-breaking.
+6. **`calls_deprecated_20261205` = 0 rows** — still present, candidate for drop.
+7. **`datadepot_intelligence` lives in `unified.db`, not `depot_chaos.db`** — IDENTITY table-map drift (unchanged).
+8. **Waste Emailer cron stale** — `waste_emailer.py` still DISABLED (`sys.exit(0)`); ~6 no-op firings/day. Reminder job should be retired.
+9. **Stale 0-byte `data/depot_chaos/depot_chaos.db`** (Nov 27) — still present; canonical CRM is `DepotChaos/depot_chaos.db`. Confirm nothing still points at stale path.
+10. **certbot.service + dailyaidecheck.service FAILED** (multi-week, standing). Disk 84%. Watch only.
+11. **Beta email scope OPEN** — voice + website flows still email customers directly while order/invoice intake is review-only. Pending Captain's call to flip.
+
+### Verdict
+Live DBs consistent; `integrity_check` = ok on both. No data corruption. Vendor status + data_class both sum exactly to vendor total; leads match the 06:00 snapshot exactly. One NEW actionable flag: the 06:00 queue report failed to send due to an account-level Hostinger SMTP outbound block (554 5.7.1) — needs Captain to re-enable outbound sending. Operational debt otherwise unchanged: enrichment backlog (95.2% unknown), dedup backlog (56.9% duplicate), stale no-op waste-emailer cron, deprecated empty table, IDENTITY table-map drift, stale 0-byte DB artifact, two failed services, disabled society-agents service — plus the standing OPEN action to extend the beta review-only policy to voice/website email flows (Captain's call).
