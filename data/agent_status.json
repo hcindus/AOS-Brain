@@ -201,8 +201,8 @@
     "dormant_reason": ""
   },
   "jordan": {
-    "state": "working",
-    "current_task": "4. Ollama Model Performance Baseline",
+    "state": "offline",
+    "current_task": "",
     "jobs_done": [
       "\ud83d\udd34 CRITICAL (Today - Must Complete)",
       "1. CLOSE Model Budget Line (APPROVED 2026-09-29)",
@@ -300,10 +300,11 @@
       "**Description:** Formal Q3 LLM evaluation budget was APPROVED 2026-09-29 but nev",
       "2. PENDING_TASKS Discipline RESTORATION",
       "3. System Health Audit Refresh",
-      "4. Ollama Model Performance Baseline"
+      "4. Ollama Model Performance Baseline",
+      "| **Model Budget closure** | 64 days | Re-flagging CRITICAL daily | None \u2014 Jorda"
     ],
-    "since": "2026-12-21T09:38:00.145543+00:00",
-    "last_activity": "2026-12-22T02:46:30.809595+00:00",
+    "since": "2026-12-22T06:12:12.989959+00:00",
+    "last_activity": "2026-12-22T06:12:12.924369+00:00",
     "dormant_since": "",
     "dormant_reason": "NEEDS HELP \u2014 PENDING_TASKS discipline lapse (147d) \u2014 needs automated triage"
   },
@@ -1063,8 +1064,8 @@
     "dormant_reason": ""
   },
   "patricia": {
-    "state": "working",
-    "current_task": "4. Daily Standup Coordination",
+    "state": "offline",
+    "current_task": "",
     "jobs_done": [
       "\ud83d\udd34 CRITICAL (Today - Must Complete)",
       "1. PENDING_TASKS Discipline RESTORATION",
@@ -1148,10 +1149,11 @@
       "1. PENDING_TASKS Discipline RESTORATION",
       "2. DNS Records ESCALATION (psdepot.com)",
       "3. Heartbeat Alert Triage (7 agents, 15 days stale)",
-      "4. Daily Standup Coordination"
+      "4. Daily Standup Coordination",
+      "5. Task Tracking Automation Hardening"
     ],
-    "since": "2026-12-21T10:14:00.184486+00:00",
-    "last_activity": "2026-12-22T02:14:01.205661+00:00",
+    "since": "2026-12-22T06:14:01.675670+00:00",
+    "last_activity": "2026-12-22T06:14:01.552308+00:00",
     "dormant_since": "",
     "dormant_reason": ""
   },
