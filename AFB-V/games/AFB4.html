@@ -70,7 +70,7 @@ These are widescreen games — they need the long edge of the screen.</span></di
   <b id="hike" data-act="hike">HIKE</b>
   <div class="pad">
     <b></b><b data-dir="up">▲</b><b></b>
-    <b data-dir="left">◄</b><b></b><b data-dir="right">▶</b>
+    <b data-dir="left">◄</b><b id="sprint" data-hold="sprint" title="hold to sprint">⚡</b><b data-dir="right">▶</b>
     <b></b><b data-dir="down">▼</b><b></b>
   </div>
   <div class="verbs">
@@ -3517,12 +3517,75 @@ const TOUCH = { x: 0, y: 0, sprint: false, acts: [], on: false };
     });
   });
 
-  // a thumb on the field edge is a sprint in most touch sports games; keep it simple: two taps
-  el.addEventListener('dblclick', e => { e.preventDefault(); TOUCH.sprint = !TOUCH.sprint; });
+  // hold-to-sprint: the dpad centre is a dedicated sprint button, so it is discovered, not guessed
+  const sprintBtn = el.querySelector('#sprint');
+  if (sprintBtn) {
+    const sDown = e => { e.preventDefault(); TOUCH.sprint = true; sprintBtn.classList.add('down'); };
+    const sUp = e => { if (e) e.preventDefault(); TOUCH.sprint = false; sprintBtn.classList.remove('down'); };
+    sprintBtn.addEventListener('pointerdown', sDown);
+    sprintBtn.addEventListener('pointerup', sUp);
+    sprintBtn.addEventListener('pointercancel', sUp);
+    sprintBtn.addEventListener('pointerleave', sUp);
+  }
 })();
 
 // the engine asks readInput for a stick; on a phone the dpad answers instead of the keyboard
 function readTouch() { return { x: TOUCH.x, y: TOUCH.y, sprint: TOUCH.sprint }; }
+
+/* ---- a bluetooth dpad / controller, on top of keyboard and touch ----
+   Polled each frame through the Gamepad API. P1 takes the first pad, P2 the second. The dpad
+   (buttons 12-15) and the left stick (axes 0-1) both write the same stick the engine reads. */
+const GP = { prev: {} };
+function readGamepad(side) {
+  if (typeof navigator === 'undefined' || !navigator.getGamepads) return null;
+  let gp = null;
+  try { const gps = navigator.getGamepads(); gp = gps[side] || gps[0]; } catch (e) { return null; }
+  if (!gp || !gp.connected) return null;
+  const b = gp.buttons, a = gp.axes || [];
+  let x = 0, y = 0;
+  if (b.length > 15) {
+    if (b[14].pressed) x -= 1;           // dpad left
+    if (b[15].pressed) x += 1;           // dpad right
+    if (b[12].pressed) y -= 1;           // dpad up
+    if (b[13].pressed) y += 1;           // dpad down
+  }
+  if (a.length > 1) {
+    if (Math.abs(a[0]) > 0.3) x += a[0]; // left stick
+    if (Math.abs(a[1]) > 0.3) y += a[1];
+  }
+  x = Math.max(-1, Math.min(1, x));
+  y = Math.max(-1, Math.min(1, y));
+  const sprint = (b[7] && b[7].value > 0.3) || (b[6] && b[6].value > 0.3);   // triggers
+  // one-shot actions, edge-triggered so a held button fires once, not sixty times a second
+  const prev = GP.prev[side] || (GP.prev[side] = {});
+  const edge = (i) => { const p = !!(b[i] && b[i].pressed); const was = !!prev[i]; prev[i] = p; return p && !was; };
+  const A = edge(0), B = edge(1), X = edge(2), Y = edge(3), LB = edge(4), RB = edge(5);
+  let act = null;
+  if (A) act = (G && G.phase === 'presnap') ? 'snap'
+             : (G && G.phase === 'xp') ? 'two'
+             : (G && G.pos === side) ? 'pass' : 'dive';       // A is the main button, like Space
+  else if (B)  act = 'jump';
+  else if (X)  act = 'pitch';
+  else if (Y)  act = 'spinR';
+  else if (LB) act = 'spinL';
+  else if (RB) act = 'dive';
+  return { x, y, sprint, act };
+}
+
+/* One door for a side's input: keyboard + touch + gamepad all feed the same stick and action. */
+function mergedInput(side) {
+  const k = readInput(side);
+  let x = k.x, y = k.y, sprint = k.sprint;
+  if (side === 0 && TOUCH.on) { x += TOUCH.x; y += TOUCH.y; sprint = sprint || TOUCH.sprint; }
+  const g = readGamepad(side);
+  if (g) { x += g.x; y += g.y; sprint = sprint || g.sprint; }
+  x = Math.max(-1, Math.min(1, x));
+  y = Math.max(-1, Math.min(1, y));
+  let act = takeAct(side);                                   // keyboard one-shot
+  if (side === 0 && !act && TOUCH.acts.length) act = TOUCH.acts.shift();   // touch verbs
+  if (!act && g && g.act) act = g.act;                       // gamepad buttons
+  return { x, y, sprint, act };
+}
 
 function press(side) {
   if (!G) return;
@@ -3735,8 +3798,8 @@ function loop(ts) {
       // CPU vs CPU means no input at all: every side is left to its own AI, which is also
       // the cleanest test that the AI can play a whole game by itself.
       if (mode !== 'cvc') {
-        inputs[0] = Object.assign(readInput(0), { act: takeAct(0) });
-        if (mode === 'two') inputs[1] = Object.assign(readInput(1), { act: takeAct(1) });
+        inputs[0] = mergedInput(0);
+        if (mode === 'two') inputs[1] = mergedInput(1);
       }
       // a human on the defending side controls his own man only if he is that side
       const times = (typeof FAST === 'number' ? FAST : 1);

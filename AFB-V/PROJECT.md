@@ -14,14 +14,23 @@ with all purchases through the **Captain's EVM wallet**, accepting **any token, 
   Detect the inbound transfer → credit QL.
 - Existing infra: `/payments/tappy-wallet-config.js`, bungee bridge guide, Bridge :3001, Core :3000.
 
-## Engine
+## Engine — AFB-III + AFB-IV + AFB-V (one sim, three views)
 
-- **Base:** `AFB4.html` (AFB - IV v0.3.0) — whole field on one screen, dpad + HIKE + 6 verbs
-  (PASS · PITCH · JUMP · SPIN ◄ · SPIN ► · DIVE).
-- Engine verbs (`pitch`, `spinL/spinR`, `dive`, `jump`, `pass`) are **already wired** in `step()`.
-- **To wire (surface layer):** finger-test the `pointerdown/pointerup` handlers; give sprint a real
-  control (not the undiscoverable double-tap); add an on-glass play-call strip (menu + number keys
-  are not touch).
+All three share **AFB-III's** simulation (`step()`, formations, play calls, league, QL, replay,
+booth). They differ only in the last layer — the camera and the controls:
+
+- **AFB-III** (`AFB3.html`, v1.6.4) — the league: 32 clubs, 18 weeks, playoffs, Super Bowl, QL
+  coaching, penalties, replay, histogram. 2D panning camera.
+- **AFB-IV** (`AFB4.html`, v0.3.0) — whole field on one screen, dpad + HIKE + 6 verbs
+  (PASS · PITCH · JUMP · SPIN ◄ · SPIN ► · DIVE). Touch-first.
+- **AFB-V** (`AFB5.html`, v0.3.1) — three.js 3D camera + the stadium (already built: bowl, lights,
+  jumbotron, roof via `?stadium=0|1|2`).
+
+**Target:** one standalone game = the AFB-III sim with a view selector (2D pan / 2D touch / 3D
+stadium) + the fantasy economy on top. The IV verbs (`pitch`, `spinL/spinR`, `dive`, `jump`,
+`pass`) are **already wired** in `step()`; the surface layer still needs: finger-tested
+`pointerdown/pointerup`, a real sprint control (not the double-tap), and an on-glass play-call
+strip.
 
 ## Economy
 
