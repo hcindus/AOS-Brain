@@ -1,0 +1,26 @@
+<!DOCTYPE html><meta charset="utf-8"><body style="background:#111;color:#0f0;font:14px monospace;white-space:pre">
+<div id="out">starting…</div>
+<iframe id="f" src="AFB2.html" style="width:900px;height:400px;border:0"></iframe>
+<script>
+const out = document.getElementById('out'), f = document.getElementById('f');
+f.onload = async () => {
+  const W = f.contentWindow, S = W.FOOTBALL;
+  let spoken = 0;
+  const ss = W.speechSynthesis;
+  const orig = ss.speak.bind(ss);
+  ss.speak = (u) => { spoken++; return orig(u); };
+  const g = S.newGame(12, 29, 'modern', 5);
+  g.mode = 'cpu';
+  // a real browser runs one frame per tick; the watchdog only fires between frames
+  for (let i = 0; i < 420; i++) {
+    S.step(g, 1 / 60, {});
+    if (i % 10 === 0) await new Promise(r => setTimeout(r, 16));
+  }
+  await new Promise(r => setTimeout(r, 2500));
+  out.textContent =
+    'seven seconds of play · speak() called ' + spoken + ' time(s)\n' +
+    'voices installed: ' + ss.getVoices().length + '\n' +
+    (spoken > 1 ? 'the booth keeps talking — the queue is unblocked'
+                : 'STILL SILENT — the first utterance is still holding the queue');
+};
+</script>

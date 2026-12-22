@@ -1,0 +1,22 @@
+<!DOCTYPE html><meta charset="utf-8"><body style="background:#111;color:#0f0;font:14px monospace">
+<div id="out">running…</div>
+<iframe id="f" src="AFB2.html" style="width:900px;height:400px;border:0"></iframe>
+<script>
+const f = document.getElementById('f');
+f.onload = async () => {
+  const W = f.contentWindow, S = W.FOOTBALL;
+  let spoken = 0;
+  const ss = W.speechSynthesis, orig = ss.speak.bind(ss);
+  ss.speak = (u) => { spoken++; return orig(u); };
+  const g = S.newGame(12, 29, 'modern', 5);
+  g.mode = 'cpu';
+  // run frames the way the browser does — one tick at a time, timers get their turn
+  const frame = () => new Promise(r => { S.step(g, 1/60, {}); setTimeout(r, 18); });
+  for (let i = 0; i < 200; i++) await frame();
+  await new Promise(r => setTimeout(r, 4000));       // let the watchdog fire
+  for (let i = 0; i < 100; i++) await frame();
+  localStorage.setItem('speechtest',
+    JSON.stringify({ spoken, voices: ss.getVoices().length, phase: g.phase, score: g.score }));
+  document.getElementById('out').textContent = 'done · ' + spoken + ' utterances';
+};
+</script>

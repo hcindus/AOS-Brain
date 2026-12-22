@@ -1,0 +1,13 @@
+<!DOCTYPE html><meta charset="utf-8"><body style="background:#111;color:#0f0;font:15px monospace;white-space:pre">
+<div id="out"></div>
+<script>
+const raw = localStorage.getItem('speechtest');
+const out = document.getElementById('out');
+if (!raw) out.textContent = 'no result stored — the first pass did not finish';
+else {
+  const r = JSON.parse(raw);
+  out.textContent = 'speak() called ' + r.spoken + ' time(s) · voices ' + r.voices + '\n' +
+    (r.spoken > 1 ? 'the booth keeps talking — the queue is unblocked'
+                  : 'STILL SILENT — the first utterance holds the queue');
+}
+</script>

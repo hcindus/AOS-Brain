@@ -1,0 +1,1360 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#07090c">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<title>BKB — Basketball</title>
+<style>
+  :root { --ink:#c8d3e0; --dim:#7b8798; --line:#232936; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; background:#07090c; color:var(--ink);
+              font:13px/1.4 ui-monospace,Menlo,monospace; overflow:hidden; }
+  #wrap { position:fixed; inset:0; display:grid; place-items:center; overflow:hidden; }
+  canvas { display:block; image-rendering:pixelated; background:#0b1016; cursor:none;
+           max-width:100vw; max-height:100vh; touch-action:none; }
+  @media (pointer:coarse) { canvas { cursor:default; } }
+  #scan { position:absolute; inset:0; pointer-events:none; opacity:.14;
+          background:repeating-linear-gradient(0deg,#000 0 2px,transparent 2px 4px); }
+  #overlay { position:absolute; inset:0; display:grid; place-items:center;
+             background:rgba(6,8,11,.93); }
+  #overlay.hidden { display:none; }
+  .panel { width:min(860px,92vw); border:1px solid var(--line); background:#0f141b; padding:18px 20px; }
+  h1 { margin:0 0 2px; font-size:16px; letter-spacing:.18em; text-transform:uppercase; }
+  h1 small { color:var(--dim); letter-spacing:.04em; text-transform:none; font-weight:400; }
+  .row { display:grid; grid-template-columns:110px 1fr; gap:10px; align-items:center; margin:10px 0; }
+  .lbl { color:var(--dim); font-size:11px; letter-spacing:.12em; text-transform:uppercase; }
+  select, button { font:inherit; background:#141a22; color:var(--ink);
+                   border:1px solid var(--line); padding:6px 8px; }
+  button.primary { background:#1d3a2a; border-color:#2f6b47; }
+  .hint { color:var(--dim); font-size:11px; margin-top:10px; line-height:1.6; }
+  #rotate { position:fixed; inset:0; display:none; place-items:center; text-align:center;
+            background:#07090c; color:var(--dim); font-size:12px; letter-spacing:.14em;
+            text-transform:uppercase; padding:28px; z-index:9; line-height:2; }
+  @media (orientation:portrait) and (max-width:760px) {
+    #rotate { display:grid; } #wrap { display:none; }
+  }
+</style></head>
+<body>
+<div id="rotate">Rotate your phone<br><span style="letter-spacing:.04em;text-transform:none">
+These are widescreen games — they need the long edge of the screen.</span></div>
+<div id="wrap">
+  <canvas id="game" width="960" height="600"></canvas>
+  <div id="scan"></div>
+  <div id="overlay">
+    <div class="panel">
+      <h1>BKB <small>— Basketball · 3-on-3</small></h1>
+      <div class="row"><span class="lbl">Home</span><select id="home"></select></div>
+      <div class="row"><span class="lbl">Away</span><select id="away"></select></div>
+      <div class="row"><span class="lbl">Mode</span>
+        <select id="mode">
+          <option value="cpu">1 player vs CPU</option>
+          <option value="two">2 players, this keyboard</option>
+          <option value="cvc">CPU vs CPU — watch</option>
+        </select></div>
+      <div class="row"><span class="lbl">Rules</span>
+        <select id="era">
+          <option value="modern">Modern (24s shot clock)</option>
+          <option value="1980">1980 (no shot clock in college style)</option>
+        </select></div>
+      <div class="row"><span class="lbl"></span><button class="primary" id="kick">Tip off</button></div>
+      <div class="hint">
+        P1 arrows + <b>Space</b> shoot / <b>jump</b> · <b>E</b> pass · <b>Shift</b> sprint<br>
+        P2 W A S D + <b>F</b> shoot / jump · <b>R</b> pass · <b>G</b> sprint<br>
+        <b>P</b> pause · <b>M</b> mute
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+"use strict";
+const BUILD = "BKB v0.2.6";
+const TEAMS = [
+{
+"n": "Atlanta Hawks",
+"c": "Atlanta, GA",
+"a": "#BA0C2F",
+"b": "#D7FF00"
+},
+{
+"n": "Boston Celtics",
+"c": "Boston, MA",
+"a": "#006747",
+"b": "#FFC72C"
+},
+{
+"n": "Brooklyn Nets",
+"c": "Brooklyn, NY",
+"a": "#101820",
+"b": "#FFFFFF"
+},
+{
+"n": "Charlotte Hornets",
+"c": "Charlotte, NC",
+"a": "#006778",
+"b": "#4B2E83"
+},
+{
+"n": "Chicago Bulls",
+"c": "Chicago, IL",
+"a": "#BA0C2F",
+"b": "#101820"
+},
+{
+"n": "Cleveland Cavaliers",
+"c": "Cleveland, OH",
+"a": "#7A2A3A",
+"b": "#FFB81C"
+},
+{
+"n": "Dallas Mavericks",
+"c": "Dallas, TX",
+"a": "#003DA5",
+"b": "#0C2340"
+},
+{
+"n": "Denver Nuggets",
+"c": "Denver, CO",
+"a": "#0C2340",
+"b": "#FFB81C"
+},
+{
+"n": "Detroit Pistons",
+"c": "Detroit, MI",
+"a": "#BA0C2F",
+"b": "#003DA5"
+},
+{
+"n": "Golden State Warriors",
+"c": "San Francisco, CA",
+"a": "#003DA5",
+"b": "#FFC72C"
+},
+{
+"n": "Houston Rockets",
+"c": "Houston, TX",
+"a": "#BA0C2F",
+"b": "#101820"
+},
+{
+"n": "Indiana Pacers",
+"c": "Indianapolis, IN",
+"a": "#0C2340",
+"b": "#FFB81C"
+},
+{
+"n": "Los Angeles Clippers",
+"c": "Los Angeles, CA",
+"a": "#BA0C2F",
+"b": "#003DA5"
+},
+{
+"n": "Los Angeles Lakers",
+"c": "Los Angeles, CA",
+"a": "#4B2E83",
+"b": "#FFC72C"
+},
+{
+"n": "Memphis Grizzlies",
+"c": "Memphis, TN",
+"a": "#0C2340",
+"b": "#5C88C5"
+},
+{
+"n": "Miami Heat",
+"c": "Miami, FL",
+"a": "#8A1538",
+"b": "#101820"
+},
+{
+"n": "Milwaukee Bucks",
+"c": "Milwaukee, WI",
+"a": "#004F32",
+"b": "#F2E8D5"
+},
+{
+"n": "Minnesota Timberwolves",
+"c": "Minneapolis, MN",
+"a": "#003DA5",
+"b": "#006747"
+},
+{
+"n": "New Orleans Pelicans",
+"c": "New Orleans, LA",
+"a": "#0C2340",
+"b": "#FFB81C"
+},
+{
+"n": "New York Knicks",
+"c": "New York, NY",
+"a": "#003DA5",
+"b": "#E35205"
+},
+{
+"n": "Oklahoma City Thunder",
+"c": "Oklahoma City, OK",
+"a": "#003DA5",
+"b": "#E35205"
+},
+{
+"n": "Orlando Magic",
+"c": "Orlando, FL",
+"a": "#003DA5",
+"b": "#A5ACAF"
+},
+{
+"n": "Philadelphia 76ers",
+"c": "Philadelphia, PA",
+"a": "#003DA5",
+"b": "#BA0C2F"
+},
+{
+"n": "Phoenix Suns",
+"c": "Phoenix, AZ",
+"a": "#4B2E83",
+"b": "#E35205"
+},
+{
+"n": "Portland Trail Blazers",
+"c": "Portland, OR",
+"a": "#BA0C2F",
+"b": "#101820"
+},
+{
+"n": "Sacramento Kings",
+"c": "Sacramento, CA",
+"a": "#4B2E83",
+"b": "#A5ACAF"
+},
+{
+"n": "San Antonio Spurs",
+"c": "San Antonio, TX",
+"a": "#101820",
+"b": "#A5ACAF"
+},
+{
+"n": "Toronto Raptors",
+"c": "Toronto, ON",
+"a": "#BA0C2F",
+"b": "#101820"
+},
+{
+"n": "Utah Jazz",
+"c": "Salt Lake City, UT",
+"a": "#0C2340",
+"b": "#FFB81C"
+},
+{
+"n": "Washington Wizards",
+"c": "Washington, D.C.",
+"a": "#BA0C2F",
+"b": "#0C2340"
+}
+];
+
+// ---------------------------------------------------------------- the season
+// A simple bracket: eight clubs, three rounds, winners meet winners. In watch mode the games run
+// back to back without anyone pressing anything, and the bracket is drawn between them.
+const Season = (() => {
+  const SIZE = 8;
+  let pool = [], round = 0, fixtures = [], results = [], champion = null;
+  const shuffle = (a) => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
+  const ROUND_NAME = ['QUARTER-FINALS', 'SEMI-FINALS', 'FINAL'];
+
+  function start(all) {
+    pool = shuffle(all.map((_, i) => i)).slice(0, SIZE);
+    round = 0; results = []; champion = null;
+    fixtures = [];
+    for (let i = 0; i < pool.length; i += 2) fixtures.push({ home: pool[i], away: pool[i + 1], score: null, winner: null });
+  }
+  function record(home, away, score, winner) {
+    const f = fixtures.find(x => x.home === home && x.away === away && x.score === null);
+    if (f) { f.score = score; f.winner = winner; }
+    results.push({ round, home, away, score, winner });
+  }
+  function next() {
+    const pending = fixtures.find(f => f.score === null);
+    if (pending) return pending;
+    // round complete: seed the next one from the winners
+    const winners = fixtures.map(f => f.winner);
+    if (winners.length === 1) { champion = winners[0]; return null; }
+    round += 1;
+    fixtures = [];
+    for (let i = 0; i < winners.length; i += 2) fixtures.push({ home: winners[i], away: winners[i + 1], score: null, winner: null });
+    return fixtures[0];
+  }
+  return {
+    start, record, next,
+    get champion() { return champion; },
+    get round() { return round; },
+    get roundName() { return ROUND_NAME[round] || 'FINAL'; },
+    get fixtures() { return fixtures; },
+    get results() { return results; },
+    get done() { return champion !== null; },
+  };
+})();
+
+// ---------------------------------------------------------------- the court
+// Feet. 94 x 50, basket centres 5.25 ft in from each baseline, hoop 10 ft up.
+const COURT = { L: 94, W: 50, rimX: 5.25, rimY: 25, rimR: 1.1, arcR: 23.75, hoopZ: 10 };
+const DT = 1 / 60;
+const QUARTER_SECONDS = 120;
+const SHOT_CLOCK = 24;
+
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const rngOf = (seed) => { let a = seed >>> 0; return () => {
+  a |= 0; a = a + 0x6D2B79F5 | 0;
+  let t = Math.imul(a ^ a >>> 15, 1 | a);
+  t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+  return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
+
+// Each side attacks its own hoop. Team 0 shoots at the right rim, team 1 at the left.
+const hoopFor = (side) => side === 0 ? { x: COURT.L - COURT.rimX, y: COURT.rimY } : { x: COURT.rimX, y: COURT.rimY };
+
+function newGame(homeIdx, awayIdx, era, seed) {
+  const g = {
+    era, seed: seed >>> 0, rng: rngOf(seed),
+    teams: [homeIdx, awayIdx],
+    score: [0, 0], quarter: 1, clock: QUARTER_SECONDS, shotClock: SHOT_CLOCK,
+    pos: 0, phase: 'live', phaseT: 0, msg: '', msgT: 0,
+    players: [], particles: [], ball: { x: COURT.L / 2, y: COURT.W / 2, z: 0, holder: null, flight: null },
+    stats: [{ fg: 0, fga: 0, reb: 0 }, { fg: 0, fga: 0, reb: 0 }],
+    paused: false, over: false, winner: -1, possT: 0,
+  };
+  setup(g, 0);
+  return g;
+}
+
+function setup(g, possSide) {
+  g.pos = possSide;
+  g.players = [];
+  const add = (side, role, x, y, speed) => g.players.push({
+    side, role, x, y, sx: x, sy: y, vx: 0, vy: 0, z: 0, vz: 0, speed, hit: 0, hasBall: false, outSign: y > COURT.W / 2 ? 1 : -1,
+  });
+  const attack = (side) => side === 0 ? 1 : -1;         // which way this side moves
+  const mid = COURT.L / 2, midY = COURT.W / 2;
+  // offence: point guard with the ball, a wing and a post
+  const o = possSide, d = 1 - possSide, dir = attack(o);
+  // five a side: point, shooting guard, small forward, power forward, centre
+  add(o, 'PG', mid - dir * 8, midY, 9.4);
+  add(o, 'SG', mid - dir * 4, midY + 13, 9.2);
+  add(o, 'SF', mid - dir * 4, midY - 13, 9.0);
+  add(o, 'PF', mid + dir * 1, midY + 7, 8.7);
+  add(o, 'C',  mid + dir * 3, midY - 5, 8.4);
+  // and five to guard them, each between his man and the hoop
+  add(d, 'DG', mid - dir * 6, midY, 8.7);
+  add(d, 'DW', mid - dir * 2, midY + 13, 8.6);
+  add(d, 'DX', mid - dir * 2, midY - 13, 8.5);
+  add(d, 'DY', mid + dir * 3, midY + 7, 8.3);
+  add(d, 'DZ', mid + dir * 5, midY - 5, 8.1);
+  g.ball.x = mid - dir * 6; g.ball.y = midY; g.ball.z = 3; g.ball.holder = 'PG'; g.ball.flight = null;
+  g.shotClock = SHOT_CLOCK; g.possT = 0;
+  g.phase = 'live'; g.phaseT = 0;
+}
+
+// ---------------------------------------------------------------- helpers
+const carrierOf = (g) => g.ball.holder ? g.players.find(p => p.role === g.ball.holder) : null;
+const byRole = (g, role) => g.players.find(p => p.role === role);
+function say(g, text, secs = 1.8) { g.msg = text; g.msgT = secs; }
+
+function blood(g, x, y, n = 6) {          // a hard foul still gets a little colour
+  for (let i = 0; i < n; i++) {
+    const a = g.rng() * Math.PI * 2, s = 2 + g.rng() * 3;
+    g.particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s,
+                       life: .4 + g.rng() * .4, max: .8, r: .06 + g.rng() * .07 });
+  }
+}
+
+// ---------------------------------------------------------------- shots
+function shoot(g, shooter) {
+  const hoop = hoopFor(shooter.side);
+  const d = Math.hypot(shooter.x - hoop.x, shooter.y - hoop.y);
+  const guard = nearestTo(g, shooter, 1 - shooter.side);
+  const pressure = guard ? Math.max(0, 3.5 - dist(guard, shooter)) : 0;
+  const three = d > COURT.arcR;
+  // point value by distance, then the chance: close is easy, deep is not, a hand in the face hurts
+  let p = d < 4 ? 0.82 : d < 10 ? 0.62 : d < 18 ? 0.48 : d < COURT.arcR ? 0.42 : 0.34;
+  p -= pressure * 0.05;
+  p = clamp(p, 0.08, 0.92);
+  g.stats[shooter.side].fga++;
+  box(g, shooter.side, shooter.role, 'fga');
+  if (three) box(g, shooter.side, shooter.role, 'tpa');
+  g.lastShot = { side: shooter.side, role: shooter.role };
+  g.ball.holder = null;
+  g.ball.flight = { kind: 'shot', x: shooter.x, y: shooter.y,
+                    tx: hoop.x, ty: hoop.y, t: 0, travel: clamp(d / 26, .35, 1.0),
+                    make: g.rng() < p, value: three ? 3 : 2, side: shooter.side, d };
+  say(g, three ? 'THREE' : 'SHOT', .6);
+}
+
+function nearestTo(g, p, side) {
+  let best = null, bd = 1e9;
+  for (const q of g.players) if (q.side === side) {
+    const d = dist(p, q); if (d < bd) { bd = d; best = q; }
+  }
+  return best;
+}
+
+function giveTo(g, role, side) {
+  g.ball.holder = role; g.ball.flight = null; g.ball.z = 3;
+  const p = g.players.find(q => q.role === role && q.side === side);
+  if (p) { g.ball.x = p.x; g.ball.y = p.y; }
+}
+
+// A pass is a flight you can see, not a teleport: the ball leaves the hand, arcs, and lands
+// somewhere a defender can get to it.
+function passTo(g, from, mate) {
+  const d = dist(from, mate);
+  g.ball.holder = null;
+  g.ball.flight = { kind: 'pass', x: from.x, y: from.y, tx: mate.x, ty: mate.y, t: 0,
+                    travel: clamp(d / 45, .18, .7), to: mate.role, side: from.side };
+  say(g, 'PASS', .4);
+}
+
+function turnover(g, why) {
+  say(g, why, 1.6);
+  setup(g, 1 - g.pos);
+  g.phase = 'inbound'; g.phaseT = 0;
+}
+
+function scoreBasket(g, value, side) {
+  g.score[side] += value;
+  const shooter = g.lastShot && g.lastShot.side === side ? g.lastShot.role : null;
+  if (shooter) {
+    box(g, side, shooter, 'fgm');
+    box(g, side, shooter, 'pts', value);
+    if (value === 3) box(g, side, shooter, 'tpm');
+    const passer = g.lastPass && g.lastPass.side === side ? g.lastPass.role : null;
+    if (passer && passer !== shooter) box(g, side, passer, 'ast');
+  }
+  sfx(g, 'score');
+  g.stats[side].fg++;
+  say(g, value === 3 ? 'THREE!' : 'BASKET', 1.4);
+  g.phase = 'made'; g.phaseT = 0; g.madeSide = side;
+}
+
+// ---------------------------------------------------------------- movement
+function step(g, dt, inputs) {
+  if (g.paused || g.over) return;
+  g.phaseT += dt;
+  if (g.msgT > 0) g.msgT -= dt;
+
+  // every minute and a half or so, and only when play is stopped, the booth reads a
+  // concession line. It never talks over the action.
+  g.promo = (g.promo || 0) + dt;
+  if (g.promo > 55 + g.rng() * 40 && !['live', 'pitch', 'batted', 'kick'].includes(g.phase)) {
+    g.promo = 0;
+    comment(g, 'promo');
+  }
+  for (const q of g.particles) { q.x += q.vx * dt; q.y += q.vy * dt; q.vy -= 6 * dt; q.life -= dt; }
+  g.particles = g.particles.filter(q => q.life > 0);
+
+  if (g.phase === 'made') {
+    if (g.phaseT > 1.1) { setup(g, 1 - g.madeSide); g.phase = 'inbound'; g.phaseT = 0; }
+    return;
+  }
+  if (g.phase === 'inbound') {
+    if (g.phaseT > 0.7) { g.phase = 'live'; g.phaseT = 0; g.shotClock = g.era === '1980' ? 999 : SHOT_CLOCK; }
+    return;
+  }
+
+  // clock and shot clock
+  g.clock = Math.max(0, g.clock - dt * 2.2);
+  g.possT += dt;
+  if (g.era !== '1980') {
+    g.shotClock = Math.max(0, g.shotClock - dt);
+    if (g.shotClock <= 0) { say(g, 'SHOT CLOCK', 1.8);
+      if (carrier) box(g, carrier.side, carrier.role, 'tov'); comment(g, 'violation'); turnover(g, 'VIOLATION'); return; }
+  }
+
+  let carrier = carrierOf(g);
+  movePlayers(g, dt, inputs, carrier);
+
+  // any side without a controller thinks for itself, right here in the sim
+  for (const side of [0, 1]) {
+    if (inputs[side]) continue;
+    const c = carrierOf(g);
+    if (!c || c.side !== side) continue;
+    const call = aiOffense(g, c, c);
+    if (call.act === 'shoot') { shoot(g, c); return; }
+    if (call.act === 'pass' && g.rng() < 0.35 * dt) {        // a pass every few seconds at most
+      const mate = g.players.filter(q => q.side === side && q !== c)
+        .sort((a, b) => dist(a, hoopFor(side)) - dist(b, hoopFor(side)))[0];
+      if (mate) { g.lastPass = { side: c.side, role: c.role }; passTo(g, c, mate); }
+      return;
+    }
+  }
+  carrier = carrierOf(g);
+
+  if (g.ball.flight) {
+    const f = g.ball.flight; f.t += dt;
+    const k = Math.min(1, f.t / f.travel);
+    g.ball.x = f.x + (f.tx - f.x) * k;
+    g.ball.y = f.y + (f.ty - f.y) * k;
+    g.ball.z = 3 + Math.sin(k * Math.PI) * (f.kind === 'shot' ? (COURT.hoopZ - 3) : 2.6);
+
+    // a leaping defender can bat the ball down
+    const swat = g.players.find(q => q.side !== f.side && q.z > 1.5 && dist(q, g.ball) < 1.8);
+    if (swat) {
+      g.ball.flight = null; g.ball.z = 0;
+      g.pos = swat.side; giveTo(g, swat.role, swat.side);
+      sfx(g, 'block');
+      box(g, swat.side, swat.role, 'blk');
+      comment(g, 'block');
+      say(g, f.kind === 'shot' ? 'BLOCKED!' : 'DEFLECTED', 1.2);
+      g.shotClock = g.era === '1980' ? 999 : SHOT_CLOCK;
+      return;
+    }
+
+    if (f.kind === 'pass' && k >= 1) {
+      const mate = g.players.find(q => q.role === f.to && q.side === f.side);
+      const thief = g.players.filter(q => q.side !== f.side).sort((a, b) => dist(a, g.ball) - dist(b, g.ball))[0];
+      if (thief && dist(thief, g.ball) < 1.7 && g.rng() < 0.45) {
+        g.pos = thief.side; giveTo(g, thief.role, thief.side); say(g, 'STOLEN', 1.0);
+      } else if (mate) {
+        giveTo(g, mate.role, mate.side);
+      }
+      return;
+    }
+
+    if (f.kind === 'shot' && k >= 1) {
+      g.ball.flight = null; g.ball.z = 0;
+      if (f.make) { sfx(g, 'swish'); comment(g, f.value === 3 ? 'three' : 'basket', TEAMS[g.teams[f.side]].n); scoreBasket(g, f.value, f.side); }
+      else {
+        sfx(g, 'clank');
+        if (g.rng() < 0.5) comment(g, 'miss');
+        say(g, 'OFF THE RIM', .8);
+        // a live rebound: the ball drops and the nearest man takes it
+        g.ball.x = f.tx + (g.rng() - .5) * 4; g.ball.y = f.ty + (g.rng() - .5) * 4;
+        const chasers = g.players.filter(p => p.side !== f.side);
+        const reb = chasers.sort((a, b) => dist(a, g.ball) - dist(b, g.ball))[0];
+        if (reb) { g.pos = reb.side; giveTo(g, reb.role, reb.side); g.stats[reb.side].reb++;
+          box(g, reb.side, reb.role, (g.ball.x > COURT.L / 2) === (reb.side === 0) ? 'oreb' : 'dreb'); g.shotClock = g.era === '1980' ? 999 : SHOT_CLOCK; say(g, 'REBOUND', .8); }
+      }
+    }
+    return;
+  }
+
+  if (carrier) { g.ball.x = carrier.x; g.ball.y = carrier.y; }
+
+  // a steal is a defender arriving on the handler
+  if (carrier) {
+    for (const q of g.players) {
+      if (q.side === carrier.side) continue;
+      const hoop = hoopFor(carrier.side);
+      const inFront = Math.hypot(q.x - hoop.x, q.y - hoop.y) < Math.hypot(carrier.x - hoop.x, carrier.y - hoop.y);
+      // A steal needs the defender in FRONT of his man and the possession to have settled.
+      // Without the cooldown a defender standing next to the handler stripped him every second,
+      // so nobody ever advanced the ball.
+      if (inFront && g.possT > 1.2 && dist(q, carrier) < 1.4 && g.rng() < 0.12 * dt) {
+        g.pos = q.side; giveTo(g, q.role, q.side);
+        box(g, q.side, q.role, 'stl');
+        if (carrier) box(g, carrier.side, carrier.role, 'tov');
+        say(g, 'STOLEN', 1.0); comment(g, 'steal'); g.shotClock = g.era === '1980' ? 999 : SHOT_CLOCK;
+        return;
+      }
+    }
+    // out of bounds
+    if (carrier.x < 0 || carrier.x > COURT.L || carrier.y < 0 || carrier.y > COURT.W) {
+      turnover(g, 'OUT OF BOUNDS'); return;
+    }
+  }
+
+  if (g.clock <= 0) endQuarter(g);
+}
+
+// Bodies are solid. Two men cannot occupy the same yard: they push apart, and both lose speed
+// while they are in contact — which is what makes a line of scrimmage feel like one.
+function resolveBodies(g, radius) {
+  const ps = g.players;
+  for (let i = 0; i < ps.length; i++) {
+    const a = ps[i];
+    for (let j = i + 1; j < ps.length; j++) {
+      const b = ps[j];
+      if ((a.z || 0) > 1.2 || (b.z || 0) > 1.2) continue;   // a man in the air clears the pile
+      let dx = b.x - a.x, dy = b.y - a.y;
+      let d = Math.hypot(dx, dy);
+      if (d < 1e-6) { dx = 0.01; dy = 0.01; d = 0.014; }
+      if (d >= radius) continue;
+      const push = (radius - d) * 0.5, nx = dx / d, ny = dy / d;
+      a.x -= nx * push; a.y -= ny * push;
+      b.x += nx * push; b.y += ny * push;
+      a.vx *= 0.82; a.vy *= 0.82;          // grinding, not gliding
+      b.vx *= 0.82; b.vy *= 0.82;
+      a.contact = 1; b.contact = 1;
+    }
+  }
+}
+
+function movePlayers(g, dt, inputs, carrier) {
+  for (const q of g.players) q.contact = 0;
+  for (const p of g.players) {
+    const human = inputs[p.side];
+    const mine = human && p === (carrier ? carrier : nearestTo(g, g.ball, p.side));
+    let ax = 0, ay = 0, sprint = false;
+    if (mine) { ax = human.x; ay = human.y; sprint = human.sprint; }
+    else {
+      if (p.side === g.pos) {
+        const drive = aiOffense(g, p, carrier);
+        ax = drive.x; ay = drive.y; sprint = drive.sprint;
+      } else {
+        const mark = aiDefense(g, p, carrier);
+        ax = mark.x; ay = mark.y; sprint = mark.sprint;
+      }
+    }
+    // vertical: a jump leaves the floor and gravity settles it again
+    if (p.vz || p.z) {
+      p.vz -= 26 * dt;
+      p.z = Math.max(0, p.z + p.vz * dt);
+      if (p.z === 0) p.vz = 0;
+    }
+    const mag = Math.hypot(ax, ay), len = mag || 1;
+    const sp = p.speed * Math.min(1, mag) * (sprint ? 1.12 : 1) * (p.contact ? 0.7 : 1);
+    p.vx = (ax / len) * sp; p.vy = (ay / len) * sp;
+    p.x = clamp(p.x + p.vx * dt, -2, COURT.L + 2);
+    p.y = clamp(p.y + p.vy * dt, -2, COURT.W + 2);
+  resolveBodies(g, 1.7);
+  }
+}
+
+function aiOffense(g, p, carrier) {
+  const hoop = hoopFor(p.side);
+  if (carrier && carrier === p) {
+    const d = dist(p, hoop);
+    const guard = nearestTo(g, p, 1 - p.side);
+    const pressured = guard && dist(guard, p) < 2.2;
+    // shoot when close, or when the clock is running out
+    // Take the shot: when the clock demands it, when he has a step, or when he is at the rim.
+    // Shoot by distance, not by how open he is. Defenders are on him all night now; waiting for
+    // daylight meant eleven shots a game. The shot's accuracy already pays for the pressure.
+    const urge = d < 8 ? 1.5 : d < 16 ? 0.9 : d < 23 ? 0.45 : 0.08;
+    if (g.shotClock < 6 || g.rng() < urge / 60) return { x: 0, y: 0, act: 'shoot' };   // once per tick
+    // otherwise drive at the rim, shading away from the defender
+    const dx = hoop.x - p.x, dy = hoop.y - p.y, dd = Math.hypot(dx, dy) || 1;
+    const away = guard ? Math.sign(p.y - guard.y) || 1 : 0;
+    return { x: dd > 6 ? dx / dd : 0, y: (dy / dd) * 0.7 + away * 0.3, sprint: !pressured };
+  }
+  // off the ball: spread out, cut to the rim when the handler is pressured
+  const SPOT = { PG: [16, 0], SG: [10, 12], SF: [10, -12], PF: [5, 6], C: [3, -3] }[p.role] || [12, 0];
+  const spotX = hoop.x - (p.side === 0 ? SPOT[0] : -SPOT[0]);
+  const spotY = COURT.W / 2 + SPOT[1];
+  const dx = spotX - p.x, dy = spotY - p.y, dd = Math.hypot(dx, dy) || 1;
+  return { x: dx / dd, y: dy / dd, sprint: dd > 4 };
+}
+
+// Man-to-man, with help. Everyone guards his assignment — not the ball — and stands between
+// his man and the hoop. The previous version sent all five at the ball handler, which is why he
+// had a foot of space and every one of his team-mates was wide open.
+function aiDefense(g, p, carrier) {
+  const hoop = hoopFor(1 - p.side);
+  // Pair by ORDER, not by name. After a rebound the man with the ball may be a defender by
+  // role, so a name-based lookup found nobody and every defender fell back to chasing the ball.
+  const off = g.players.filter(q => q.side === g.pos).sort((a, b) => a.role.localeCompare(b.role));
+  const def = g.players.filter(q => q.side !== g.pos).sort((a, b) => a.role.localeCompare(b.role));
+  const man = off[def.indexOf(p)] || carrier;
+  if (!man) return { x: 0, y: 0 };
+  const onBall = man === carrier;
+  const gx = hoop.x - man.x, gy = hoop.y - man.y, gd = Math.hypot(gx, gy) || 1;
+  const cushion = onBall ? 2.2 : 3.0;                 // feet off your man — tight enough to contest
+  const tx = man.x + (gx / gd) * cushion, ty = man.y + (gy / gd) * cushion;
+  const dx = tx - p.x, dy = ty - p.y, dd = Math.hypot(dx, dy) || 1;
+  let ax = dx / dd, ay = dy / dd;
+  // sag toward the ball when your man is not a threat
+  const ballx = g.ball.x - p.x, bally = g.ball.y - p.y, bd = Math.hypot(ballx, bally) || 1;
+  const farFromBall = Math.hypot(g.ball.x - man.x, g.ball.y - man.y) > 22;
+  const help = !onBall && farFromBall ? 0.18 : 0.05;   // a step of help, not a zone
+  ax += (ballx / bd) * help; ay += (bally / bd) * help;
+  return { x: ax, y: ay, sprint: dd > 3 };
+}
+
+function endQuarter(g) {
+  if (g.quarter === 'OT') {
+    if (g.score[0] === g.score[1]) { g.clock = 60; setup(g, 0); return; }   // keep playing
+    g.over = true; g.phase = 'over'; g.winner = g.score[0] > g.score[1] ? 0 : 1;
+    return;
+  }
+  if (g.quarter >= 4) {
+    if (g.score[0] === g.score[1]) { g.quarter = 'OT'; g.clock = 60; setup(g, 0); return; }
+    g.over = true; g.phase = 'over';
+    g.winner = g.score[0] > g.score[1] ? 0 : 1;
+    return;
+  }
+  sfx(g, 'buzzer');
+  comment(g, 'quarter');
+  g.quarter += 1; g.clock = QUARTER_SECONDS;
+  setup(g, g.quarter % 2 === 0 ? 1 : 0);
+}
+
+
+// ---------------------------------------------------------------- sound
+// No assets: square and sine blips for events, filtered noise for hits and for the crowd. The
+// simulation never touches the audio graph — it queues names into g.sfx and the render loop plays
+// them, so the game still runs headless.
+const Sound = (() => {
+  let ac = null, master = null, crowdGain = null, muted = false, started = false;
+  const cap = () => typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext);
+  function ensure() {
+    if (ac || !cap()) return ac;
+    try {
+      ac = new (window.AudioContext || window.webkitAudioContext)();
+    } catch (e) { ac = null; return null; }
+    master = ac.createGain(); master.gain.value = muted ? 0 : 0.45; master.connect(ac.destination);
+    return ac;
+  }
+  function tone(freq, dur, type = 'square', gain = 0.22, to = null) {
+    if (!ensure() || muted) return;
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, ac.currentTime);
+    if (to) o.frequency.exponentialRampToValueAtTime(Math.max(40, to), ac.currentTime + dur);
+    g.gain.setValueAtTime(0.0001, ac.currentTime);
+    g.gain.exponentialRampToValueAtTime(gain, ac.currentTime + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + dur);
+    o.connect(g); g.connect(master); o.start(); o.stop(ac.currentTime + dur + 0.03);
+  }
+  function noise(dur, cut, gain = 0.3, type = 'lowpass') {
+    if (!ensure() || muted) return;
+    const n = Math.max(1, Math.floor(ac.sampleRate * dur));
+    const buf = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+    const src = ac.createBufferSource(); src.buffer = buf;
+    const f = ac.createBiquadFilter(); f.type = type; f.frequency.value = cut;
+    const g = ac.createGain(); g.gain.value = gain;
+    src.connect(f); f.connect(g); g.connect(master); src.start();
+  }
+  function crowd(level = 0.03) {
+    if (!ensure() || started) return; started = true;
+    const n = ac.sampleRate * 2, buf = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * 0.6;
+    const src = ac.createBufferSource(); src.buffer = buf; src.loop = true;
+    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 600;
+    crowdGain = ac.createGain(); crowdGain.gain.value = level;
+    src.connect(lp); lp.connect(crowdGain); crowdGain.connect(master); src.start();
+  }
+  function cheer(level = 0.16) {
+    if (!ensure() || muted) return;
+    if (crowdGain) {
+      const t = ac.currentTime;
+      crowdGain.gain.cancelScheduledValues(t);
+      crowdGain.gain.setValueAtTime(crowdGain.gain.value, t);
+      crowdGain.gain.linearRampToValueAtTime(level, t + 0.12);
+      crowdGain.gain.linearRampToValueAtTime(0.03, t + 2.4);
+    }
+    noise(1.5, 1500, 0.1, 'bandpass');
+  }
+  function play(name) {
+    switch (name) {
+      // shared
+      case 'whistle': tone(2100, 0.12, 'sine', 0.16, 1900); setTimeout(() => tone(2000, 0.1, 'sine', 0.14), 130); break;
+      case 'buzzer':   tone(150, 0.55, 'sawtooth', 0.2, 120); break;
+      case 'score':    tone(523, .1, 'square', .2); setTimeout(() => tone(659, .1, 'square', .2), 90);
+                       setTimeout(() => tone(784, .16, 'square', .22), 180); cheer(.18); break;
+      // football
+      case 'snap':     tone(240, 0.05, 'square', 0.16, 180); break;
+      case 'tackle':   noise(0.09, 320, 0.28); tone(90, 0.07, 'square', 0.18, 60); break;
+      case 'bighit':   noise(0.18, 260, 0.4); tone(70, 0.14, 'sawtooth', 0.22, 45); break;
+      // basketball
+      case 'bounce':   tone(150, 0.06, 'sine', 0.18, 110); break;
+      case 'swish':    noise(0.22, 2600, 0.16, 'highpass'); break;
+      case 'clank':    tone(420, 0.09, 'square', 0.2, 300); noise(0.08, 1800, 0.12, 'bandpass'); break;
+      case 'block':    noise(0.1, 900, 0.26); tone(200, 0.08, 'square', 0.16, 140); break;
+      // baseball
+      case 'crack':    noise(0.06, 2200, 0.34, 'bandpass'); tone(300, 0.05, 'square', 0.18, 200); break;
+      case 'pop':      tone(180, 0.07, 'sine', 0.2, 120); break;
+      case 'hit':      noise(0.12, 1200, 0.18); break;
+      case 'hr':       noise(0.2, 2200, 0.3, 'bandpass'); setTimeout(() => cheer(.22), 250); break;
+      case 'strike':   tone(700, 0.07, 'square', 0.2, 500); break;
+      case 'ball':     tone(320, 0.07, 'square', 0.18, 260); break;
+    }
+  }
+  function setMuted(v) { muted = v; if (master) master.gain.value = v ? 0 : 0.45; }
+  return { ensure, crowd, cheer, play, setMuted,
+           toggle() { setMuted(!muted); return muted; }, get muted() { return muted; } };
+})();
+
+function sfx(g, name) {
+  const q = g.sfx || (g.sfx = []);
+  if (q.length < 24) q.push(name);       // a headless run never drains it
+}
+
+
+// ---------------------------------------------------------------- the booth
+// Two voices: a verbose play-by-play man and a folksy colour man. Lines are drawn on screen and
+// spoken with the browser's own speech synthesis, pitched differently so the pair is
+// distinguishable. Everything is guarded: no speechSynthesis means text only, never a crash.
+const Booth = (() => {
+  let on = true, pumping = false, queue = [], lastLine = '', lastWho = '';
+  const canSpeak = () => typeof window !== 'undefined' && 'speechSynthesis' in window
+                        && typeof window.SpeechSynthesisUtterance === 'function';
+  // Choosing a voice is most of how the booth sounds. The old picker took the first English voice
+  // in the list, which on espeak is whatever sorts first — often a novelty variant. This ranks
+  // them: US English first, MBROLA voices first among those (clearer than raw espeak), and any
+  // whisper/robot/child novelty well last.
+  const NOVELTY = /whisper|robot|klatt|child|kid|sing|hum|bad|old|fast/i;
+  function rankVoice(v) {
+    const lang = (v.lang || '').toLowerCase().replace('_', '-');
+    let sc = 0;
+    if (lang.startsWith('en-us')) sc += 8;
+    else if (lang.startsWith('en-gb')) sc += 5;
+    else if (lang.startsWith('en')) sc += 3;
+    if (/mbrola/i.test(v.name || '')) sc += 4;
+    if (/america|united states/i.test(v.name || '')) sc += 2;
+    if (/english/i.test(v.name || '')) sc += 1;
+    if (NOVELTY.test(v.name || '')) sc -= 8;
+    return sc;
+  }
+  function voiceFor(role) {
+    if (!canSpeak()) return null;
+    let vs = [];
+    try { vs = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang)); } catch (e) { vs = []; }
+    if (!vs.length) return null;
+    // the voice list repeats each language many times over; keep the best of each name
+    const seen = new Set(), ranked = [];
+    for (const v of vs.sort((a, b) => rankVoice(b) - rankVoice(a))) {
+      if (seen.has(v.name)) continue;
+      seen.add(v.name); ranked.push(v);
+    }
+    // two different voices for the two men in the booth, if the machine has them
+    return role === 'color' ? (ranked[1] || ranked[0]) : ranked[0];
+  }
+
+  // Broadcast booth by default: Cosell low and measured, Madden brighter and quicker, with a little
+  // variation line to line so it does not drone. Robot: flat, clipped, faster.
+  let style = 'broadcast';
+  function settings(role) {
+    if (style === 'robot') return { pitch: role === 'color' ? 0.7 : 0.45, rate: 1.15, jit: 0 };
+    return role === 'color' ? { pitch: 1.10, rate: 1.04, jit: 0.05 }
+                            : { pitch: 0.78, rate: 0.94, jit: 0.04 };
+  }
+  function speak(entry) {
+    if (!canSpeak()) return;
+    const u = new SpeechSynthesisUtterance(entry.text);
+    const v = voiceFor(entry.role);
+    if (v) u.voice = v;
+    u.pitch = entry.role === 'color' ? 1.15 : 0.8;
+    u.rate  = entry.role === 'color' ? 1.15 : 1.0;
+    u.volume = 0.95;
+    // No onend, no busy flag. An engine that never reports finishing used to silence the booth for
+    // the rest of the game after its first sentence — which is exactly what happened.
+    try {
+      if (speechSynthesis.paused) speechSynthesis.resume();
+      speechSynthesis.speak(u);
+    } catch (e) { /* one line lost is better than all of them */ }
+  }
+  // the queue advances on its own clock: a line every (its length + a breath), whatever the engine
+  function pump() {
+    if (pumping || !queue.length) return;
+    pumping = true;
+    const entry = queue.shift();
+    speak(entry);
+    setTimeout(() => { pumping = false; pump(); }, 900 + entry.text.length * 70);
+  }
+  // Browsers refuse to speak until the page has been touched, and Firefox populates its voice list
+  // asynchronously — both make the booth silent on a page that started itself. One silent utterance
+  // on the first real click or keypress arms it.
+  let unlocked = false;
+  // Arm the voice without speaking anything. A silent utterance sits in the engine's own queue;
+  // if the engine never finishes it, every real line waits behind it and nothing is ever heard —
+  // which is exactly what happened after I added one.
+  function unlock() {
+    if (unlocked || !canSpeak()) return;
+    unlocked = true;
+    try {
+      speechSynthesis.getVoices();
+      if (speechSynthesis.paused) speechSynthesis.resume();
+    } catch (e) {}
+  }
+  function voicesReady() {
+    if (!canSpeak()) return false;
+    try { return speechSynthesis.getVoices().length > 0; } catch (e) { return false; }
+  }
+
+  function say(text, role = 'pxp') {
+    lastLine = text; lastWho = role;
+    if (!on) return;
+    queue.push({ text, role });
+    if (queue.length > 3) queue.shift();     // stay near the action, never pile up
+    pump();
+  }
+  function toggle() {
+    on = !on;
+    if (!on && canSpeak()) { try { speechSynthesis.cancel(); } catch (e) {} }
+    queue = []; pumping = false;
+    return on;
+  }
+  return { say, toggle, unlock, voicesReady, get on() { return on; }, get line() { return lastLine; }, get who() { return lastWho; } };
+})();
+
+// A commentary table: each key holds [role, line] pairs. {A} and {B} are filled with the two teams.
+function comment(g, key, a, b) {
+  const table = COMMENTS[key];
+  if (!table || !table.length) return;
+  // The promo slot runs in order rather than at random, so the sponsored read leads every game
+  // and the phone number follows it, instead of being left to chance.
+  let idx;
+  if (key === 'promo') { idx = g.promoIdx || 0; g.promoIdx = (idx + 1) % table.length; }
+  else idx = Math.floor((g.rng ? g.rng() : Math.random()) * table.length);
+  const pick = table[idx];
+  const short = (v, d) => (v ? String(v).split(' ').pop() : d);
+  Booth.say(pick[1].replace(/\{A\}/g, short(a, 'the home side')).replace(/\{B\}/g, short(b, 'the visitors')), pick[0]);
+}
+
+
+const COMMENTS = {
+  // The booth sells a brat now and then. Kept to stoppages so it never talks over the action.
+  promo: [
+    ['pxp', "Today's game is brought to you by Performance Supply Depot — your source for supplies, when quality matters!"],
+    ['pxp', "Call Performance Supply Depot at 1-888-881-6834. That's one, five eights, one — six eight three four."],
+    ['color', "That's 1-888-881-6834. Write it down, folks. Quality matters."],
+    ['pxp', 'A word from the concourse: fresh bagels, cold beer, and brats off the grill, all game long.'],
+    ['color', 'Now here is a guy who never misses the brat stand. Get in line early, folks.'],
+    ['pxp', 'The concession stands are open — bagels baked this morning, beer on ice, brats on the fire.'],
+    ['color', 'Bagels, beer and brats. That is a balanced diet where I come from.'],
+    ['pxp', 'If you are feeling peckish, the stand behind section twelve has all three.'],
+  ],
+
+  basket: [
+    ['pxp', 'He buries it! Two for {A}.'],
+    ['color', 'Now here is a guy who can fill it up. Soft touch.'],
+  ],
+  three: [
+    ['pxp', 'From downtown — count it! Three points!'],
+    ['color', 'He is not afraid of that line. Let it fly.'],
+  ],
+  miss: [
+    ['pxp', 'Off the iron, and they are battling for the rebound.'],
+    ['color', 'Good look, bad bounce. That happens.'],
+  ],
+  block: [
+    ['color', 'I know that had to hurt!'],
+
+    ['pxp', 'Rejected! He sent that back where it came from!'],
+    ['color', 'Meet me at the rim, young fella.'],
+  ],
+  steal: [
+    ['pxp', 'He takes it away! Turnover, and the other way!'],
+    ['color', 'That is a pickpocket right there.'],
+  ],
+  violation: [
+    ['pxp', 'The shot clock expires — violation.'],
+  ],
+  quarter: [
+    ['pxp', 'End of the quarter, and both benches head for the huddle.'],
+  ],
+  final: [
+    ['pxp', 'That is the final horn. {A} gets the win.'],
+    ['color', 'Good hard game. Now somebody get me a soda.'],
+  ],
+};
+
+
+// ---------------------------------------------------------------- the box score
+// Same rule as the football book: a stat is written when the thing happens, against the man it
+// happened to. No reconstruction after the horn, and no column filled with a guess.
+const JERSEY = { PG: 3, SG: 11, SF: 23, PF: 32, C: 45, DG: 3, DW: 11, DX: 23, DY: 32, DZ: 45 };
+
+function box(g, side, role, field, n) {
+  const book = g.box || (g.box = { 0: {}, 1: {} });
+  const row = book[side][role] || (book[side][role] = {});
+  row[field] = (row[field] || 0) + (n === undefined ? 1 : n);
+}
+
+function boxRows(g, side) {
+  return Object.entries((g.box || {})[side] || {})
+    .map(([role, r]) => ({ team: TEAMS[g.teams[side]].n, role, jersey: JERSEY[role] || '', ...r }))
+    .sort((a, b) => a.role.localeCompare(b.role));
+}
+
+function boxCSV(g) {
+  const pct = (a, b) => (b ? ((100 * a / b).toFixed(1) + '%') : '—');
+  const all = [...boxRows(g, 0), ...boxRows(g, 1)];
+  const out = [];
+  out.push('BASKETBALL BOX SCORE');
+  out.push('Team,Player,Jersey,PTS,FGM,FGA,FG%,3PM,3PA,3P%,FTM,FTA,FT%,OREB,DREB,REB,AST,STL,BLK,TOV');
+  for (const r of all) {
+    if (!r.fga && !r.reb && !r.stl && !r.blk) continue;
+    out.push([r.team, r.role, r.jersey, r.pts || 0, r.fgm || 0, r.fga || 0, pct(r.fgm || 0, r.fga || 0),
+              r.tpm || 0, r.tpa || 0, pct(r.tpm || 0, r.tpa || 0), r.ftm || 0, r.fta || 0, pct(r.ftm || 0, r.fta || 0),
+              r.oreb || 0, r.dreb || 0, (r.oreb || 0) + (r.dreb || 0), r.ast || 0, r.stl || 0, r.blk || 0, r.tov || 0].join(','));
+  }
+  out.push('');
+  out.push('TEAM TOTALS');
+  out.push('Team,PTS,FGM,FGA,FG%,3PM,3PA,REB,AST,STL,BLK,TOV');
+  for (const side of [0, 1]) {
+    const rows = Object.values((g.box || {})[side] || {});
+    const sum = k => rows.reduce((a, r) => a + (r[k] || 0), 0);
+    out.push([TEAMS[g.teams[side]].n, sum('pts'), sum('fgm'), sum('fga'), pct(sum('fgm'), sum('fga')),
+              sum('tpm'), sum('tpa'), sum('oreb') + sum('dreb'), sum('ast'), sum('stl'), sum('blk'), sum('tov')].join(','));
+  }
+  out.push('');
+  out.push('Not tracked: MIN, +/- (no substitution clock), PF (no fouls modelled).');
+  return out.join('\n');
+}
+
+// ---------------------------------------------------------------- rendering
+const cv = document.getElementById('game');
+const ctx = cv.getContext('2d');
+// ---------------------------------------------------------------- fit to the screen
+// The drawing buffer matches the shape of the window instead of being nailed to 960x600, so a
+// phone gets a canvas it can actually read rather than a 960-pixel-wide image sliding off the edge.
+function fitCanvas() {
+  const pad = 0;
+  const availW = Math.max(240, window.innerWidth - pad);
+  const availH = Math.max(180, window.innerHeight - pad);
+  const aspect = 960 / 600;
+  let w = availW, h = Math.round(w / aspect);
+  if (h > availH) { h = availH; w = Math.round(h * aspect); }
+  w = Math.min(w, 1280); h = Math.min(h, 800);
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+}
+addEventListener('resize', fitCanvas);
+addEventListener('orientationchange', () => setTimeout(fitCanvas, 120));
+fitCanvas();
+
+let VIEW = { scale: 8, camX: 47 };
+
+function drawCourt(g) {
+  const s = VIEW.scale, W = cv.width, H = cv.height;
+  ctx.fillStyle = '#12180f'; ctx.fillRect(0, 0, W, H);
+  const x0 = (0 - VIEW.camX) * s + W / 2, x1 = (COURT.L - VIEW.camX) * s + W / 2;
+  const y0 = (0 - 0) * s + 60, y1 = COURT.W * s + 60;
+  ctx.fillStyle = '#5a3a22'; ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+  ctx.strokeStyle = 'rgba(240,230,210,.75)'; ctx.lineWidth = 2;
+  ctx.strokeRect(x0, y0, x1 - x0, y1 - y0);
+  // half-court line and circles
+  ctx.beginPath(); ctx.moveTo((COURT.L / 2 - VIEW.camX) * s + W / 2, y0);
+  ctx.lineTo((COURT.L / 2 - VIEW.camX) * s + W / 2, y1); ctx.stroke();
+  ctx.beginPath(); ctx.arc((COURT.L / 2 - VIEW.camX) * s + W / 2, (COURT.W / 2) * s + 60, 6 * s, 0, Math.PI * 2); ctx.stroke();
+  // three-point arcs and rims
+  for (const side of [0, 1]) {
+    const h = hoopFor(side);
+    const hx = (h.x - VIEW.camX) * s + W / 2, hy = h.y * s + 60;
+    ctx.beginPath(); ctx.arc(hx, hy, COURT.arcR * s, side === 0 ? Math.PI / 2 : -Math.PI / 2,
+                             side === 0 ? Math.PI * 1.5 : Math.PI / 2); ctx.stroke();
+    ctx.strokeStyle = 'rgba(230,90,60,.95)'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(hx, hy, COURT.rimR * s, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = 'rgba(240,230,210,.75)'; ctx.lineWidth = 2;
+    // the key
+    const kW = 16 * s, kH = 19 * s;
+    ctx.strokeRect(side === 0 ? hx - kW : hx, hy - kH / 2, kW, kH);
+  }
+}
+
+function drawPlayer(p, g) {
+  const s = VIEW.scale, W = cv.width;
+  const px = (p.x - VIEW.camX) * s + W / 2, py = p.y * s + 60 - (p.z || 0) * 1.5;
+  const col = p.side === 0 ? TEAMS[g.teams[0]].a : TEAMS[g.teams[1]].a;
+  const jersey = p.side === 0 ? TEAMS[g.teams[0]].b : TEAMS[g.teams[1]].b;
+  const w = Math.round(s * 1.25), h = Math.round(s * 1.8);
+  ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(px - w / 2 + 2, py - 1, w, 3);
+  ctx.fillStyle = col; ctx.fillRect(px - w / 2, py - h, w, h);
+  ctx.fillStyle = jersey; ctx.fillRect(px - w / 2 + 1, py - h * .55, w - 2, Math.round(h * .3));
+  ctx.fillStyle = '#0b1016'; ctx.fillRect(px - w * .26, py - h - s * .34, w * .52, Math.round(s * .36));
+
+  // --- feet. Two boots, one lifted while the other plants, cadence following how far the man
+  // actually travelled since the last frame. Soccer never stores vx, so reading velocity here
+  // left every player standing still with his feet glued to the grass.
+  {
+    const moved = Math.hypot(p.x - (p.lastX === undefined ? p.x : p.lastX),
+                             p.y - (p.lastY === undefined ? p.y : p.lastY));
+    p.lastX = p.x; p.lastY = p.y;
+    p.gait = ((p.gait || 0) + moved * 3.2) % (Math.PI * 2);
+    const swing = moved > 0.008 ? Math.sin(p.gait) : 0;
+    const fw = Math.max(1, Math.round(w * 0.30)), fh = Math.max(1, Math.round(s * 0.22));
+    ctx.fillStyle = 'rgba(8,12,10,.9)';
+    ctx.fillRect(px - w * 0.36, py - Math.max(0, swing) * s * 0.30, fw, fh);
+    ctx.fillRect(px + w * 0.08, py - Math.max(0, -swing) * s * 0.30, fw, fh);
+    // arms, swinging against the legs: opposite limbs travel together when a man runs
+    const armW = Math.max(1, Math.round(w * 0.20)), armH = Math.max(2, Math.round(h * 0.26));
+    const armSwing = swing * h * 0.22;
+    ctx.fillStyle = col;
+    ctx.fillRect(px - w * 0.68, py - h * 0.78 + armSwing, armW, armH);
+    ctx.fillRect(px + w * 0.68 - armW, py - h * 0.78 - armSwing, armW, armH);
+  }
+  if (g.ball.holder === p.role && p.side === g.pos) {
+    ctx.strokeStyle = 'rgba(255,214,102,.9)'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(px, py - h / 2, w, 0, Math.PI * 2); ctx.stroke();
+  }
+}
+
+function drawBall(g) {
+  if (!g.ball.holder && !g.ball.flight) return;
+  const s = VIEW.scale, W = cv.width;
+  const px = (g.ball.x - VIEW.camX) * s + W / 2, py = g.ball.y * s + 60 - g.ball.z * 1.4;
+  ctx.fillStyle = '#d97a2b'; ctx.fillRect(px - 2, py - 2, 4, 4);
+}
+
+function drawHUD(g) {
+  const W = cv.width;
+  ctx.fillStyle = 'rgba(6,9,13,.9)'; ctx.fillRect(0, 0, W, 40);
+  ctx.fillStyle = '#233043'; ctx.fillRect(0, 40, W, 1);
+  ctx.font = 'bold 15px ui-monospace,monospace'; ctx.textAlign = 'left';
+  ctx.fillStyle = TEAMS[g.teams[0]].a; ctx.fillText(TEAMS[g.teams[0]].n.split(' ').pop().toUpperCase(), 14, 26);
+  ctx.fillStyle = '#e8f0fa'; ctx.fillText(String(g.score[0]).padStart(2, '0'), 150, 26);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = TEAMS[g.teams[1]].a; ctx.fillText(TEAMS[g.teams[1]].n.split(' ').pop().toUpperCase(), W - 14, 26);
+  ctx.fillStyle = '#e8f0fa'; ctx.fillText(String(g.score[1]).padStart(2, '0'), W - 150, 26);
+  ctx.textAlign = 'center';
+  const mm = Math.floor(g.clock / 60), ss = String(Math.floor(g.clock % 60)).padStart(2, '0');
+  ctx.fillStyle = '#ffd666'; ctx.fillText((g.quarter === 'OT' ? 'OT' : 'Q' + g.quarter) + '  ' + mm + ':' + ss, W / 2, 20);
+  ctx.fillStyle = '#93a3b8';
+  ctx.fillText('SHOT ' + (g.era === '1980' ? '—' : String(Math.ceil(g.shotClock)).padStart(2, '0')), W / 2, 34);
+
+  const barH = 64, barY = cv.height - barH;
+  const grad = ctx.createLinearGradient(0, barY - 10, 0, cv.height);
+  grad.addColorStop(0, 'rgba(6,9,13,0)'); grad.addColorStop(.35, 'rgba(6,9,13,.92)');
+  grad.addColorStop(1, 'rgba(6,9,13,.98)');
+  ctx.fillStyle = grad; ctx.fillRect(0, barY - 10, W, barH + 10);
+  ctx.fillStyle = '#1b2331'; ctx.fillRect(0, barY, W, 1);
+  ctx.textAlign = 'left';
+  ctx.font = 'bold 15px ui-monospace,monospace';
+  ctx.fillStyle = g.msgT > 0 ? '#fff' : 'rgba(200,211,224,.3)';
+  ctx.fillText(g.msgT > 0 ? g.msg : '', 16, barY + 19);
+  ctx.font = 'bold 12px ui-monospace,monospace';
+  const mine = g.pos === 0;
+  ctx.fillStyle = mine ? '#9ece6a' : '#e0af68';
+  ctx.fillText(mine ? 'YOUR BALL' : 'THEIR BALL', 16, barY + 36);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#7aa2f7';
+  ctx.fillText(g.phase === 'live' ? (mine ? 'SPACE SHOOT · E PASS' : 'SPACE STEAL/SWAT') : '', W - 16, barY + 19);
+  if (Booth.line) {
+    ctx.textAlign = 'left';
+    ctx.font = '11px ui-monospace,monospace';
+    ctx.fillStyle = Booth.who === 'color' ? 'rgba(224,175,104,.75)' : 'rgba(170,190,215,.75)';
+    ctx.fillText((Booth.who === 'color' ? 'MADDEN' : 'COSELL') + ': ' + Booth.line.slice(0, 112), 16, barY + 56);
+  }
+  ctx.font = '10px ui-monospace,monospace';
+  ctx.fillStyle = 'rgba(123,135,152,.75)';
+  if (typeof document !== 'undefined' && document.fullscreenElement) {
+    ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(224,175,104,.8)';
+    ctx.fillText('ESC LEAVES FULL SCREEN', cv.width / 2, cv.height - barH - 26);
+    ctx.textAlign = 'right';
+  }
+  ctx.textAlign = 'right';
+  ctx.fillText(BUILD, W - 16, barY + 36);
+  ctx.textAlign = 'left';
+}
+
+function draw(g) {
+  VIEW.camX = clamp(g.ball.x, 24, COURT.L - 24);
+  drawCourt(g);
+  for (const p of g.players) drawPlayer(p, g);
+  drawBall(g);
+  for (const q of g.particles) {
+    const s = VIEW.scale, W = cv.width;
+    ctx.globalAlpha = Math.max(0, q.life / q.max) * .9;
+    ctx.fillStyle = '#c0202a';
+    ctx.fillRect((q.x - VIEW.camX) * s + W / 2, q.y * s + 60, Math.max(1, q.r * s * .6), Math.max(1, q.r * s * .6));
+  }
+  ctx.globalAlpha = 1;
+  drawHUD(g);
+}
+
+// ---------------------------------------------------------------- input
+const keys = new Set();
+cv.addEventListener('pointerdown', (e) => {          // a tap is a press
+  e.preventDefault();
+  try { Sound.ensure(); } catch (err) {}
+  onPress('Space');
+});
+cv.addEventListener('contextmenu', (e) => e.preventDefault());
+addEventListener('keydown', e => {
+  if (['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Tab'].includes(e.code)) e.preventDefault();
+  if (!e.repeat) onPress(e.code);
+  keys.add(e.code);
+});
+addEventListener('keyup', e => keys.delete(e.code));
+addEventListener('blur', () => keys.clear());
+
+const pendingAct = { 0: null, 1: null };
+const takeAct = (side) => { const a = pendingAct[side]; pendingAct[side] = null; return a; };
+
+function readInput(side) {
+  const map = side === 0 ? { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' }
+                         : { up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD' };
+  let x = 0, y = 0;
+  if (keys.has(map.left)) x -= 1;
+  if (keys.has(map.right)) x += 1;
+  if (keys.has(map.up)) y -= 1;
+  if (keys.has(map.down)) y += 1;
+  const sprint = side === 0 ? (keys.has('ShiftLeft') || keys.has('ShiftRight')) : keys.has('KeyG');
+  return { x, y, sprint };
+}
+
+function onPress(code) {
+  Sound.ensure();                       // a key press is the gesture that unlocks audio
+  if (code === 'Escape') {
+    // one key that always works: leave full screen if the browser put us there, otherwise pause
+    if (document.fullscreenElement && document.exitFullscreen) { document.exitFullscreen().catch(() => {}); }
+    else if (G) { G.paused = !G.paused; }
+    return;
+  }
+  if (code === 'KeyM') { try { Sound.toggle(); } catch (e) {} return; }
+  if (code === 'KeyV') { try { Booth.toggle(); } catch (e) {} return; }
+  if (code === 'KeyX' && G) {                        // X: download the box score
+    const blob = new Blob([boxCSV(G)], { type: 'text/csv' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'bkb-box-score.csv';
+    a.click();
+    return;
+  }
+  if (!G) return;
+  if (code === 'KeyP') G.paused = !G.paused;
+  const act = code === 'Space' ? 'shoot' : code === 'KeyE' ? 'pass'
+            : code === 'KeyF' ? 'shoot' : code === 'KeyR' ? 'pass' : null;
+  if (!act) return;
+  const side = (code === 'KeyF' || code === 'KeyR') ? 1 : 0;
+  const c = carrierOf(G);
+  if (G.phase !== 'live') return;
+  if (!c || c.side !== side) {
+    // off the ball: leap. A body in the air can block a shot or reach a rebound.
+    const man = nearestTo(G, G.ball, side);
+    if (man && man.z === 0) { man.vz = 12.5; }
+    return;
+  }
+  if (act === 'shoot') shoot(G, c);
+  else {
+    const mate = G.players.filter(p => p.side === side && p !== c)
+      .sort((a, b) => dist(a, hoopFor(side)) - dist(b, hoopFor(side)))[0];
+    if (mate) { giveTo(G, mate.role, side); say(G, 'PASS', .5); }
+  }
+}
+
+// ---------------------------------------------------------------- wiring
+let G = null, mode = 'cpu', acc = 0, last = 0;
+const overlay = document.getElementById('overlay');
+const selHome = document.getElementById('home'), selAway = document.getElementById('away');
+for (const t of TEAMS) for (const sel of [selHome, selAway]) {
+  const o = document.createElement('option'); o.value = TEAMS.indexOf(t); o.textContent = t.n; sel.appendChild(o);
+}
+selHome.value = 0; selAway.value = 1;
+
+document.getElementById('kick').onclick = () => {
+  mode = document.getElementById('mode').value;
+  const era = document.getElementById('era').value;
+  G = newGame(+selHome.value, +selAway.value, era, (Date.now() & 0x7fffffff));
+  overlay.classList.add('hidden');
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  say(G, 'TIP OFF', 1.4);
+  comment(G, 'basket', TEAMS[G.teams[0]].n);
+  Sound.ensure(); Sound.crowd();
+};
+
+const qs = new URLSearchParams(location.search);
+if (qs.get('auto')) {
+  selHome.value = qs.get('home') || 0; selAway.value = qs.get('away') || 1;
+  document.getElementById('mode').value = qs.get('mode') || 'cpu';
+  document.getElementById('era').value = qs.get('era') || 'modern';
+  document.getElementById('kick').click();
+}
+
+
+// ---------------------------------------------------------------- the bracket screen
+function drawBracket() {
+  const W = cv.width, H = cv.height;
+  ctx.fillStyle = '#0b1016'; ctx.fillRect(0, 0, W, H);
+  ctx.textAlign = 'center';
+  ctx.font = 'bold 16px ui-monospace,monospace';
+  ctx.fillStyle = '#ffd666';
+  ctx.fillText('BKB SEASON — ' + Season.roundName, W / 2, 42);
+  ctx.font = '11px ui-monospace,monospace';
+  ctx.fillStyle = '#7b8798';
+  ctx.fillText('CPU vs CPU · winners meet winners', W / 2, 62);
+  Season.fixtures.forEach((f, i) => {
+    const y = 110 + i * 46;
+    const home = TEAMS[f.home].n, away = TEAMS[f.away].n;
+    const done = f.score !== null;
+    ctx.font = 'bold 13px ui-monospace,monospace';
+    ctx.textAlign = 'right';
+    ctx.fillStyle = done && f.winner === f.home ? '#9ece6a' : '#c8d3e0';
+    ctx.fillText(home, W / 2 - 60, y);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = done ? '#e8f0fa' : 'rgba(120,132,150,.6)';
+    ctx.fillText(done ? f.score.join('–') : 'vs', W / 2, y);
+    ctx.textAlign = 'left';
+    ctx.fillStyle = done && f.winner === f.away ? '#9ece6a' : '#c8d3e0';
+    ctx.fillText(away, W / 2 + 60, y);
+  });
+  ctx.textAlign = 'center';
+  if (Season.done) {
+    ctx.font = 'bold 18px ui-monospace,monospace';
+    ctx.fillStyle = '#ffd666';
+    ctx.fillText('CHAMPION: ' + TEAMS[Season.champion].n.toUpperCase(), W / 2, H - 70);
+  } else {
+    ctx.font = '12px ui-monospace,monospace';
+    ctx.fillStyle = 'rgba(123,135,152,.85)';
+    ctx.fillText(Season.fixtures.length + ' fixture' + (Season.fixtures.length === 1 ? '' : 's') + ' in this round', W / 2, H - 60);
+  }
+  ctx.textAlign = 'left';
+}
+
+let seasonGap = 0, seasonRecorded = false;
+
+function loop(ts) {
+  try {
+  if (!last) last = ts;
+  let dt = Math.min((ts - last) / 1000, 0.1); last = ts;
+  if (mode === 'cvc') {
+    const eraSel = (document.getElementById('era') || { value: 'modern' }).value;
+    if (!G) { Season.start(TEAMS.map((_, i) => i)); const f0 = Season.next(); if (f0) G = newGame(f.home, f.away, eraSel, (Date.now() & 0x7fffffff)); }
+    if (G && G.over) {
+      if (!seasonRecorded) {
+        Season.record(G.teams[0], G.teams[1], G.score, G.winner === 0 ? G.teams[0] : G.teams[1]);
+        seasonRecorded = true; seasonGap = 0;
+      }
+      seasonGap += dt;
+      drawBracket();
+      if (seasonGap > 3.5) {
+        const f = Season.next();
+        if (f) { G = newGame(f.home, f.away, eraSel, (Date.now() & 0x7fffffff)); seasonRecorded = false; seasonGap = 0; }
+        else { Season.start(TEAMS.map((_, i) => i)); const f2 = Season.next(); G = newGame(f2.home, f2.away, eraSel, (Date.now() & 0x7fffffff)); seasonRecorded = false; seasonGap = 0; }
+      }
+      return;
+    }
+  }
+
+  if (G) {
+    acc += dt;
+    while (acc >= DT) {
+      const inputs = {};
+      if (mode !== 'cvc') {
+        inputs[0] = Object.assign(readInput(0), { act: takeAct(0) });
+        if (mode === 'two') inputs[1] = Object.assign(readInput(1), { act: takeAct(1) });
+      }
+      // an AI side takes its own shot or pass
+      for (const side of [0, 1]) {
+        if (inputs[side]) continue;
+        const c = carrierOf(G);
+        if (c && c.side === side && G.phase === 'live') {
+          const call = aiOffense(G, c, c);
+          if (call.act === 'shoot') shoot(G, c);
+          else if (call.act === 'pass' && G.rng() < 0.25) {
+            const mate = G.players.filter(p => p.side === side && p !== c)
+              .sort((a, b) => dist(a, hoopFor(side)) - dist(b, hoopFor(side)))[0];
+            if (mate) giveTo(G, mate.role, side);
+          }
+        }
+      }
+      step(G, DT, inputs);
+      acc -= DT;
+    }
+    if (G.sfx && G.sfx.length) for (const n of G.sfx.splice(0)) Sound.play(n);
+    draw(G);
+  }
+  } finally { requestAnimationFrame(safeLoop); }
+}
+// One bad frame must not stop the picture. Any exception inside the frame — an audio call the
+// browser refuses, a missing node — used to kill requestAnimationFrame for good, and the game
+// simply froze with the players standing still.
+function safeLoop(ts) {
+  try { loop(ts); } catch (e) { if (!safeLoop.warned) { console.warn('frame error:', e); safeLoop.warned = true; } }
+}
+safeLoop.__name = 'safeLoop';
+requestAnimationFrame(safeLoop);
+
+window.BKB = { Booth, Season, drawBracket, newGame, step, shoot, giveTo, carrierOf, TEAMS, COURT, get game() { return G; },
+               set game(v) { G = v; }, readInput, takeAct };
+</script>
+</body></html>

@@ -1,0 +1,1176 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#07090c">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<title>BSB — Baseball</title>
+<style>
+  :root { --ink:#c8d3e0; --dim:#7b8798; --line:#232936; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; background:#07090c; color:var(--ink);
+              font:13px/1.4 ui-monospace,Menlo,monospace; overflow:hidden; }
+  #wrap { position:fixed; inset:0; display:grid; place-items:center; overflow:hidden; }
+  canvas { display:block; image-rendering:pixelated; background:#0b1016; cursor:none;
+           max-width:100vw; max-height:100vh; touch-action:none; }
+  @media (pointer:coarse) { canvas { cursor:default; } }
+  #scan { position:absolute; inset:0; pointer-events:none; opacity:.14;
+          background:repeating-linear-gradient(0deg,#000 0 2px,transparent 2px 4px); }
+  #overlay { position:absolute; inset:0; display:grid; place-items:center; background:rgba(6,8,11,.93); }
+  #overlay.hidden { display:none; }
+  .panel { width:min(860px,92vw); border:1px solid var(--line); background:#0f141b; padding:18px 20px; }
+  h1 { margin:0 0 2px; font-size:16px; letter-spacing:.18em; text-transform:uppercase; }
+  h1 small { color:var(--dim); letter-spacing:.04em; text-transform:none; font-weight:400; }
+  .row { display:grid; grid-template-columns:110px 1fr; gap:10px; align-items:center; margin:10px 0; }
+  .lbl { color:var(--dim); font-size:11px; letter-spacing:.12em; text-transform:uppercase; }
+  select, button { font:inherit; background:#141a22; color:var(--ink); border:1px solid var(--line); padding:6px 8px; }
+  button.primary { background:#1d3a2a; border-color:#2f6b47; }
+  .hint { color:var(--dim); font-size:11px; margin-top:10px; line-height:1.6; }
+  #rotate { position:fixed; inset:0; display:none; place-items:center; text-align:center;
+            background:#07090c; color:var(--dim); font-size:12px; letter-spacing:.14em;
+            text-transform:uppercase; padding:28px; z-index:9; line-height:2; }
+  @media (orientation:portrait) and (max-width:760px) {
+    #rotate { display:grid; } #wrap { display:none; }
+  }
+</style></head>
+<body>
+<div id="rotate">Rotate your phone<br><span style="letter-spacing:.04em;text-transform:none">
+These are widescreen games — they need the long edge of the screen.</span></div>
+<div id="wrap">
+  <canvas id="game" width="960" height="600"></canvas>
+  <div id="scan"></div>
+  <div id="overlay">
+    <div class="panel">
+      <h1>BSB <small>— Baseball · 9 innings</small></h1>
+      <div class="row"><span class="lbl">Home</span><select id="home"></select></div>
+      <div class="row"><span class="lbl">Away</span><select id="away"></select></div>
+      <div class="row"><span class="lbl">Mode</span>
+        <select id="mode">
+          <option value="cpu">1 player vs CPU</option>
+          <option value="two">2 players, this keyboard</option>
+          <option value="cvc">CPU vs CPU — watch</option>
+        </select></div>
+      <div class="row"><span class="lbl"></span><button class="primary" id="kick">Play ball</button></div>
+      <div class="hint">
+        Batting: <b>Space</b> swing (P2 <b>F</b>) — time it as the ball reaches the plate<br>
+        Pitching: <b>Space</b> pitch, arrows/A-D to aim (P2 <b>F</b>, W-S to aim)<br>
+        <b>P</b> pause · <b>M</b> mute
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+"use strict";
+const BUILD = "BSB v0.1.12";
+const TEAMS = [
+{
+"n": "Arizona Diamondbacks",
+"c": "Phoenix, AZ",
+"a": "#BA0C2F",
+"b": "#101820"
+},
+{
+"n": "Atlanta Braves",
+"c": "Atlanta, GA",
+"a": "#0C2340",
+"b": "#BA0C2F"
+},
+{
+"n": "Baltimore Orioles",
+"c": "Baltimore, MD",
+"a": "#E35205",
+"b": "#101820"
+},
+{
+"n": "Boston Red Sox",
+"c": "Boston, MA",
+"a": "#BA0C2F",
+"b": "#0C2340"
+},
+{
+"n": "Chicago Cubs",
+"c": "Chicago, IL",
+"a": "#0057B8",
+"b": "#BA0C2F"
+},
+{
+"n": "Chicago White Sox",
+"c": "Chicago, IL",
+"a": "#101820",
+"b": "#A5ACAF"
+},
+{
+"n": "Cincinnati Reds",
+"c": "Cincinnati, OH",
+"a": "#BA0C2F",
+"b": "#101820"
+},
+{
+"n": "Cleveland Guardians",
+"c": "Cleveland, OH",
+"a": "#BA0C2F",
+"b": "#0C2340"
+},
+{
+"n": "Colorado Rockies",
+"c": "Denver, CO",
+"a": "#4B2E83",
+"b": "#101820"
+},
+{
+"n": "Detroit Tigers",
+"c": "Detroit, MI",
+"a": "#0C2340",
+"b": "#E35205"
+},
+{
+"n": "Houston Astros",
+"c": "Houston, TX",
+"a": "#04213C",
+"b": "#E35205"
+},
+{
+"n": "Kansas City Royals",
+"c": "Kansas City, MO",
+"a": "#003DA5",
+"b": "#FFB81C"
+},
+{
+"n": "Los Angeles Angels",
+"c": "Anaheim, CA",
+"a": "#BA0C2F",
+"b": "#0C2340"
+},
+{
+"n": "Los Angeles Dodgers",
+"c": "Los Angeles, CA",
+"a": "#0057B8",
+"b": "#FFFFFF"
+},
+{
+"n": "Miami Marlins",
+"c": "Miami, FL",
+"a": "#0057B8",
+"b": "#E35205"
+},
+{
+"n": "Milwaukee Brewers",
+"c": "Milwaukee, WI",
+"a": "#0C2340",
+"b": "#FFB81C"
+},
+{
+"n": "Minnesota Twins",
+"c": "Minneapolis, MN",
+"a": "#0C2340",
+"b": "#BA0C2F"
+},
+{
+"n": "New York Mets",
+"c": "New York, NY",
+"a": "#003DA5",
+"b": "#E35205"
+},
+{
+"n": "New York Yankees",
+"c": "New York, NY",
+"a": "#0C2340",
+"b": "#9EA2A2"
+},
+{
+"n": "Athletics",
+"c": "Oakland, CA",
+"a": "#006747",
+"b": "#FFB81C"
+},
+{
+"n": "Philadelphia Phillies",
+"c": "Philadelphia, PA",
+"a": "#BA0C2F",
+"b": "#FFFFFF"
+},
+{
+"n": "Pittsburgh Pirates",
+"c": "Pittsburgh, PA",
+"a": "#101820",
+"b": "#FFB81C"
+},
+{
+"n": "San Diego Padres",
+"c": "San Diego, CA",
+"a": "#5C3A21",
+"b": "#F2A900"
+},
+{
+"n": "San Francisco Giants",
+"c": "San Francisco, CA",
+"a": "#101820",
+"b": "#E35205"
+},
+{
+"n": "Seattle Mariners",
+"c": "Seattle, WA",
+"a": "#0C2340",
+"b": "#006778"
+},
+{
+"n": "St. Louis Cardinals",
+"c": "St. Louis, MO",
+"a": "#BA0C2F",
+"b": "#0C2340"
+},
+{
+"n": "Tampa Bay Rays",
+"c": "St. Petersburg, FL",
+"a": "#0C2340",
+"b": "#B9D9EB"
+},
+{
+"n": "Texas Rangers",
+"c": "Arlington, TX",
+"a": "#0033A0",
+"b": "#BA0C2F"
+},
+{
+"n": "Toronto Blue Jays",
+"c": "Toronto, ON",
+"a": "#003DA5",
+"b": "#0C2340"
+},
+{
+"n": "Washington Nationals",
+"c": "Washington, D.C.",
+"a": "#BA0C2F",
+"b": "#0C2340"
+}
+];
+
+// ---------------------------------------------------------------- the season
+// A simple bracket: eight clubs, three rounds, winners meet winners. In watch mode the games run
+// back to back without anyone pressing anything, and the bracket is drawn between them.
+const Season = (() => {
+  const SIZE = 8;
+  let pool = [], round = 0, fixtures = [], results = [], champion = null;
+  const shuffle = (a) => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
+  const ROUND_NAME = ['QUARTER-FINALS', 'SEMI-FINALS', 'FINAL'];
+
+  function start(all) {
+    pool = shuffle(all.map((_, i) => i)).slice(0, SIZE);
+    round = 0; results = []; champion = null;
+    fixtures = [];
+    for (let i = 0; i < pool.length; i += 2) fixtures.push({ home: pool[i], away: pool[i + 1], score: null, winner: null });
+  }
+  function record(home, away, score, winner) {
+    const f = fixtures.find(x => x.home === home && x.away === away && x.score === null);
+    if (f) { f.score = score; f.winner = winner; }
+    results.push({ round, home, away, score, winner });
+  }
+  function next() {
+    const pending = fixtures.find(f => f.score === null);
+    if (pending) return pending;
+    // round complete: seed the next one from the winners
+    const winners = fixtures.map(f => f.winner);
+    if (winners.length === 1) { champion = winners[0]; return null; }
+    round += 1;
+    fixtures = [];
+    for (let i = 0; i < winners.length; i += 2) fixtures.push({ home: winners[i], away: winners[i + 1], score: null, winner: null });
+    return fixtures[0];
+  }
+  return {
+    start, record, next,
+    get champion() { return champion; },
+    get round() { return round; },
+    get roundName() { return ROUND_NAME[round] || 'FINAL'; },
+    get fixtures() { return fixtures; },
+    get results() { return results; },
+    get done() { return champion !== null; },
+  };
+})();
+
+// ---------------------------------------------------------------- the yard
+// Feet. Home plate at (0,0); +y up the middle, +x toward right field.
+const F = { base: 90, fence: 330, mound: 60.5, plateDist: 60.5 };
+const DT = 1 / 60;
+const BASES = [{ x: 0, y: 0 }, { x: 63.6, y: 63.6 }, { x: 0, y: 127.3 }, { x: -63.6, y: 63.6 }];
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const D2 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const rngOf = (seed) => { let a = seed >>> 0; return () => {
+  a |= 0; a = a + 0x6D2B79F5 | 0;
+  let t = Math.imul(a ^ a >>> 15, 1 | a);
+  t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+  return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
+
+function newGame(homeIdx, awayIdx, seed) {
+  const g = {
+    seed: seed >>> 0, rng: rngOf(seed), teams: [homeIdx, awayIdx],
+    score: [0, 0], inning: 1, half: 0,          // half 0 = top (away bats), 1 = bottom
+    outs: 0, balls: 0, strikes: 0,
+    bases: [false, false, false],
+    phase: 'ready', phaseT: 0, msg: '', msgT: 0,
+    players: [], ball: { x: 0, y: 60.5, z: 6, vx: 0, vy: 0, inFlight: false },
+    batter: null, pitcher: null, swingT: 0, swung: false,
+    paused: false, over: false, winner: -1,
+    stats: { hits: [0, 0], errors: [0, 0] },
+  };
+  field(g);
+  say(g, 'PLAY BALL', 1.6);
+  return g;
+}
+
+function batSide(g) { return g.half === 0 ? 1 : 0; }     // away bats in the top of the inning
+function fieldSide(g) { return 1 - batSide(g); }
+
+function field(g) {
+  g.players = [];
+  const fs = fieldSide(g);
+  const add = (side, role, x, y) => g.players.push({ side, role, x, y, vx: 0, vy: 0, z: 0, speed: 23 });
+  // the defence: pitcher on the mound, catcher behind the plate, six around the infield and out
+  add(fs, 'P',  0, F.mound);
+  add(fs, 'C',  0, -6);
+  add(fs, '1B', 63.6, 63.6);
+  add(fs, '2B', 20, 110);
+  add(fs, '3B', -63.6, 63.6);
+  add(fs, 'SS', -20, 110);
+  add(fs, 'LF', -110, 200);
+  add(fs, 'CF', 0, 240);
+  add(fs, 'RF', 110, 200);
+  // the batter stands in
+  const bs = batSide(g);
+  g.players.push({ side: bs, role: 'BAT', x: 3, y: 0, vx: 0, vy: 0, z: 0, speed: 20 });
+  g.batter = 'BAT'; g.pitcher = 'P';
+  g.ball = { x: 0, y: F.mound, z: 6, vx: 0, vy: 0, inFlight: false };
+  g.phase = 'ready'; g.phaseT = 0; g.swung = false; g.swingT = 0;
+}
+
+function say(g, text, secs = 1.6) { g.msg = text; g.msgT = secs; }
+const playerBy = (g, role) => g.players.find(p => p.role === role);
+
+// ---------------------------------------------------------------- rules
+function nextBatter(g) {
+  g.balls = 0; g.strikes = 0;
+  if (g.outs >= 3) endHalf(g);
+  else field(g);
+}
+
+function endHalf(g) {
+  sfx(g, 'buzzer');
+  comment(g, 'inning');
+  g.outs = 0; g.bases = [false, false, false];
+  if (g.half === 0) { g.half = 1; }
+  else {
+    g.half = 0; g.inning += 1;
+    if (g.inning > 9 && g.score[0] !== g.score[1]) { finish(g); return; }
+  }
+  g.balls = 0; g.strikes = 0;
+  field(g);
+  say(g, 'INNING ' + g.inning + ' — ' + (g.half === 0 ? 'TOP' : 'BOTTOM'), 1.6);
+}
+
+function finish(g) {
+  g.over = true; g.phase = 'over';
+  g.winner = g.score[0] > g.score[1] ? 0 : 1;
+}
+
+function runScored(g, n, why) {
+  g.score[batSide(g)] += n;
+  g.stats.hits[batSide(g)] += 1;
+  say(g, why, 1.8);
+  g.phase = 'result'; g.phaseT = 0;
+}
+
+function advanceRunners(g, hitType) {
+  // hitType 0/1/2 = single/double/triple, 3 = home run. bases: 0=1B, 1=2B, 2=3B.
+  const gain = hitType + 1;
+  let runs = 0;
+  const nb = [false, false, false];
+  for (let i = 0; i < 3; i++) {
+    if (!g.bases[i]) continue;
+    const t = i + gain;
+    if (t >= 3) runs++; else nb[t] = true;
+  }
+  if (gain >= 4) runs++; else nb[gain - 1] = true;
+  g.bases = nb;
+  return runs;
+}
+
+function strikeout(g) { g.outs += 1; say(g, 'STRIKE THREE', 1.5); g.phase = 'result'; g.phaseT = 0; }
+function walk(g) {
+  say(g, 'BALL FOUR — WALK', 1.5);
+  // force runners along only where forced
+  if (g.bases[0]) { if (g.bases[1]) { if (g.bases[2]) g.score[batSide(g)] += 1; else g.bases[2] = true; } else g.bases[1] = true; }
+  g.bases[0] = true;
+  g.phase = 'result'; g.phaseT = 0;
+}
+
+// ---------------------------------------------------------------- the pitch
+function pitch(g) {
+  g.phase = 'pitch'; g.phaseT = 0; g.swung = false;
+  const aim = g.aim || 0;                          // -1 low/down, +1 high/up
+  const side = g.aimX || 0;
+  g.ball = { x: side * 1.6, y: F.mound, z: 5 + aim * 1.5, vx: side * 2, vy: 0, inFlight: true };
+  g.pitchSpeed = g.rng() < 0.35 ? 128 : 108;      // feet per second, a fastball or a breaking ball
+}
+
+function swing(g) {
+  if (g.swung) return;
+  g.swung = true; g.swingT = g.phaseT;
+  const toPlate = Math.abs(g.ball.y - 0);        // feet from the plate
+  const timing = toPlate;                        // 0 = perfect
+  if (g.phase !== 'pitch') { say(g, 'TOO EARLY', .8); return; }
+  if (timing < 3.2) contact(g, 'perfect');
+  else if (timing < 7) contact(g, 'good');
+  else if (timing < 12) contact(g, 'weak');
+  else { g.strikes += 1; say(g, 'SWING AND A MISS', 1.2); afterBall(g); }
+}
+
+// The outcome of a batted ball is chosen from a table, not inferred from where a fielder happens
+// to be. Contact is rare enough that most swings should end in an out: inferring it gave 186-187.
+const OUTCOMES = {
+  perfect: [['out', .42], ['single', .32], ['double', .16], ['triple', .04], ['hr', .06]],
+  good:    [['out', .82], ['single', .13], ['double', .04], ['triple', .01], ['hr', .00]],
+  weak:    [['out', .93], ['single', .06], ['double', .01], ['triple', .00], ['hr', .00]],
+};
+function pickOutcome(g, quality) {
+  const table = OUTCOMES[quality] || OUTCOMES.good;
+  let r = g.rng(), acc = 0;
+  for (const [name, p] of table) { acc += p; if (r <= acc) return name; }
+  return 'out';
+}
+const HIT_DIST = { out: [70, 170], single: [120, 210], double: [210, 290], triple: [300, 340], hr: [340, 420] };
+
+function contact(g, quality) {
+  // a swing that connects is not a hit: most contact is an out
+  if (g.rng() < 0.22) { g.strikes += 1; sfx(g, 'strike'); say(g, 'SWING AND A MISS', 1.1); afterBall(g); return; }
+  const outcome = pickOutcome(g, quality);
+  const [lo, hi] = HIT_DIST[outcome];
+  const dist = lo + g.rng() * (hi - lo);
+  const angle = (g.rng() - 0.5) * 1.35;            // spread across the outfield
+  const dir = Math.PI / 2 + angle;
+  g.ball = { x: 0, y: 0, z: 3, vx: Math.cos(dir) * dist / 1.9, vy: Math.sin(dir) * dist / 1.9,
+             inFlight: true, landed: false, life: 0, dist, quality, outcome };
+  g.phase = 'batted'; g.phaseT = 0;
+  sfx(g, 'crack');
+  say(g, quality === 'perfect' ? 'CRACK!' : quality === 'good' ? 'IN PLAY' : 'OFF THE END', .8);
+}
+
+function afterBall(g) {
+  if (g.strikes >= 3) strikeout(g);
+  else if (g.balls >= 4) walk(g);
+  else { g.phase = 'ready'; g.phaseT = 0; }
+}
+
+// ---------------------------------------------------------------- the tick
+function step(g, dt, inputs) {
+  if (g.paused || g.over) return;
+  g.phaseT += dt;
+  if (g.msgT > 0) g.msgT -= dt;
+
+  // every minute and a half or so, and only when play is stopped, the booth reads a
+  // concession line. It never talks over the action.
+  g.promo = (g.promo || 0) + dt;
+  if (g.promo > 55 + g.rng() * 40 && !['live', 'pitch', 'batted', 'kick'].includes(g.phase)) {
+    g.promo = 0;
+    comment(g, 'promo');
+  }
+
+  if (g.phase === 'ready') {
+    const human = inputs[fieldSide(g)];
+    if (human && human.act === 'pitch') pitch(g);
+    else if (!human && g.phaseT > 0.9) pitch(g);
+    return;
+  }
+
+  if (g.phase === 'pitch') {
+    g.ball.y -= g.pitchSpeed * dt;
+    const human = inputs[batSide(g)];
+    if (human && human.act === 'swing') swing(g);
+    else if (!human) {
+      // the machine swings when the ball is in the window
+      if (!g.swung && g.ball.y < 6 && g.ball.y > -2 && g.rng() < 0.35) swing(g);
+    }
+    if (g.ball.y < -8) {
+      if (!g.swung) {
+        const inZone = Math.abs(g.ball.x) < 1.2 && g.ball.z > 1.5 && g.ball.z < 5;
+        if (inZone) { g.strikes += 1; sfx(g, 'strike'); comment(g, 'strike'); say(g, 'STRIKE', 1.0); }
+        else { g.balls += 1; sfx(g, 'ball'); if (g.rng() < 0.4) comment(g, 'ball'); say(g, 'BALL', 1.0); }
+        afterBall(g);
+      }
+    }
+    if (g.phase === 'pitch' && g.balls >= 4) walk(g);
+    if (g.phase === 'pitch' && g.strikes >= 3) strikeout(g);
+    return;
+  }
+
+  if (g.phase === 'batted') {
+    const b = g.ball;
+    b.x += b.vx * dt; b.y += b.vy * dt;
+    b.z = Math.max(0, b.z + (b.life < 0.55 ? 26 : -30) * dt);
+    b.life += dt;
+    // the nearest fielder closes on it
+    let best = null, bd = 1e9;
+    for (const p of g.players) {
+      if (p.side !== fieldSide(g) || p.role === 'C') continue;
+      const d = D2(p, b); if (d < bd) { bd = d; best = p; }
+    }
+    if (best) {
+      const dx = b.x - best.x, dy = b.y - best.y, dd = Math.hypot(dx, dy) || 1;
+      const sp = bd > 40 ? 26 : 23;
+      best.x += (dx / dd) * sp * dt; best.y += (dy / dd) * sp * dt;
+    }
+    const distance = Math.hypot(b.x, b.y);
+    const grounded = b.z <= 0 && b.life > 0.15;
+    if (!b.landed && (grounded || distance > F.fence)) b.landed = true;
+
+    if (b.landed) {
+      b.inFlight = false;
+      const o = b.outcome || 'out';
+      if (o === 'out') {
+        g.outs += 1;
+        sfx(g, 'pop');
+        if (g.rng() < 0.5) comment(g, 'out');
+        say(g, b.dist > 200 ? 'CAUGHT — OUT' : 'GROUND OUT', 1.5);
+        g.phase = 'result'; g.phaseT = 0;
+      } else if (o === 'hr') {
+        const r = 1 + g.bases.filter(Boolean).length;
+        g.bases = [false, false, false];
+        g.score[batSide(g)] += r; g.stats.hits[batSide(g)] += 1;
+        sfx(g, 'hr');
+        comment(g, 'hr', TEAMS[g.teams[batSide(g)]].n);
+        say(g, 'HOME RUN!', 1.8); g.phase = 'result'; g.phaseT = 0;
+      } else {
+        const type = o === 'triple' ? 2 : o === 'double' ? 1 : 0;
+        const runners = advanceRunners(g, type);
+        g.stats.hits[batSide(g)] += 1;
+        if (runners) g.score[batSide(g)] += runners;
+        sfx(g, 'hit');
+        comment(g, 'hit');
+        say(g, (o === 'triple' ? 'TRIPLE' : o === 'double' ? 'DOUBLE' : 'BASE HIT')
+              + (runners ? ' — ' + runners + ' SCORE' : ''), 1.6);
+        g.phase = 'result'; g.phaseT = 0;
+      }
+    }
+    return;
+  }
+
+  if (g.phase === 'result') {
+    if (g.phaseT > 1.3) { g.balls = 0; g.strikes = 0; if (g.outs >= 3) endHalf(g); else field(g); }
+    return;
+  }
+}
+
+
+// ---------------------------------------------------------------- sound
+// No assets: square and sine blips for events, filtered noise for hits and for the crowd. The
+// simulation never touches the audio graph — it queues names into g.sfx and the render loop plays
+// them, so the game still runs headless.
+const Sound = (() => {
+  let ac = null, master = null, crowdGain = null, muted = false, started = false;
+  const cap = () => typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext);
+  function ensure() {
+    if (ac || !cap()) return ac;
+    try {
+      ac = new (window.AudioContext || window.webkitAudioContext)();
+    } catch (e) { ac = null; return null; }
+    master = ac.createGain(); master.gain.value = muted ? 0 : 0.45; master.connect(ac.destination);
+    return ac;
+  }
+  function tone(freq, dur, type = 'square', gain = 0.22, to = null) {
+    if (!ensure() || muted) return;
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, ac.currentTime);
+    if (to) o.frequency.exponentialRampToValueAtTime(Math.max(40, to), ac.currentTime + dur);
+    g.gain.setValueAtTime(0.0001, ac.currentTime);
+    g.gain.exponentialRampToValueAtTime(gain, ac.currentTime + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + dur);
+    o.connect(g); g.connect(master); o.start(); o.stop(ac.currentTime + dur + 0.03);
+  }
+  function noise(dur, cut, gain = 0.3, type = 'lowpass') {
+    if (!ensure() || muted) return;
+    const n = Math.max(1, Math.floor(ac.sampleRate * dur));
+    const buf = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+    const src = ac.createBufferSource(); src.buffer = buf;
+    const f = ac.createBiquadFilter(); f.type = type; f.frequency.value = cut;
+    const g = ac.createGain(); g.gain.value = gain;
+    src.connect(f); f.connect(g); g.connect(master); src.start();
+  }
+  function crowd(level = 0.03) {
+    if (!ensure() || started) return; started = true;
+    const n = ac.sampleRate * 2, buf = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * 0.6;
+    const src = ac.createBufferSource(); src.buffer = buf; src.loop = true;
+    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 600;
+    crowdGain = ac.createGain(); crowdGain.gain.value = level;
+    src.connect(lp); lp.connect(crowdGain); crowdGain.connect(master); src.start();
+  }
+  function cheer(level = 0.16) {
+    if (!ensure() || muted) return;
+    if (crowdGain) {
+      const t = ac.currentTime;
+      crowdGain.gain.cancelScheduledValues(t);
+      crowdGain.gain.setValueAtTime(crowdGain.gain.value, t);
+      crowdGain.gain.linearRampToValueAtTime(level, t + 0.12);
+      crowdGain.gain.linearRampToValueAtTime(0.03, t + 2.4);
+    }
+    noise(1.5, 1500, 0.1, 'bandpass');
+  }
+  function play(name) {
+    switch (name) {
+      // shared
+      case 'whistle': tone(2100, 0.12, 'sine', 0.16, 1900); setTimeout(() => tone(2000, 0.1, 'sine', 0.14), 130); break;
+      case 'buzzer':   tone(150, 0.55, 'sawtooth', 0.2, 120); break;
+      case 'score':    tone(523, .1, 'square', .2); setTimeout(() => tone(659, .1, 'square', .2), 90);
+                       setTimeout(() => tone(784, .16, 'square', .22), 180); cheer(.18); break;
+      // football
+      case 'snap':     tone(240, 0.05, 'square', 0.16, 180); break;
+      case 'tackle':   noise(0.09, 320, 0.28); tone(90, 0.07, 'square', 0.18, 60); break;
+      case 'bighit':   noise(0.18, 260, 0.4); tone(70, 0.14, 'sawtooth', 0.22, 45); break;
+      // basketball
+      case 'bounce':   tone(150, 0.06, 'sine', 0.18, 110); break;
+      case 'swish':    noise(0.22, 2600, 0.16, 'highpass'); break;
+      case 'clank':    tone(420, 0.09, 'square', 0.2, 300); noise(0.08, 1800, 0.12, 'bandpass'); break;
+      case 'block':    noise(0.1, 900, 0.26); tone(200, 0.08, 'square', 0.16, 140); break;
+      // baseball
+      case 'crack':    noise(0.06, 2200, 0.34, 'bandpass'); tone(300, 0.05, 'square', 0.18, 200); break;
+      case 'pop':      tone(180, 0.07, 'sine', 0.2, 120); break;
+      case 'hit':      noise(0.12, 1200, 0.18); break;
+      case 'hr':       noise(0.2, 2200, 0.3, 'bandpass'); setTimeout(() => cheer(.22), 250); break;
+      case 'strike':   tone(700, 0.07, 'square', 0.2, 500); break;
+      case 'ball':     tone(320, 0.07, 'square', 0.18, 260); break;
+    }
+  }
+  function setMuted(v) { muted = v; if (master) master.gain.value = v ? 0 : 0.45; }
+  return { ensure, crowd, cheer, play, setMuted,
+           toggle() { setMuted(!muted); return muted; }, get muted() { return muted; } };
+})();
+
+function sfx(g, name) {
+  const q = g.sfx || (g.sfx = []);
+  if (q.length < 24) q.push(name);       // a headless run never drains it
+}
+
+
+// ---------------------------------------------------------------- the booth
+// Two voices: a verbose play-by-play man and a folksy colour man. Lines are drawn on screen and
+// spoken with the browser's own speech synthesis, pitched differently so the pair is
+// distinguishable. Everything is guarded: no speechSynthesis means text only, never a crash.
+const Booth = (() => {
+  let on = true, pumping = false, queue = [], lastLine = '', lastWho = '';
+  const canSpeak = () => typeof window !== 'undefined' && 'speechSynthesis' in window
+                        && typeof window.SpeechSynthesisUtterance === 'function';
+  // Choosing a voice is most of how the booth sounds. The old picker took the first English voice
+  // in the list, which on espeak is whatever sorts first — often a novelty variant. This ranks
+  // them: US English first, MBROLA voices first among those (clearer than raw espeak), and any
+  // whisper/robot/child novelty well last.
+  const NOVELTY = /whisper|robot|klatt|child|kid|sing|hum|bad|old|fast/i;
+  function rankVoice(v) {
+    const lang = (v.lang || '').toLowerCase().replace('_', '-');
+    let sc = 0;
+    if (lang.startsWith('en-us')) sc += 8;
+    else if (lang.startsWith('en-gb')) sc += 5;
+    else if (lang.startsWith('en')) sc += 3;
+    if (/mbrola/i.test(v.name || '')) sc += 4;
+    if (/america|united states/i.test(v.name || '')) sc += 2;
+    if (/english/i.test(v.name || '')) sc += 1;
+    if (NOVELTY.test(v.name || '')) sc -= 8;
+    return sc;
+  }
+  function voiceFor(role) {
+    if (!canSpeak()) return null;
+    let vs = [];
+    try { vs = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang)); } catch (e) { vs = []; }
+    if (!vs.length) return null;
+    // the voice list repeats each language many times over; keep the best of each name
+    const seen = new Set(), ranked = [];
+    for (const v of vs.sort((a, b) => rankVoice(b) - rankVoice(a))) {
+      if (seen.has(v.name)) continue;
+      seen.add(v.name); ranked.push(v);
+    }
+    // two different voices for the two men in the booth, if the machine has them
+    return role === 'color' ? (ranked[1] || ranked[0]) : ranked[0];
+  }
+
+  // Broadcast booth by default: Cosell low and measured, Madden brighter and quicker, with a little
+  // variation line to line so it does not drone. Robot: flat, clipped, faster.
+  let style = 'broadcast';
+  function settings(role) {
+    if (style === 'robot') return { pitch: role === 'color' ? 0.7 : 0.45, rate: 1.15, jit: 0 };
+    return role === 'color' ? { pitch: 1.10, rate: 1.04, jit: 0.05 }
+                            : { pitch: 0.78, rate: 0.94, jit: 0.04 };
+  }
+  function speak(entry) {
+    if (!canSpeak()) return;
+    const u = new SpeechSynthesisUtterance(entry.text);
+    const v = voiceFor(entry.role);
+    if (v) u.voice = v;
+    u.pitch = entry.role === 'color' ? 1.15 : 0.8;
+    u.rate  = entry.role === 'color' ? 1.15 : 1.0;
+    u.volume = 0.95;
+    // No onend, no busy flag. An engine that never reports finishing used to silence the booth for
+    // the rest of the game after its first sentence — which is exactly what happened.
+    try {
+      if (speechSynthesis.paused) speechSynthesis.resume();
+      speechSynthesis.speak(u);
+    } catch (e) { /* one line lost is better than all of them */ }
+  }
+  // the queue advances on its own clock: a line every (its length + a breath), whatever the engine
+  function pump() {
+    if (pumping || !queue.length) return;
+    pumping = true;
+    const entry = queue.shift();
+    speak(entry);
+    setTimeout(() => { pumping = false; pump(); }, 900 + entry.text.length * 70);
+  }
+  // Browsers refuse to speak until the page has been touched, and Firefox populates its voice list
+  // asynchronously — both make the booth silent on a page that started itself. One silent utterance
+  // on the first real click or keypress arms it.
+  let unlocked = false;
+  // Arm the voice without speaking anything. A silent utterance sits in the engine's own queue;
+  // if the engine never finishes it, every real line waits behind it and nothing is ever heard —
+  // which is exactly what happened after I added one.
+  function unlock() {
+    if (unlocked || !canSpeak()) return;
+    unlocked = true;
+    try {
+      speechSynthesis.getVoices();
+      if (speechSynthesis.paused) speechSynthesis.resume();
+    } catch (e) {}
+  }
+  function voicesReady() {
+    if (!canSpeak()) return false;
+    try { return speechSynthesis.getVoices().length > 0; } catch (e) { return false; }
+  }
+
+  function say(text, role = 'pxp') {
+    lastLine = text; lastWho = role;
+    if (!on) return;
+    queue.push({ text, role });
+    if (queue.length > 3) queue.shift();     // stay near the action, never pile up
+    pump();
+  }
+  function toggle() {
+    on = !on;
+    if (!on && canSpeak()) { try { speechSynthesis.cancel(); } catch (e) {} }
+    queue = []; pumping = false;
+    return on;
+  }
+  return { say, toggle, unlock, voicesReady, get on() { return on; }, get line() { return lastLine; }, get who() { return lastWho; } };
+})();
+
+// A commentary table: each key holds [role, line] pairs. {A} and {B} are filled with the two teams.
+function comment(g, key, a, b) {
+  const table = COMMENTS[key];
+  if (!table || !table.length) return;
+  // The promo slot runs in order rather than at random, so the sponsored read leads every game
+  // and the phone number follows it, instead of being left to chance.
+  let idx;
+  if (key === 'promo') { idx = g.promoIdx || 0; g.promoIdx = (idx + 1) % table.length; }
+  else idx = Math.floor((g.rng ? g.rng() : Math.random()) * table.length);
+  const pick = table[idx];
+  const short = (v, d) => (v ? String(v).split(' ').pop() : d);
+  Booth.say(pick[1].replace(/\{A\}/g, short(a, 'the home side')).replace(/\{B\}/g, short(b, 'the visitors')), pick[0]);
+}
+
+
+const COMMENTS = {
+  // The booth sells a brat now and then. Kept to stoppages so it never talks over the action.
+  promo: [
+    ['pxp', "Today's game is brought to you by Performance Supply Depot — your source for supplies, when quality matters!"],
+    ['pxp', "Call Performance Supply Depot at 1-888-881-6834. That's one, five eights, one — six eight three four."],
+    ['color', "That's 1-888-881-6834. Write it down, folks. Quality matters."],
+    ['pxp', 'A word from the concourse: fresh bagels, cold beer, and brats off the grill, all game long.'],
+    ['color', 'Now here is a guy who never misses the brat stand. Get in line early, folks.'],
+    ['pxp', 'The concession stands are open — bagels baked this morning, beer on ice, brats on the fire.'],
+    ['color', 'Bagels, beer and brats. That is a balanced diet where I come from.'],
+    ['pxp', 'If you are feeling peckish, the stand behind section twelve has all three.'],
+  ],
+
+  hr: [
+    ['pxp', 'And that ball is GONE! A home run for {A}!'],
+    ['color', 'He got all of that one. You can put it on the board.'],
+    ['pxp', 'The crowd is up, and the dugout is emptying.'],
+  ],
+  hit: [
+    ['pxp', 'Base hit, and the runner moves up.'],
+    ['color', 'See the ball, hit the ball. Simple game.'],
+  ],
+  out: [
+    ['pxp', 'Caught for the out.'],
+    ['color', 'That is an out, and there is nothing cheap about it.'],
+  ],
+  strike: [
+    ['pxp', 'Strike! He got him with the breaking ball.'],
+  ],
+  ball: [
+    ['pxp', 'Ball, low and away.'],
+  ],
+  walk: [
+    ['pxp', 'Ball four, and he takes his base.'],
+  ],
+  strikeout: [
+    ['pxp', 'Strike three! He is out of there.'],
+    ['color', 'He never had a chance on that one.'],
+  ],
+  inning: [
+    ['pxp', 'That is the end of the inning.'],
+  ],
+  final: [
+    ['pxp', 'And that is the ballgame. {A} wins it.'],
+  ],
+};
+
+// Bodies are solid. Two men cannot occupy the same yard: they push apart, and both lose speed
+// while they are in contact — which is what makes a line of scrimmage feel like one.
+function resolveBodies(g, radius) {
+  const ps = g.players;
+  for (let i = 0; i < ps.length; i++) {
+    const a = ps[i];
+    for (let j = i + 1; j < ps.length; j++) {
+      const b = ps[j];
+      if ((a.z || 0) > 1.2 || (b.z || 0) > 1.2) continue;   // a man in the air clears the pile
+      let dx = b.x - a.x, dy = b.y - a.y;
+      let d = Math.hypot(dx, dy);
+      if (d < 1e-6) { dx = 0.01; dy = 0.01; d = 0.014; }
+      if (d >= radius) continue;
+      const push = (radius - d) * 0.5, nx = dx / d, ny = dy / d;
+      a.x -= nx * push; a.y -= ny * push;
+      b.x += nx * push; b.y += ny * push;
+      a.vx *= 0.82; a.vy *= 0.82;          // grinding, not gliding
+      b.vx *= 0.82; b.vy *= 0.82;
+      a.contact = 1; b.contact = 1;
+    }
+  }
+}
+
+// ---------------------------------------------------------------- rendering
+const cv = document.getElementById('game');
+const ctx = cv.getContext('2d');
+// ---------------------------------------------------------------- fit to the screen
+// The drawing buffer matches the shape of the window instead of being nailed to 960x600, so a
+// phone gets a canvas it can actually read rather than a 960-pixel-wide image sliding off the edge.
+function fitCanvas() {
+  const pad = 0;
+  const availW = Math.max(240, window.innerWidth - pad);
+  const availH = Math.max(180, window.innerHeight - pad);
+  const aspect = 960 / 600;
+  let w = availW, h = Math.round(w / aspect);
+  if (h > availH) { h = availH; w = Math.round(h * aspect); }
+  w = Math.min(w, 1280); h = Math.min(h, 800);
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+}
+addEventListener('resize', fitCanvas);
+addEventListener('orientationchange', () => setTimeout(fitCanvas, 120));
+fitCanvas();
+
+let VIEW = { scale: 1.55, camX: 0 };
+
+function toScreen(x, y) {
+  const s = VIEW.scale, W = cv.width, H = cv.height;
+  return [W / 2 + (x - VIEW.camX) * s, H - 90 - y * s];
+}
+
+function drawField(g) {
+  const W = cv.width, H = cv.height;
+  ctx.fillStyle = '#0f1a12'; ctx.fillRect(0, 0, W, H);
+  const [hx, hy] = toScreen(0, 0);
+  const s = VIEW.scale;
+  // outfield grass: a wedge from home plate
+  ctx.fillStyle = '#14301c';
+  ctx.beginPath();
+  ctx.moveTo(hx, hy);
+  ctx.arc(hx, hy, F.fence * s, Math.PI * 0.18, Math.PI * 0.82, true);
+  ctx.closePath(); ctx.fill();
+  // the infield dirt (a diamond)
+  ctx.fillStyle = '#5a3a22';
+  ctx.beginPath();
+  ctx.moveTo(hx, hy);
+  for (const b of [BASES[1], BASES[2], BASES[3]]) { const [px, py] = toScreen(b.x, b.y); ctx.lineTo(px, py); }
+  ctx.closePath(); ctx.fill();
+  // foul lines and the fence
+  ctx.strokeStyle = 'rgba(240,230,210,.8)'; ctx.lineWidth = 2;
+  // The foul lines must pass THROUGH first and third base, or the diamond looks drunk. A base is
+  // 90/sqrt(2) ft along each axis, the fence 330 ft, so both lines run at exactly 45 degrees.
+  const pole = F.fence * Math.SQRT1_2;
+  const [lx, ly] = toScreen(-pole, pole);
+  const [rx, ry] = toScreen(pole, pole);
+  ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(lx, ly);
+  ctx.moveTo(hx, hy); ctx.lineTo(rx, ry);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,214,102,.75)'; ctx.lineWidth = 3;
+  // the fence runs from foul pole to foul pole, and nowhere else
+  ctx.beginPath(); ctx.arc(hx, hy, F.fence * s, -Math.PI / 4, -3 * Math.PI / 4, true); ctx.stroke();
+  // bases
+  for (let i = 0; i < 3; i++) {
+    const [px, py] = toScreen(BASES[i + 1].x, BASES[i + 1].y);
+    ctx.fillStyle = g.bases[i] ? '#ffd666' : '#e8e2d4';
+    ctx.fillRect(px - 5, py - 5, 10, 10);
+  }
+  // home plate
+  ctx.fillStyle = '#e8e2d4'; ctx.fillRect(hx - 6, hy - 3, 12, 6);
+  // the mound
+  const [mx, my] = toScreen(0, F.mound);
+  ctx.strokeStyle = 'rgba(240,230,210,.5)'; ctx.beginPath();
+  ctx.arc(mx, my, 9 * s, 0, Math.PI * 2); ctx.stroke();
+}
+
+function drawPlayers(g) {
+  const s = VIEW.scale;
+  for (const p of g.players) {
+    const [px, py] = toScreen(p.x, p.y);
+    const team = p.side === 0 ? TEAMS[g.teams[0]] : TEAMS[g.teams[1]];
+    ctx.fillStyle = p.role === 'BAT' ? team.b : team.a;
+    const w = Math.max(5, 5 * s), h = Math.max(7, 6 * s);
+    ctx.fillRect(px - w / 2, py - h, w, h);
+    ctx.fillStyle = '#0b1016';
+    ctx.fillRect(px - w * .25, py - h - 3, w * .5, 3);
+
+    // --- feet: two boots, one lifted while the other plants, cadence from the ground he covers
+    {
+      const moved = Math.hypot(p.x - (p.lastX === undefined ? p.x : p.lastX),
+                               p.y - (p.lastY === undefined ? p.y : p.lastY));
+      p.lastX = p.x; p.lastY = p.y;
+      p.gait = ((p.gait || 0) + moved * 3.2) % (Math.PI * 2);
+      const swing = moved > 0.004 ? Math.sin(p.gait) : 0;
+      const fw = Math.max(1, Math.round(w * 0.32)), fh = Math.max(1, Math.round(h * 0.14));
+      ctx.fillStyle = 'rgba(8,12,10,.9)';
+      ctx.fillRect(px - w * 0.34, py - Math.max(0, swing) * h * 0.28, fw, fh);
+      ctx.fillRect(px + w * 0.06, py - Math.max(0, -swing) * h * 0.28, fw, fh);
+    // arms, swinging against the legs
+    const armW = Math.max(1, Math.round(w * 0.20)), armH = Math.max(2, Math.round(h * 0.26));
+    const armSwing = swing * h * 0.22;
+    ctx.fillStyle = col;
+    ctx.fillRect(px - w * 0.68, py - h * 0.78 + armSwing, armW, armH);
+    ctx.fillRect(px + w * 0.68 - armW, py - h * 0.78 - armSwing, armW, armH);
+    }
+    if (p.role === 'BAT' || p.role === 'P') {
+      ctx.strokeStyle = 'rgba(255,214,102,.8)'; ctx.lineWidth = 1;
+      ctx.strokeRect(px - w / 2 - 1, py - h - 1, w + 2, h + 2);
+    }
+  }
+}
+
+function drawBall(g) {
+  const b = g.ball;
+  if (!b.inFlight && g.phase !== 'pitch' && g.phase !== 'batted') return;
+  const [px, py] = toScreen(b.x, b.y);
+  ctx.fillStyle = '#f0f0e6';
+  ctx.fillRect(px - 2, py - 2 - (b.z || 0) * VIEW.scale * .5, 4, 4);
+}
+
+function drawHUD(g) {
+  const W = cv.width;
+  ctx.fillStyle = 'rgba(6,9,13,.9)'; ctx.fillRect(0, 0, W, 40);
+  ctx.fillStyle = '#233043'; ctx.fillRect(0, 40, W, 1);
+  ctx.font = 'bold 15px ui-monospace,monospace'; ctx.textAlign = 'left';
+  const away = TEAMS[g.teams[1]], home = TEAMS[g.teams[0]];
+  ctx.fillStyle = away.a; ctx.fillText(away.n.split(' ').pop().toUpperCase(), 14, 26);
+  ctx.fillStyle = '#e8f0fa'; ctx.fillText(String(g.score[1]).padStart(2, '0'), 150, 26);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = home.a; ctx.fillText(home.n.split(' ').pop().toUpperCase(), W - 14, 26);
+  ctx.fillStyle = '#e8f0fa'; ctx.fillText(String(g.score[0]).padStart(2, '0'), W - 150, 26);
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#ffd666';
+  ctx.fillText('INN ' + g.inning + ' ' + (g.half === 0 ? '▲' : '▼'), W / 2, 18);
+  ctx.fillStyle = '#93a3b8';
+  const outs = '●'.repeat(g.outs) + '○'.repeat(Math.max(0, 3 - g.outs));
+  ctx.fillText('B ' + g.balls + '  S ' + g.strikes + '   OUTS ' + outs, W / 2, 34);
+
+  const barH = 64, barY = cv.height - barH;
+  const grad = ctx.createLinearGradient(0, barY - 10, 0, cv.height);
+  grad.addColorStop(0, 'rgba(6,9,13,0)'); grad.addColorStop(.35, 'rgba(6,9,13,.92)');
+  grad.addColorStop(1, 'rgba(6,9,13,.98)');
+  ctx.fillStyle = grad; ctx.fillRect(0, barY - 10, W, barH + 10);
+  ctx.fillStyle = '#1b2331'; ctx.fillRect(0, barY, W, 1);
+  ctx.textAlign = 'left';
+  ctx.font = 'bold 15px ui-monospace,monospace';
+  ctx.fillStyle = g.msgT > 0 ? '#fff' : 'rgba(200,211,224,.3)';
+  ctx.fillText(g.msgT > 0 ? g.msg : '', 16, barY + 19);
+  const mineBat = batSide(g) === 0;
+  ctx.font = 'bold 12px ui-monospace,monospace';
+  ctx.fillStyle = mineBat ? '#9ece6a' : '#e0af68';
+  ctx.fillText(mineBat ? 'YOU BAT' : 'YOU FIELD', 16, barY + 36);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#7aa2f7';
+  ctx.fillText(g.phase === 'pitch' ? 'SPACE TO SWING' : g.phase === 'ready' ? 'SPACE TO PITCH' : '', W - 16, barY + 19);
+  if (Booth.line) {
+    ctx.textAlign = 'left';
+    ctx.font = '11px ui-monospace,monospace';
+    ctx.fillStyle = Booth.who === 'color' ? 'rgba(224,175,104,.75)' : 'rgba(170,190,215,.75)';
+    ctx.fillText((Booth.who === 'color' ? 'MADDEN' : 'COSELL') + ': ' + Booth.line.slice(0, 112), 16, barY + 56);
+  }
+  ctx.font = '10px ui-monospace,monospace';
+  ctx.fillStyle = 'rgba(123,135,152,.75)';
+  if (typeof document !== 'undefined' && document.fullscreenElement) {
+    ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(224,175,104,.8)';
+    ctx.fillText('ESC LEAVES FULL SCREEN', cv.width / 2, cv.height - barH - 26);
+    ctx.textAlign = 'right';
+  }
+  ctx.textAlign = 'right';
+  ctx.fillText(BUILD, W - 16, barY + 36);
+  ctx.textAlign = 'left';
+}
+
+function draw(g) { drawField(g); drawPlayers(g); drawBall(g); drawHUD(g); }
+
+// ---------------------------------------------------------------- input
+const keys = new Set();
+cv.addEventListener('pointerdown', (e) => {          // a tap is a press
+  e.preventDefault();
+  try { Sound.ensure(); } catch (err) {}
+  onPress('Space');
+});
+cv.addEventListener('contextmenu', (e) => e.preventDefault());
+addEventListener('keydown', e => {
+  if (['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Tab'].includes(e.code)) e.preventDefault();
+  if (!e.repeat) onPress(e.code);
+  keys.add(e.code);
+});
+addEventListener('keyup', e => keys.delete(e.code));
+addEventListener('blur', () => keys.clear());
+
+function aimOf(side) {
+  const up = side === 0 ? 'ArrowUp' : 'KeyW', down = side === 0 ? 'ArrowDown' : 'KeyS';
+  const left = side === 0 ? 'ArrowLeft' : 'KeyA', right = side === 0 ? 'ArrowRight' : 'KeyD';
+  let y = 0, x = 0;
+  if (keys.has(up)) y -= 1;
+  if (keys.has(down)) y += 1;
+  if (keys.has(left)) x -= 1;
+  if (keys.has(right)) x += 1;
+  return { y, x };
+}
+
+function onPress(code) {
+  Sound.ensure();                       // a key press is the gesture that unlocks audio
+  if (code === 'Escape') {
+    // one key that always works: leave full screen if the browser put us there, otherwise pause
+    if (document.fullscreenElement && document.exitFullscreen) { document.exitFullscreen().catch(() => {}); }
+    else if (G) { G.paused = !G.paused; }
+    return;
+  }
+  if (code === 'KeyM') { try { Sound.toggle(); } catch (e) {} return; }
+  if (code === 'KeyV') { try { Booth.toggle(); } catch (e) {} return; }
+  if (!G) return;
+  if (code === 'KeyP') { G.paused = !G.paused; return; }
+  const side = (code === 'KeyF') ? 1 : 0;
+  if (!(code === 'Space' || code === 'KeyF')) return;
+  if (G.phase === 'ready' && fieldSide(G) === side) { const a = aimOf(side); G.aim = a.y; G.aimX = a.x; pitch(G); }
+  else if (G.phase === 'pitch' && batSide(G) === side) swing(G);
+}
+
+// ---------------------------------------------------------------- wiring
+let G = null, mode = 'cpu', acc = 0, last = 0;
+const overlay = document.getElementById('overlay');
+const selHome = document.getElementById('home'), selAway = document.getElementById('away');
+for (const t of TEAMS) for (const sel of [selHome, selAway]) {
+  const o = document.createElement('option'); o.value = TEAMS.indexOf(t); o.textContent = t.n; sel.appendChild(o);
+}
+selHome.value = 0; selAway.value = 1;
+
+document.getElementById('kick').onclick = () => {
+  mode = document.getElementById('mode').value;
+  G = newGame(+selHome.value, +selAway.value, (Date.now() & 0x7fffffff));
+  overlay.classList.add('hidden');
+  Sound.ensure(); Sound.crowd();
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+};
+const qs = new URLSearchParams(location.search);
+if (qs.get('auto')) {
+  selHome.value = qs.get('home') || 0; selAway.value = qs.get('away') || 1;
+  document.getElementById('mode').value = qs.get('mode') || 'cpu';
+  document.getElementById('kick').click();
+}
+
+
+// ---------------------------------------------------------------- the bracket screen
+function drawBracket() {
+  const W = cv.width, H = cv.height;
+  ctx.fillStyle = '#0b1016'; ctx.fillRect(0, 0, W, H);
+  ctx.textAlign = 'center';
+  ctx.font = 'bold 16px ui-monospace,monospace';
+  ctx.fillStyle = '#ffd666';
+  ctx.fillText('BSB SEASON — ' + Season.roundName, W / 2, 42);
+  ctx.font = '11px ui-monospace,monospace';
+  ctx.fillStyle = '#7b8798';
+  ctx.fillText('CPU vs CPU · winners meet winners', W / 2, 62);
+  Season.fixtures.forEach((f, i) => {
+    const y = 110 + i * 46;
+    const home = TEAMS[f.home].n, away = TEAMS[f.away].n;
+    const done = f.score !== null;
+    ctx.font = 'bold 13px ui-monospace,monospace';
+    ctx.textAlign = 'right';
+    ctx.fillStyle = done && f.winner === f.home ? '#9ece6a' : '#c8d3e0';
+    ctx.fillText(home, W / 2 - 60, y);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = done ? '#e8f0fa' : 'rgba(120,132,150,.6)';
+    ctx.fillText(done ? f.score.join('–') : 'vs', W / 2, y);
+    ctx.textAlign = 'left';
+    ctx.fillStyle = done && f.winner === f.away ? '#9ece6a' : '#c8d3e0';
+    ctx.fillText(away, W / 2 + 60, y);
+  });
+  ctx.textAlign = 'center';
+  if (Season.done) {
+    ctx.font = 'bold 18px ui-monospace,monospace';
+    ctx.fillStyle = '#ffd666';
+    ctx.fillText('CHAMPION: ' + TEAMS[Season.champion].n.toUpperCase(), W / 2, H - 70);
+  } else {
+    ctx.font = '12px ui-monospace,monospace';
+    ctx.fillStyle = 'rgba(123,135,152,.85)';
+    ctx.fillText(Season.fixtures.length + ' fixture' + (Season.fixtures.length === 1 ? '' : 's') + ' in this round', W / 2, H - 60);
+  }
+  ctx.textAlign = 'left';
+}
+
+let seasonGap = 0, seasonRecorded = false;
+
+function loop(ts) {
+  try {
+  if (!last) last = ts;
+  let dt = Math.min((ts - last) / 1000, 0.1); last = ts;
+  if (mode === 'cvc') {
+    const eraSel = (document.getElementById('era') || { value: 'modern' }).value;
+    if (!G) { Season.start(TEAMS.map((_, i) => i)); const f0 = Season.next(); if (f0) G = newGame(f.home, f.away, (Date.now() & 0x7fffffff)); }
+    if (G && G.over) {
+      if (!seasonRecorded) {
+        Season.record(G.teams[0], G.teams[1], G.score, G.winner === 0 ? G.teams[0] : G.teams[1]);
+        seasonRecorded = true; seasonGap = 0;
+      }
+      seasonGap += dt;
+      drawBracket();
+      if (seasonGap > 3.5) {
+        const f = Season.next();
+        if (f) { G = newGame(f.home, f.away, (Date.now() & 0x7fffffff)); seasonRecorded = false; seasonGap = 0; }
+        else { Season.start(TEAMS.map((_, i) => i)); const f2 = Season.next(); G = newGame(f2.home, f2.away, (Date.now() & 0x7fffffff)); seasonRecorded = false; seasonGap = 0; }
+      }
+      return;
+    }
+  }
+
+  if (G) {
+    acc += dt;
+    while (acc >= DT) {
+      const inputs = {};
+      if (mode !== 'cvc') {
+        inputs[0] = { ...aimOf(0), act: null };
+        if (mode === 'two') inputs[1] = { ...aimOf(1), act: null };
+      }
+      step(G, DT, inputs);
+      acc -= DT;
+    }
+    if (G.sfx && G.sfx.length) for (const n of G.sfx.splice(0)) Sound.play(n);
+    draw(G);
+  }
+  } finally { requestAnimationFrame(safeLoop); }
+}
+// One bad frame must not stop the picture. Any exception inside the frame — an audio call the
+// browser refuses, a missing node — used to kill requestAnimationFrame for good, and the game
+// simply froze with the players standing still.
+function safeLoop(ts) {
+  try { loop(ts); } catch (e) { if (!safeLoop.warned) { console.warn('frame error:', e); safeLoop.warned = true; } }
+}
+safeLoop.__name = 'safeLoop';
+requestAnimationFrame(safeLoop);
+
+window.BSB = { Booth, Season, drawBracket, newGame, step, pitch, swing, TEAMS, get game() { return G; }, set game(v) { G = v; } };
+</script>
+</body></html>

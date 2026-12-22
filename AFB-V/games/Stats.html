@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Book — players, levels and the season</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #0d1210; color: #dfe9e2;
+         font: 14px/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+  header { padding: 18px 20px 10px; border-bottom: 1px solid #1d2b24; }
+  h1 { margin: 0 0 4px; font-size: 20px; letter-spacing: .04em; }
+  .sub { color: #7d8f85; font-size: 12px; }
+  .wrap { padding: 14px 20px 40px; overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 12px; }
+  th, td { padding: 5px 8px; text-align: right; border-bottom: 1px solid #182520; white-space: nowrap; }
+  th { color: #8aa396; font-weight: 600; text-align: right; position: sticky; top: 0; background: #0d1210; }
+  th:first-child, td:first-child { text-align: left; }
+  tr:hover td { background: #101a16; }
+  .lv { color: #ffcf6b; }
+  .xp { color: #6f8f7f; }
+  button { background: #1b2a23; color: #cfe6d8; border: 1px solid #2b4034; border-radius: 4px;
+           padding: 1px 6px; font: inherit; cursor: pointer; margin-left: 3px; }
+  button:hover:not(:disabled) { background: #26402f; }
+  button:disabled { opacity: .3; cursor: default; }
+  .bar { display: inline-block; height: 6px; background: #26402f; border-radius: 3px; width: 60px;
+         vertical-align: middle; margin-right: 6px; }
+  .bar > i { display: block; height: 100%; background: #58b884; border-radius: 3px; }
+  .note { margin-top: 18px; color: #8aa396; font-size: 12px; max-width: 780px; }
+  .note b { color: #cfe6d8; }
+  nav a { color: #7fb79a; margin-right: 14px; text-decoration: none; font-size: 13px; }
+  nav a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+<header>
+  <h1>The Book</h1>
+  <div class="sub">agents as players · levels earned on the field · season kept between sessions</div>
+  <nav style="margin-top:10px">
+    <a href="Sports.html">← the shelf</a><a href="#" id="csv">download CSV</a>
+    <span style="color:#8aa396">paying as</span>
+    <select id="payer" style="background:#152019;color:#dfe9e2;border:1px solid #2b4034;border-radius:4px;font:inherit;padding:2px 6px"></select>
+    <span id="payerbal" style="color:#9fd8b6"></span>
+  </nav>
+</header>
+<div class="wrap">
+  <table id="t">
+    <thead><tr>
+      <th>Player</th><th>Lv</th><th>XP</th><th>Speed</th><th>Tackle</th><th>Jump</th><th>Stamina</th>
+      <th>GP</th><th>G</th><th>A</th><th>SV</th><th>TKL</th><th>QL</th><th>Next rung</th><th>Buy</th>
+    </tr></thead>
+    <tbody></tbody>
+  </table>
+  <p class="note" id="receipt" style="min-height:1.6em;color:#ffcf6b"></p>
+  <p class="note">
+    An agent buys coaching with <b>QL</b> — the quiqlongs it earned by working. Four rungs, each
+    dearer than the last, paid to <b>profesor</b>, who trains the player. The charge is real: it
+    goes through the paymaster, and no upgrade is written unless the ledger says <b>paid</b>.
+  </p>
+  <p class="note">
+    An agent may also spend its namesake's levels on an attribute — <b>speed</b> makes him run,
+    <b>tackle</b> wins the ball, <b>jump</b> wins the header, <b>stamina</b> keeps him running when
+    the rest are walking. Level comes from work: a goal is 40 XP, an assist 25, a save 15, a tackle
+    10, and playing the match 10 regardless of the scoreline.
+  </p>
+  <p class="note" id="where"></p>
+</div>
+<script src="roster.js"></script>
+<script>
+  const table = document.querySelector('#t tbody');
+  const receipt = document.querySelector('#receipt');
+  let SHOP = null, BAL = {}, RUNGS = [], AGENTS = [], PAYER = 'buzz', LOADED = false;
+  function rungFor(p) {
+    const bought = Object.values(p.invest).reduce((a, b) => a + b, 0);
+    return SHOP ? Math.min(bought, RUNGS.length - 1) : -1;
+  }
+  function render() {
+    const book = Roster.load();
+    const rows = Roster.table(book);
+    table.innerHTML = '';
+    if (!rows.length) {
+      table.innerHTML = '<tr><td colspan="14" style="text-align:left;color:#7d8f85">' +
+        (LOADED ? 'No games played yet. The book fills itself when a match ends.'
+                : 'Reading the book…') + '</td></tr>';
+      return;
+    }
+    for (const r of rows) {
+      const p = book.players[r.name];
+      const spent = (p.invest.speed || 0) + (p.invest.tackle || 0) + (p.invest.jump || 0) + (p.invest.stamina || 0);
+      const left = p.level - spent;
+      const cell = (key, v) => `<td>${v}</td>`;
+      const rung = rungFor(p);
+      const ql = BAL[r.name];
+      const price = rung >= 0 ? RUNGS[rung] : null;
+      const payBal = BAL[PAYER];
+      const funded = p.patrons ? Object.entries(p.patrons).map(([k, n]) => `${k}×${n}`).join(' ') : '';
+      const buyCell = rung < 0
+        ? '<td colspan="3" style="color:#6f8f7f">shop offline</td>'
+        : `<td style="color:${payBal === undefined ? '#6f8f7f' : payBal >= price ? '#9fd8b6' : '#a8705f'}" title="${funded || 'nobody has funded this player yet'}">${payBal === undefined ? '—' : payBal + ' QL'}</td>` +
+          `<td class="xp">${price} QL</td>` +
+          `<td>${['speed','tackle','jump','stamina'].map(k =>
+             `<button data-buy="${r.name}" data-a="${k}" ${payBal !== undefined && price !== null && payBal >= price ? '' : 'disabled'}
+               title="${PAYER} coaches ${r.name}'s ${k}">${k[0].toUpperCase()}</button>`).join('')}</td>`;
+      const tr = document.createElement('tr');
+      tr.innerHTML =
+        `<td>${r.name}</td><td class="lv">${r.level}</td>` +
+        `<td class="xp"><span class="bar"><i style="width:${Math.min(100, (r.xp % 120) / 1.2)}%"></i></span>${r.xp}</td>` +
+        cell('speed', r.speed) + cell('tackle', r.tackle) + cell('jump', r.jump) + cell('stamina', r.stamina) +
+        `<td>${r.games}</td><td>${r.goals}</td><td>${r.assists}</td><td>${r.saves}</td><td>${r.tackles}</td>` + buyCell;
+      table.appendChild(tr);
+    }
+  }
+  table.addEventListener('click', async (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (!b.dataset.buy) {
+      // offline fallback: spend a level, which costs no QL
+      const book = Roster.load();
+      const res = Roster.invest(book, b.dataset.n, b.dataset.a);
+      if (!res.ok) { alert(res.error); return; }
+      Roster.save(book); render(); return;
+    }
+    const player = b.dataset.buy, attr = b.dataset.a;
+    b.disabled = true;
+    receipt.textContent = `${PAYER} is paying for ${player}'s ${attr}…`;
+    const res = await Roster.buy(player, attr, PAYER);
+    if (!res.ok) {
+      receipt.textContent = `no charge, no upgrade — ${res.error || (res.charge && res.charge.error) || 'declined'}`;
+      b.disabled = false;
+      return;
+    }
+    receipt.textContent = `${res.payer} paid ${res.cost} QL to ${res.paid_to} for ${res.player}'s ${attr} · ` +
+      `tx ${res.tx_id} · ${res.payer} now has ${res.balance} QL · rung ${res.rung}`;
+    await refresh();
+  });
+  document.querySelector('#csv').addEventListener('click', (e) => {
+    e.preventDefault();
+    const rows = Roster.table(Roster.load());
+    const head = 'Player,Level,XP,Games,Speed,Tackle,Jump,Stamina,Goals,Assists,Saves,Tackles';
+    const body = rows.map(r => [r.name, r.level, r.xp, r.games, r.speed, r.tackle, r.jump, r.stamina,
+                                r.goals, r.assists, r.saves, r.tackles].join(','));
+    const blob = new Blob([[head, ...body].join('\n')], { type: 'text/csv' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'roster-book.csv'; a.click();
+  });
+  async function refresh() {
+    const q = await Roster.ladder();
+    if (q && q.prices) {
+      SHOP = true;
+      RUNGS = q.ladder.map(s => q.prices[s]);
+    } else { SHOP = null; RUNGS = []; }
+    await Roster.pull();
+    BAL = {};
+    if (SHOP) {
+      const list = await Roster.agents();
+      if (list && list.length) {
+        AGENTS = list;
+        const sel = document.querySelector('#payer');
+        if (sel.options.length !== AGENTS.length) {
+          sel.innerHTML = AGENTS.map(a => `<option value="${a.agent}">${a.agent} — ${a.ql} QL</option>`).join('');
+          const preferred = AGENTS.find(a => a.agent === PAYER) || AGENTS[0];
+          PAYER = preferred.agent;
+          sel.value = PAYER;
+        }
+        for (const a of AGENTS) BAL[a.agent] = a.ql;
+        document.querySelector('#payerbal').textContent = '· ' + (BAL[PAYER] || 0) + ' QL';
+      }
+    }
+    LOADED = true;
+    render();
+  }
+
+  document.querySelector('#payer').addEventListener('change', (e) => {
+    PAYER = e.target.value;
+    document.querySelector('#payerbal').textContent = '· ' + (BAL[PAYER] || 0) + ' QL';
+    render();
+  });
+
+  document.querySelector('#where').innerHTML = location.protocol === 'file:'
+    ? '<b>Opened from file://</b> — Firefox gives every file its own storage drawer, so this page ' +
+      'and the games will each keep a separate book. Serve the folder instead: ' +
+      '<b>python3 -m http.server 8877</b> in ~/Desktop/afb, then open ' +
+      '<b>http://127.0.0.1:8877/Stats.html</b> and the games from the same address, and they share one book.'
+    : 'Storage shared with the games at <b>' + location.origin + '</b>.';
+  render();                       // draw what the book already knows, before waiting on the shop
+  refresh().catch(e => {
+    document.querySelector('#receipt').textContent = 'the book failed to render: ' + e.message;
+    console.error(e);
+  });
+</script>
+</body>
+</html>

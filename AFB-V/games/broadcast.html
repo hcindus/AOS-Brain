@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Broadcast — the cabinet</title>
+<style>
+  html,body{margin:0;background:#0b100d;color:#dfe9e2;font:14px/1.5 ui-monospace,monospace}
+  header{padding:14px 18px;border-bottom:1px solid #1d2b24;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+  h1{font-size:16px;margin:0;letter-spacing:.05em}
+  button{background:#1b2a23;color:#cfe6d8;border:1px solid #2b4034;border-radius:4px;padding:5px 12px;font:inherit;cursor:pointer}
+  button:hover:not(:disabled){background:#26402f}
+  button:disabled{opacity:.35;cursor:default}
+  button.live{background:#3b1d1d;border-color:#6b2f2f;color:#ffb4b4}
+  .status{padding:10px 18px;color:#9fb6a8;white-space:pre-wrap}
+  .wrap{display:flex;gap:14px;padding:0 18px 18px}
+  iframe{flex:1 1 auto;height:62vh;border:1px solid #1d2b24;background:#000}
+  aside{width:320px;flex:0 0 320px}
+  .row{display:flex;justify-content:space-between;border-bottom:1px solid #16211c;padding:5px 0;font-size:12px}
+  .row b{color:#cfe6d8;font-weight:600}
+  .note{color:#7d8f85;font-size:12px;margin-top:10px;line-height:1.5}
+  .bad{color:#ffb4b4}
+</style></head>
+<body>
+<header>
+  <h1>BROADCAST</h1>
+  <select id="game" style="background:#152019;color:#dfe9e2;border:1px solid #2b4034;border-radius:4px;font:inherit;padding:4px 8px">
+    <option value="AFB2.html?auto=1&mode=cvc">AFB-II — CPU v CPU</option>
+    <option value="AFB.html?auto=1&mode=cvc">AFB — CPU v CPU</option>
+    <option value="SOC2.html?auto=1&mode=cvc">SOC-II — season</option>
+    <option value="BKB2.html?auto=1&mode=cvc">BKB-II</option>
+  </select>
+  <button id="go">Start broadcast</button>
+  <button id="stop" disabled>Stop</button>
+  <span id="relay" class="status"></span>
+</header>
+<div class="status" id="line">The relay is not running yet.</div>
+<div class="wrap">
+  <iframe id="f" src="AFB2.html?auto=1&mode=cvc" allow="autoplay"></iframe>
+  <aside>
+    <div class="row"><span>state</span><b id="s-state">idle</b></div>
+    <div class="row"><span>elapsed</span><b id="s-time">0s</b></div>
+    <div class="row"><span>video</span><b id="s-video">—</b></div>
+    <div class="row"><span>audio</span><b id="s-audio">—</b></div>
+    <div class="row"><span>chunks sent</span><b id="s-chunks">0</b></div>
+    <div class="row"><span>megabytes</span><b id="s-mb">0.0</b></div>
+    <div class="row"><span>stream key</span><b id="s-key">—</b></div>
+    <div class="note" id="note"></div>
+  </aside>
+</div>
+<script>
+const RELAY = 'http://127.0.0.1:8905';
+// test hooks: ?sink=/tmp/file.flv records to a file instead of YouTube, ?autostart=1 starts on load,
+// ?seconds=8 stops itself. Handy for checking the pipeline without a stream key.
+const QS = new URLSearchParams(location.search);
+const SINK = QS.get('sink');
+const AUTOSTART = QS.get('autostart') === '1';
+const SECONDS = Number(QS.get('seconds') || 0);
+const f = document.getElementById('f'), line = document.getElementById('line');
+const go = document.getElementById('go'), stop = document.getElementById('stop');
+let rec = null, timer = null, t0 = 0, sent = 0, chunkBytes = 0;
+
+// anything that goes wrong should be visible and on the relay's log, not silent
+window.addEventListener('error', (e) => {
+  const l = document.getElementById('line');
+  if (l) l.textContent = 'ERROR: ' + e.message;
+  try { fetch(RELAY + '/note', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ note: 'error: ' + e.message }) }); } catch (x) {}
+});
+window.addEventListener('unhandledrejection', (e) => {
+  const l = document.getElementById('line');
+  if (l) l.textContent = 'ERROR (promise): ' + (e.reason && e.reason.message || e.reason);
+});
+const set = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
+const note = (m) => fetch(RELAY + '/note', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ note: m }) }).catch(() => {});
+
+async function relayStatus() {
+  try {
+    const r = await fetch(RELAY + '/status', { cache: 'no-store' });
+    const j = await r.json();
+    set('relay', 'relay: ' + j.state + (j.error ? ' — ' + j.error : ''));
+    set('s-state', j.state);
+    set('s-key', j.key_present ? 'present' : 'MISSING');
+    set('s-time', j.uptime ? j.uptime + 's' : '0s');
+    set('s-chunks', j.chunks ?? 0);
+    set('s-mb', ((j.bytes || 0) / 1048576).toFixed(1));
+    if (j.error) { line.className = 'status bad'; line.textContent = j.error; }
+    else { line.className = 'status'; line.textContent = 'relay ' + j.state + ' · ' + (j.sink || 'no sink yet'); }
+    return j;
+  } catch (e) {
+    set('relay', 'relay: not answering');
+    return null;
+  }
+}
+
+f.addEventListener('load', () => {
+  const W = f.contentWindow, S = W.FOOTBALL || W.SOC || W.BKB;
+  const cv = W.document.querySelector('canvas');
+  if (!cv) { line.textContent = 'the game has no canvas'; return; }
+  set('s-video', cv.width + '×' + cv.height);
+  window.__gameParts = { W, S, cv }; note('game loaded, canvas ' + cv.width + 'x' + cv.height);
+});
+
+go.addEventListener('click', async () => {
+  note('start clicked');
+  const parts = window.__gameParts;
+  if (!parts) { line.textContent = 'the game is still loading'; return; }
+  const { W, S, cv } = parts;
+
+  // the picture comes off the canvas at 60 a second, whatever the window is doing
+  const video = cv.captureStream(60);
+  set('s-video', cv.width + '×' + cv.height + ' · captureStream(60)');
+
+  // the sound comes off the game's own audio graph, tapped before the speakers
+  let audio = null;
+  try { audio = (S.Sound && S.Sound.capture) ? S.Sound.capture() : null; } catch (e) {}
+  set('s-audio', audio ? audio.getAudioTracks().length + ' track' : 'none (game audio not started)');
+
+  const tracks = [...video.getVideoTracks(), ...(audio ? audio.getAudioTracks() : [])];
+  const stream = new W.MediaStream(tracks);
+
+  const st = await fetch(RELAY + '/start', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ title: 'the cabinet', sink: SINK || undefined }) }).then(r => r.json()).catch(e => ({ ok: false, error: String(e) }));
+  if (!st.ok) { line.textContent = st.error || 'relay refused to start'; return; }
+
+  const mime = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm']
+    .find(m => W.MediaRecorder.isTypeSupported(m)) || 'video/webm';
+  rec = new W.MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 4500000 });
+  rec.ondataavailable = async (ev) => {
+    if (!ev.data || !ev.data.size) return;
+    try {
+      const r = await fetch(RELAY + '/chunk', { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: ev.data });
+      if (r.ok) { sent++; chunkBytes += ev.data.size; }
+    } catch (e) { /* the relay will say it is not streaming */ }
+  };
+  rec.start(250);                                  // a fragment four times a second
+  note('recording ' + mime + ' tracks ' + tracks.length);
+  t0 = Date.now();
+  go.disabled = true; stop.disabled = false; go.classList.add('live');
+  line.className = 'status';
+  line.textContent = 'recording ' + mime + ' → relay → ffmpeg → YouTube';
+  if (SECONDS > 0) setTimeout(() => stop.click(), SECONDS * 1000);
+  clearInterval(timer);
+  timer = setInterval(() => {
+    set('s-time', Math.round((Date.now() - t0) / 1000) + 's');
+    set('s-chunks', sent); set('s-mb', (chunkBytes / 1048576).toFixed(1));
+    relayStatus();
+  }, 1000);
+});
+
+stop.addEventListener('click', async () => {
+  if (rec && rec.state !== 'inactive') rec.stop();
+  rec = null;
+  clearInterval(timer);
+  const r = await fetch(RELAY + '/stop', { method: 'POST' }).then(r => r.json()).catch(e => ({}));
+  go.disabled = false; stop.disabled = true; go.classList.remove('live');
+  line.textContent = 'stopped · ' + (r.bytes ? (r.bytes / 1048576).toFixed(1) + ' MB sent' : 'nothing sent');
+});
+
+relayStatus();
+if (AUTOSTART) {
+  // give the iframe a moment to build its canvas and audio graph
+  setTimeout(() => go.click(), 2500);
+}
+</script>
+</body></html>

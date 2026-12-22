@@ -1,0 +1,1496 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#07090c">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<title>SOC — Soccer</title>
+<style>
+  :root { --ink:#c8d3e0; --dim:#7b8798; --line:#232936; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; background:#07090c; color:var(--ink);
+              font:13px/1.4 ui-monospace,Menlo,monospace; overflow:hidden; }
+  #wrap { position:fixed; inset:0; display:grid; place-items:center; overflow:hidden; }
+  canvas { display:block; image-rendering:pixelated; background:#0b1016; cursor:none;
+           max-width:100vw; max-height:100vh; touch-action:none; }
+  @media (pointer:coarse) { canvas { cursor:default; } }
+  #scan { position:absolute; inset:0; pointer-events:none; opacity:.13;
+          background:repeating-linear-gradient(0deg,#000 0 2px,transparent 2px 4px); }
+  #overlay { position:absolute; inset:0; display:grid; place-items:center; background:rgba(6,8,11,.93); }
+  #overlay.hidden { display:none; }
+  .panel { width:min(880px,92vw); border:1px solid var(--line); background:#0f141b; padding:18px 20px; }
+  h1 { margin:0 0 2px; font-size:16px; letter-spacing:.18em; text-transform:uppercase; }
+  h1 small { color:var(--dim); letter-spacing:.04em; text-transform:none; font-weight:400; }
+  .row { display:grid; grid-template-columns:110px 1fr; gap:10px; align-items:center; margin:10px 0; }
+  .lbl { color:var(--dim); font-size:11px; letter-spacing:.12em; text-transform:uppercase; }
+  select, button { font:inherit; background:#141a22; color:var(--ink); border:1px solid var(--line); padding:6px 8px; }
+  button.primary { background:#1d3a2a; border-color:#2f6b47; }
+  .hint { color:var(--dim); font-size:11px; margin-top:10px; line-height:1.6; }
+  #rotate { position:fixed; inset:0; display:none; place-items:center; text-align:center;
+            background:#07090c; color:var(--dim); font-size:12px; letter-spacing:.14em;
+            text-transform:uppercase; padding:28px; z-index:9; line-height:2; }
+  @media (orientation:portrait) and (max-width:760px) {
+    #rotate { display:grid; } #wrap { display:none; }
+  }
+</style></head>
+<body>
+<div id="rotate">Rotate your phone<br><span style="letter-spacing:.04em;text-transform:none">
+These are widescreen games — they need the long edge of the screen.</span></div>
+<div id="wrap">
+  <canvas id="game" width="960" height="600"></canvas>
+  <div id="scan"></div>
+  <div id="overlay">
+    <div class="panel">
+      <h1>SOC <small>— Soccer · 5-a-side · MLS + La Liga</small></h1>
+      <div class="row"><span class="lbl">Home</span><select id="home"></select></div>
+      <div class="row"><span class="lbl">Away</span><select id="away"></select></div>
+      <div class="row"><span class="lbl">Mode</span>
+        <select id="mode">
+          <option value="cpu">1 player vs CPU</option>
+          <option value="two">2 players, this keyboard</option>
+          <option value="cvc">CPU vs CPU — watch</option>
+        </select></div>
+      <div class="row"><span class="lbl">Rules</span>
+        <select id="era">
+          <option value="modern">Modern</option>
+          <option value="1980">1980 — NASL: 35-yard offside line</option>
+        </select></div>
+      <div class="row"><span class="lbl"></span><button class="primary" id="kick">Kick off</button></div>
+      <div class="hint">
+        P1 arrows · <b>Space</b> shoot · <b>E</b> pass · <b>Shift</b> sprint<br>
+        P2 W A S D · <b>F</b> shoot · <b>R</b> pass · <b>G</b> sprint<br>
+        <b>Esc</b> leaves full screen · <b>V</b> commentary · <b>M</b> sound · <b>P</b> pause
+      </div>
+    </div>
+  </div>
+</div>
+<script src="roster.js"></script>
+<script>
+"use strict";
+const BUILD = "SOC-II v0.1.5";
+const TEAMS = [{"n": "Atlanta United FC", "c": "Atlanta, GA", "a": "#9E1B32", "b": "#101820", "lg": "MLS"}, {"n": "Austin FC", "c": "Austin, TX", "a": "#00B140", "b": "#101820", "lg": "MLS"}, {"n": "Charlotte FC", "c": "Charlotte, NC", "a": "#003DA5", "b": "#101820", "lg": "MLS"}, {"n": "Chicago Fire FC", "c": "Chicago, IL", "a": "#BA0C2F", "b": "#003DA5", "lg": "MLS"}, {"n": "Colorado Rapids", "c": "Commerce City, CO", "a": "#5A1414", "b": "#99D6EA", "lg": "MLS"}, {"n": "Columbus Crew", "c": "Columbus, OH", "a": "#FFB81C", "b": "#101820", "lg": "MLS"}, {"n": "D.C. United", "c": "Washington, D.C.", "a": "#101820", "b": "#BA0C2F", "lg": "MLS"}, {"n": "FC Cincinnati", "c": "Cincinnati, OH", "a": "#E35205", "b": "#003DA5", "lg": "MLS"}, {"n": "FC Dallas", "c": "Frisco, TX", "a": "#BA0C2F", "b": "#003DA5", "lg": "MLS"}, {"n": "Houston Dynamo FC", "c": "Houston, TX", "a": "#E35205", "b": "#101820", "lg": "MLS"}, {"n": "Inter Miami CF", "c": "Miami, FL", "a": "#F7B5CD", "b": "#101820", "lg": "MLS"}, {"n": "LA Galaxy", "c": "Carson, CA", "a": "#0C2340", "b": "#FFB81C", "lg": "MLS"}, {"n": "Los Angeles FC", "c": "Los Angeles, CA", "a": "#101820", "b": "#FFB81C", "lg": "MLS"}, {"n": "Minnesota United FC", "c": "Saint Paul, MN", "a": "#9EA2A2", "b": "#003DA5", "lg": "MLS"}, {"n": "CF Montreal", "c": "Montreal, QC", "a": "#003DA5", "b": "#101820", "lg": "MLS"}, {"n": "Nashville SC", "c": "Nashville, TN", "a": "#FFB81C", "b": "#003DA5", "lg": "MLS"}, {"n": "New England Revolution", "c": "Foxborough, MA", "a": "#0C2340", "b": "#BA0C2F", "lg": "MLS"}, {"n": "New York City FC", "c": "New York, NY", "a": "#99D6EA", "b": "#0C2340", "lg": "MLS"}, {"n": "New York Red Bulls", "c": "Harrison, NJ", "a": "#BA0C2F", "b": "#FFFFFF", "lg": "MLS"}, {"n": "Orlando City SC", "c": "Orlando, FL", "a": "#4B2E83", "b": "#FFB81C", "lg": "MLS"}, {"n": "Philadelphia Union", "c": "Chester, PA", "a": "#0C2340", "b": "#FFB81C", "lg": "MLS"}, {"n": "Portland Timbers", "c": "Portland, OR", "a": "#00482B", "b": "#FFB81C", "lg": "MLS"}, {"n": "Seattle Sounders FC", "c": "Seattle, WA", "a": "#00539B", "b": "#5F8F3E", "lg": "MLS"}, {"n": "Sporting Kansas City", "c": "Kansas City, MO", "a": "#00539B", "b": "#3C4E6B", "lg": "MLS"}, {"n": "Toronto FC", "c": "Toronto, ON", "a": "#A6093D", "b": "#101820", "lg": "MLS"}, {"n": "Vancouver Whitecaps FC", "c": "Vancouver, BC", "a": "#003DA5", "b": "#FFFFFF", "lg": "MLS"}, {"n": "St. Louis City SC", "c": "St. Louis, MO", "a": "#C8102E", "b": "#0C2340", "lg": "MLS"}, {"n": "San Diego FC", "c": "San Diego, CA", "a": "#1D428A", "b": "#C8102E", "lg": "MLS"}, {"n": "Deportivo Alaves", "c": "Vitoria-Gasteiz", "a": "#0033A0", "b": "#FFFFFF", "lg": "LIGA"}, {"n": "Athletic Club", "c": "Bilbao", "a": "#C8102E", "b": "#FFFFFF", "lg": "LIGA"}, {"n": "Atletico Madrid", "c": "Madrid", "a": "#C8102E", "b": "#0C2340", "lg": "LIGA"}, {"n": "FC Barcelona", "c": "Barcelona", "a": "#041E42", "b": "#7A2A3A", "lg": "LIGA"}, {"n": "Celta Vigo", "c": "Vigo", "a": "#B9D9EB", "b": "#C8102E", "lg": "LIGA"}, {"n": "Elche CF", "c": "Elche", "a": "#006747", "b": "#FFFFFF", "lg": "LIGA"}, {"n": "RCD Espanyol", "c": "Cornella de Llobregat", "a": "#0033A0", "b": "#FFFFFF", "lg": "LIGA"}, {"n": "Getafe CF", "c": "Getafe", "a": "#003DA5", "b": "#C8102E", "lg": "LIGA"}, {"n": "Girona FC", "c": "Girona", "a": "#C8102E", "b": "#FFFFFF", "lg": "LIGA"}, {"n": "Levante UD", "c": "Valencia", "a": "#7A2A3A", "b": "#003DA5", "lg": "LIGA"}, {"n": "RCD Mallorca", "c": "Palma", "a": "#C8102E", "b": "#101820", "lg": "LIGA"}, {"n": "CA Osasuna", "c": "Pamplona", "a": "#C8102E", "b": "#0C2340", "lg": "LIGA"}, {"n": "Real Oviedo", "c": "Oviedo", "a": "#0033A0", "b": "#FFC72C", "lg": "LIGA"}, {"n": "Rayo Vallecano", "c": "Madrid", "a": "#FFFFFF", "b": "#C8102E", "lg": "LIGA"}, {"n": "Real Betis", "c": "Seville", "a": "#00843D", "b": "#F2A900", "lg": "LIGA"}, {"n": "Real Madrid", "c": "Madrid", "a": "#FFFFFF", "b": "#FFC72C", "lg": "LIGA"}, {"n": "Real Sociedad", "c": "San Sebastian", "a": "#0033A0", "b": "#FFFFFF", "lg": "LIGA"}, {"n": "Sevilla FC", "c": "Seville", "a": "#FFFFFF", "b": "#E4002B", "lg": "LIGA"}, {"n": "Valencia CF", "c": "Valencia", "a": "#0092BC", "b": "#FFD100", "lg": "LIGA"}, {"n": "Villarreal CF", "c": "Villarreal", "a": "#FFD100", "b": "#0072CE", "lg": "LIGA"}];
+
+// ---------------------------------------------------------------- the season
+// A simple bracket: eight clubs, three rounds, winners meet winners. In watch mode the games run
+// back to back without anyone pressing anything, and the bracket is drawn between them.
+const Season = (() => {
+  const SIZE = 8;
+  let pool = [], round = 0, fixtures = [], results = [], champion = null;
+  const shuffle = (a) => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
+  const ROUND_NAME = ['QUARTER-FINALS', 'SEMI-FINALS', 'FINAL'];
+
+  function start(all) {
+    pool = shuffle(all.map((_, i) => i)).slice(0, SIZE);
+    round = 0; results = []; champion = null;
+    fixtures = [];
+    for (let i = 0; i < pool.length; i += 2) fixtures.push({ home: pool[i], away: pool[i + 1], score: null, winner: null });
+  }
+  function record(home, away, score, winner) {
+    const f = fixtures.find(x => x.home === home && x.away === away && x.score === null);
+    if (f) { f.score = score; f.winner = winner; }
+    results.push({ round, home, away, score, winner });
+  }
+  function next() {
+    const pending = fixtures.find(f => f.score === null);
+    if (pending) return pending;
+    // round complete: seed the next one from the winners
+    const winners = fixtures.map(f => f.winner);
+    if (winners.length === 1) { champion = winners[0]; return null; }
+    round += 1;
+    fixtures = [];
+    for (let i = 0; i < winners.length; i += 2) fixtures.push({ home: winners[i], away: winners[i + 1], score: null, winner: null });
+    return fixtures[0];
+  }
+  return {
+    start, record, next,
+    get champion() { return champion; },
+    get round() { return round; },
+    get roundName() { return ROUND_NAME[round] || 'FINAL'; },
+    get fixtures() { return fixtures; },
+    get results() { return results; },
+    get done() { return champion !== null; },
+  };
+})();
+
+// ---------------------------------------------------------------- the pitch
+const PITCH = { L: 100, W: 64, goalW: 8, boxD: 16, boxW: 40 };
+
+// Two ways to put the ball back in play. `law` gives throw-ins, goal kicks and corners, which is
+// what the rulebook says and what the game should do — but it produced 0.6 goals a match against
+// 1.0 for the old habit of restarting everything from the centre spot. Until the attack is good
+// enough to score from open play, the default keeps the old behaviour: ?restarts=law for the law.
+const RESTARTS = (() => {
+  try {
+    const q = new URLSearchParams(typeof location !== 'undefined' ? location.search : '');
+    return q.get('restarts') === 'law' ? 'law' : 'kickoff';
+  } catch (e) { return 'kickoff'; }
+})();
+const DT = 1 / 60;
+const HALF_SECONDS = 90;
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const D2 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const rngOf = (seed) => { let a = seed >>> 0; return () => {
+  a |= 0; a = a + 0x6D2B79F5 | 0;
+  let t = Math.imul(a ^ a >>> 15, 1 | a);
+  t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+  return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
+
+const goalFor = (side) => side === 0 ? { x: PITCH.L, y: PITCH.W / 2 } : { x: 0, y: PITCH.W / 2 };
+
+function newGame(homeIdx, awayIdx, era, seed) {
+  const g = {
+    era, seed: seed >>> 0, rng: rngOf(seed), teams: [homeIdx, awayIdx],
+    score: [0, 0], half: 1, clock: HALF_SECONDS, phase: 'kickoff', phaseT: 0,
+    msg: '', msgT: 0, players: [], particles: [],
+    ball: { x: PITCH.L / 2, y: PITCH.W / 2, z: 0, holder: null, vx: 0, vy: 0, loose: false },
+    pos: 0, paused: false, over: false, winner: -1, stats: [{ shots: 0, goals: 0, passes: 0 }, { shots: 0, goals: 0, passes: 0 }],
+    sfx: [],
+  };
+  setup(g, 0);
+  comment(g, 'kickoff');
+  return g;
+}
+
+function setup(g, kickSide) {
+  g.pos = kickSide;
+  g.players = [];
+  const add = (side, role, x, y, speed) => g.players.push({
+    side, role, x, y, vx: 0, vy: 0, z: 0, speed, hit: 0,
+  });
+  const midX = PITCH.L / 2, midY = PITCH.W / 2;
+  const attack = (side, d) => side === 0 ? d : -d;      // side 0 attacks +x
+  // 5-a-side: keeper, two at the back, one in the middle, one up top. At a kick-off every man is
+  // in his own half — the striker used to start twelve yards inside the opponent's half, which is
+  // an offence from the first whistle.
+  for (const side of [0, 1]) {
+    add(side, 'GK', midX - attack(side, 46), midY, 8.2);
+    // a back four, a midfield three, a front three — eleven a side
+    [-20, -7, 7, 20].forEach((y, i) =>
+      add(side, 'DF' + (i + 1), midX - attack(side, 26), midY + y, 8.8));
+    [-9, 0, 9].forEach((y, i) =>
+      add(side, 'MF' + (i + 1), midX - attack(side, 10), midY + y, 9.0));
+    [-16, 0, 16].forEach((y, i) =>
+      add(side, 'FW' + (i + 1), midX - attack(side, 4), midY + y, 9.3));
+  }
+
+  // Ten yards: no opponent may stand inside the centre circle until the ball is kicked. This is
+  // also what keeps the taker from being mugged at the whistle.
+  const KICKOFF_R = 10;
+  for (const p of g.players) {
+    if (p.side === kickSide) continue;
+    const dx = p.x - midX, dy = p.y - midY, dd = Math.hypot(dx, dy) || 1;
+    if (dd < KICKOFF_R) {
+      p.x = midX + (dx / dd) * KICKOFF_R;
+      p.y = clamp(midY + (dy / dd) * KICKOFF_R, 1, PITCH.W - 1);
+      // and still in his own half — kicking side 0 attacks +x, so his opponents live at x > 50
+      p.x = p.side === 0 ? Math.min(p.x, midX - 10.2) : Math.max(p.x, midX + 10.2);
+    }
+  }
+  // agents wear the shirts. Their names, levels and attributes come out of the book, so a man who
+  // had a good season last week runs a little faster this week.
+  if (typeof Roster !== 'undefined') {
+    if (Roster.pull) Roster.pull();        // pick up any coaching bought since the last match
+    Roster.attach(g, [Roster.AGENTS.slice(0, 12), Roster.AGENTS.slice(12)]);
+    for (const p of g.players) { p.stamina = 1; p.acc = {}; }
+    g.bench = { 0: [], 1: [] };
+    const spare = { 0: Roster.AGENTS.slice(0, 12), 1: Roster.AGENTS.slice(12) };
+    for (const side of [0, 1]) {
+      for (let i = 0; i < 1; i++) {
+        const name = spare[side].filter(n => !g.players.some(p => p.name === n))[i];
+        if (!name) continue;
+        const rec = Roster.ensure(g.book, name);
+        g.bench[side].push({ name, role: 'MF2', stamina: 1, level: rec.level,
+          attr: { speed: Roster.attr(rec, 'speed'), tackle: Roster.attr(rec, 'tackle'),
+                  jump: Roster.attr(rec, 'jump'), stamina: Roster.attr(rec, 'stamina') }, acc: {} });
+      }
+    }
+  }
+
+  // kick-off: the ball sits on the centre spot, the taker stands over it, and nothing is in play
+  // until he kicks it. Before this the ball was simply handed to a midfielder and the clock ran.
+  const taker = g.players.find(p => p.side === kickSide && p.role === 'MF2');
+  if (taker) { taker.x = midX - (kickSide === 0 ? 1.2 : -1.2); taker.y = midY; }
+  g.ball = { x: midX, y: midY, z: 0, holder: null, vx: 0, vy: 0, loose: false };
+  g.kickoff = { side: kickSide, taker: taker ? taker.role : 'MF2', taken: false };
+  g.phase = 'kickoff'; g.phaseT = 0;
+}
+
+// the ball's holder is stored as "ROLE:SIDE" so two number-nines cannot be confused
+const isGK = r => r === 'GK';
+const isDF = r => r.startsWith('DF');
+const isMF = r => r.startsWith('MF');
+const isFW = r => r.startsWith('FW');
+
+const holderOf = (g) => {
+  if (!g.ball.holder) return null;
+  const [role, side] = String(g.ball.holder).split(':');
+  return g.players.find(p => p.role === role && p.side === Number(side));
+};
+
+function say(g, text, secs = 1.6) { g.msg = text; g.msgT = secs; }
+function sfx(g, name) { const q = g.sfx || (g.sfx = []); if (q.length < 24) q.push(name); }
+
+// ---------------------------------------------------------------- sound
+// No assets: square and sine blips for events, filtered noise for hits and for the crowd. The
+// simulation never touches the audio graph — it queues names into g.sfx and the render loop plays
+// them, so the game still runs headless.
+const Sound = (() => {
+  let ac = null, master = null, crowdGain = null, muted = false, started = false;
+  const cap = () => typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext);
+  function ensure() {
+    if (ac || !cap()) return ac;
+    try {
+      ac = new (window.AudioContext || window.webkitAudioContext)();
+    } catch (e) { ac = null; return null; }
+    master = ac.createGain(); master.gain.value = muted ? 0 : 0.45; master.connect(ac.destination);
+    return ac;
+  }
+  function tone(freq, dur, type = 'square', gain = 0.22, to = null) {
+    if (!ensure() || muted) return;
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, ac.currentTime);
+    if (to) o.frequency.exponentialRampToValueAtTime(Math.max(40, to), ac.currentTime + dur);
+    g.gain.setValueAtTime(0.0001, ac.currentTime);
+    g.gain.exponentialRampToValueAtTime(gain, ac.currentTime + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + dur);
+    o.connect(g); g.connect(master); o.start(); o.stop(ac.currentTime + dur + 0.03);
+  }
+  function noise(dur, cut, gain = 0.3, type = 'lowpass') {
+    if (!ensure() || muted) return;
+    const n = Math.max(1, Math.floor(ac.sampleRate * dur));
+    const buf = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+    const src = ac.createBufferSource(); src.buffer = buf;
+    const f = ac.createBiquadFilter(); f.type = type; f.frequency.value = cut;
+    const g = ac.createGain(); g.gain.value = gain;
+    src.connect(f); f.connect(g); g.connect(master); src.start();
+  }
+  function crowd(level = 0.03) {
+    if (!ensure() || started) return; started = true;
+    const n = ac.sampleRate * 2, buf = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * 0.6;
+    const src = ac.createBufferSource(); src.buffer = buf; src.loop = true;
+    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 600;
+    crowdGain = ac.createGain(); crowdGain.gain.value = level;
+    src.connect(lp); lp.connect(crowdGain); crowdGain.connect(master); src.start();
+  }
+  function cheer(level = 0.16) {
+    if (!ensure() || muted) return;
+    if (crowdGain) {
+      const t = ac.currentTime;
+      crowdGain.gain.cancelScheduledValues(t);
+      crowdGain.gain.setValueAtTime(crowdGain.gain.value, t);
+      crowdGain.gain.linearRampToValueAtTime(level, t + 0.12);
+      crowdGain.gain.linearRampToValueAtTime(0.03, t + 2.4);
+    }
+    noise(1.5, 1500, 0.1, 'bandpass');
+  }
+  function play(name) {
+    switch (name) {
+      // shared
+      case 'whistle': tone(2100, 0.12, 'sine', 0.16, 1900); setTimeout(() => tone(2000, 0.1, 'sine', 0.14), 130); break;
+      case 'buzzer':   tone(150, 0.55, 'sawtooth', 0.2, 120); break;
+      case 'score':    tone(523, .1, 'square', .2); setTimeout(() => tone(659, .1, 'square', .2), 90);
+                       setTimeout(() => tone(784, .16, 'square', .22), 180); cheer(.18); break;
+      // football
+      case 'snap':     tone(240, 0.05, 'square', 0.16, 180); break;
+      case 'tackle':   noise(0.09, 320, 0.28); tone(90, 0.07, 'square', 0.18, 60); break;
+      case 'bighit':   noise(0.18, 260, 0.4); tone(70, 0.14, 'sawtooth', 0.22, 45); break;
+      // basketball
+      case 'bounce':   tone(150, 0.06, 'sine', 0.18, 110); break;
+      case 'swish':    noise(0.22, 2600, 0.16, 'highpass'); break;
+      case 'clank':    tone(420, 0.09, 'square', 0.2, 300); noise(0.08, 1800, 0.12, 'bandpass'); break;
+      case 'block':    noise(0.1, 900, 0.26); tone(200, 0.08, 'square', 0.16, 140); break;
+      // baseball
+      case 'crack':    noise(0.06, 2200, 0.34, 'bandpass'); tone(300, 0.05, 'square', 0.18, 200); break;
+      case 'pop':      tone(180, 0.07, 'sine', 0.2, 120); break;
+      case 'hit':      noise(0.12, 1200, 0.18); break;
+      case 'hr':       noise(0.2, 2200, 0.3, 'bandpass'); setTimeout(() => cheer(.22), 250); break;
+      case 'strike':   tone(700, 0.07, 'square', 0.2, 500); break;
+      case 'ball':     tone(320, 0.07, 'square', 0.18, 260); break;
+    }
+  }
+  function setMuted(v) { muted = v; if (master) master.gain.value = v ? 0 : 0.45; }
+  return { ensure, crowd, cheer, play, setMuted,
+           toggle() { setMuted(!muted); return muted; }, get muted() { return muted; } };
+})();
+
+function sfx(g, name) {
+  const q = g.sfx || (g.sfx = []);
+  if (q.length < 24) q.push(name);       // a headless run never drains it
+}
+
+// ---------------------------------------------------------------- the booth
+// Two voices: a verbose play-by-play man and a folksy colour man. Lines are drawn on screen and
+// spoken with the browser's own speech synthesis, pitched differently so the pair is
+// distinguishable. Everything is guarded: no speechSynthesis means text only, never a crash.
+const Booth = (() => {
+  let on = true, pumping = false, queue = [], lastLine = '', lastWho = '';
+  const canSpeak = () => typeof window !== 'undefined' && 'speechSynthesis' in window
+                        && typeof window.SpeechSynthesisUtterance === 'function';
+  // Choosing a voice is most of how the booth sounds. The old picker took the first English voice
+  // in the list, which on espeak is whatever sorts first — often a novelty variant. This ranks
+  // them: US English first, MBROLA voices first among those (clearer than raw espeak), and any
+  // whisper/robot/child novelty well last.
+  const NOVELTY = /whisper|robot|klatt|child|kid|sing|hum|bad|old|fast/i;
+  function rankVoice(v) {
+    const lang = (v.lang || '').toLowerCase().replace('_', '-');
+    let sc = 0;
+    if (lang.startsWith('en-us')) sc += 8;
+    else if (lang.startsWith('en-gb')) sc += 5;
+    else if (lang.startsWith('en')) sc += 3;
+    if (/mbrola/i.test(v.name || '')) sc += 4;
+    if (/america|united states/i.test(v.name || '')) sc += 2;
+    if (/english/i.test(v.name || '')) sc += 1;
+    if (NOVELTY.test(v.name || '')) sc -= 8;
+    return sc;
+  }
+  function voiceFor(role) {
+    if (!canSpeak()) return null;
+    let vs = [];
+    try { vs = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang)); } catch (e) { vs = []; }
+    if (!vs.length) return null;
+    // the voice list repeats each language many times over; keep the best of each name
+    const seen = new Set(), ranked = [];
+    for (const v of vs.sort((a, b) => rankVoice(b) - rankVoice(a))) {
+      if (seen.has(v.name)) continue;
+      seen.add(v.name); ranked.push(v);
+    }
+    // two different voices for the two men in the booth, if the machine has them
+    return role === 'color' ? (ranked[1] || ranked[0]) : ranked[0];
+  }
+
+  // Broadcast booth by default: Cosell low and measured, Madden brighter and quicker, with a little
+  // variation line to line so it does not drone. Robot: flat, clipped, faster.
+  let style = 'broadcast';
+  function settings(role) {
+    if (style === 'robot') return { pitch: role === 'color' ? 0.7 : 0.45, rate: 1.15, jit: 0 };
+    return role === 'color' ? { pitch: 1.10, rate: 1.04, jit: 0.05 }
+                            : { pitch: 0.78, rate: 0.94, jit: 0.04 };
+  }
+  function speak(entry) {
+    if (!canSpeak()) return;
+    const u = new SpeechSynthesisUtterance(entry.text);
+    const v = voiceFor(entry.role);
+    if (v) u.voice = v;
+    u.pitch = entry.role === 'color' ? 1.15 : 0.8;
+    u.rate  = entry.role === 'color' ? 1.15 : 1.0;
+    u.volume = 0.95;
+    // No onend, no busy flag. An engine that never reports finishing used to silence the booth for
+    // the rest of the game after its first sentence — which is exactly what happened.
+    try {
+      if (speechSynthesis.paused) speechSynthesis.resume();
+      speechSynthesis.speak(u);
+    } catch (e) { /* one line lost is better than all of them */ }
+  }
+  // the queue advances on its own clock: a line every (its length + a breath), whatever the engine
+  function pump() {
+    if (pumping || !queue.length) return;
+    pumping = true;
+    const entry = queue.shift();
+    speak(entry);
+    setTimeout(() => { pumping = false; pump(); }, 900 + entry.text.length * 70);
+  }
+  // Browsers refuse to speak until the page has been touched, and Firefox populates its voice list
+  // asynchronously — both make the booth silent on a page that started itself. One silent utterance
+  // on the first real click or keypress arms it.
+  let unlocked = false;
+  // Arm the voice without speaking anything. A silent utterance sits in the engine's own queue;
+  // if the engine never finishes it, every real line waits behind it and nothing is ever heard —
+  // which is exactly what happened after I added one.
+  function unlock() {
+    if (unlocked || !canSpeak()) return;
+    unlocked = true;
+    try {
+      speechSynthesis.getVoices();
+      if (speechSynthesis.paused) speechSynthesis.resume();
+    } catch (e) {}
+  }
+  function voicesReady() {
+    if (!canSpeak()) return false;
+    try { return speechSynthesis.getVoices().length > 0; } catch (e) { return false; }
+  }
+
+  function say(text, role = 'pxp') {
+    lastLine = text; lastWho = role;
+    if (!on) return;
+    queue.push({ text, role });
+    if (queue.length > 3) queue.shift();     // stay near the action, never pile up
+    pump();
+  }
+  function toggle() {
+    on = !on;
+    if (!on && canSpeak()) { try { speechSynthesis.cancel(); } catch (e) {} }
+    queue = []; pumping = false;
+    return on;
+  }
+  return { say, toggle, unlock, voicesReady, get on() { return on; }, get line() { return lastLine; }, get who() { return lastWho; } };
+})();
+
+// A commentary table: each key holds [role, line] pairs. {A} and {B} are filled with the two teams.
+function comment(g, key, a, b) {
+  const table = COMMENTS[key];
+  if (!table || !table.length) return;
+  // The promo slot runs in order rather than at random, so the sponsored read leads every game
+  // and the phone number follows it, instead of being left to chance.
+  let idx;
+  if (key === 'promo') { idx = g.promoIdx || 0; g.promoIdx = (idx + 1) % table.length; }
+  else idx = Math.floor((g.rng ? g.rng() : Math.random()) * table.length);
+  const pick = table[idx];
+  const short = (v, d) => (v ? String(v).split(' ').pop() : d);
+  Booth.say(pick[1].replace(/\{A\}/g, short(a, 'the home side')).replace(/\{B\}/g, short(b, 'the visitors')), pick[0]);
+}
+
+
+const COMMENTS = {
+  rowz: [
+    ['pxp', 'That is Row Z. The keeper never moved and neither did the corner flag.'],
+    ['color', 'He leaned back and put it into the upper tier. Row Z, that.'],
+  ],
+  // The booth sells a brat now and then. Kept to stoppages so it never talks over the action.
+  promo: [
+    ['pxp', "Today's game is brought to you by Performance Supply Depot — your source for supplies, when quality matters!"],
+    ['pxp', "Call Performance Supply Depot at 1-888-881-6834. That's one, five eights, one — six eight three four."],
+    ['color', "That's 1-888-881-6834. Write it down, folks. Quality matters."],
+    ['pxp', 'A word from the concourse: fresh bagels, cold beer, and brats off the grill, all game long.'],
+    ['color', 'Now here is a guy who never misses the brat stand. Get in line early, folks.'],
+    ['pxp', 'The concession stands are open — bagels baked this morning, beer on ice, brats on the fire.'],
+    ['color', 'Bagels, beer and brats. That is a balanced diet where I come from.'],
+    ['pxp', 'If you are feeling peckish, the stand behind section twelve has all three.'],
+  ],
+
+  kickoff: [['pxp', 'The whistle goes, and we are under way.'], ['color', 'Watch the midfield. That is where this one is won.']],
+  goal: [['pxp', 'GOAL! {A} have found the net!'], ['color', 'That is a striker\u2019s finish, that is.'],
+         ['pxp', 'The crowd is up, and {A} lead the celebrations.']],
+  save: [['pxp', 'Denied! What a save from the keeper.'], ['color', 'He had no right to get to that.']],
+  tackle: [
+    ['color', 'He has him in his pocket. The winger has not had a touch since.'],
+    ['color', 'That is a shift put in, that is. Tracking back forty yards.'],
+    ['color', 'I know that had to hurt!'],
+['color', 'Good strong challenge. He wanted it more.']],
+  half: [['pxp', 'That is the end of the half.'], ['color', 'Time for a word in the dressing room.']],
+  full: [['pxp', 'That is full time. {A} take the points.'], ['color', 'A proper football match, that.']],
+};
+
+// ---------------------------------------------------------------- the ball
+function kick(g, from, dirX, dirY, power, isShot) {
+  g.ball.holder = null;
+  g.ball.loose = true;
+  g.ball.x = from.x; g.ball.y = from.y; g.ball.z = 0;
+  g.ball.vx = dirX * power; g.ball.vy = dirY * power;
+  g.ball.shot = !!isShot;
+  g.lastTouch = { side: from.side, role: from.role };
+  g.lastTouch = { side: from.side, role: from.role };
+  g.ball.noPick = power >= 45 ? 0.25 : 0;       // a clearance is in the air; a pass is not
+
+  g.ball.unguardable = false;
+
+  if (isShot) {
+    g.stats[from.side].shots++;
+    // A shot is decided when it leaves the boot: distance and angle set the chance, and a shot
+    // that beats the keeper may not be swallowed by a defender on the way to the line.
+    const goal = goalFor(from.side);
+    const d = Math.hypot(goal.x - from.x, goal.y - from.y);
+    const p = clamp(0.34 - d * 0.009, 0.05, 0.30);   // real shots convert about one in ten
+    const scores = g.rng() < p;
+    const aimY = goal.y + (scores ? (g.rng() - .5) * (PITCH.goalW * .5)
+                                  : (g.rng() < .5 ? -1 : 1) * (PITCH.goalW * .5 + 1.5 + g.rng() * 3));
+    const dx = goal.x - from.x, dy = aimY - from.y, dd = Math.hypot(dx, dy) || 1;
+    g.ball.vx = (dx / dd) * power; g.ball.vy = (dy / dd) * power;
+    g.ball.unguardable = scores;
+  } else {
+    const st = g.stats[from.side];
+    st.passes = (st.passes || 0) + 1;
+  }
+  sfx(g, 'kick');
+}
+
+// Who is worth passing to? Space first, progress second, distance third.
+function pickPass(g, holder, side) {
+  const goal = goalFor(side);
+  let best = null, bestScore = -11e9;
+  for (const m of g.players) {
+    if (m.side !== side || m === holder || isGK(m.role)) continue;
+    const cover = nearestTo(g, m, 1 - side);
+    const space = cover ? Math.min(14, Math.hypot(cover.x - m.x, cover.y - m.y)) : 14;
+    // "ahead" means closer to the goal, not a bigger x. Comparing raw x rewarded side one for
+    // passing backwards, which is why one end of the pitch never attacked.
+    const advanced = D2(m, goal) < D2(holder, goal) - 1 ? 9 : 0;
+    const d = Math.hypot(holder.x - m.x, holder.y - m.y);      // yards, not yards squared
+    if (d < 3.5 || d > 35) continue;
+    const lineGap = Math.min(m.y, PITCH.W - m.y);        // a man on the paint is a pass out of play
+    if (lineGap < 4) continue;
+    const score = space * 1.7 + advanced - d * 0.5;
+    if (score > bestScore) { bestScore = score; best = m; }
+  }
+  return best;
+}
+
+function nearestTo(g, p, side) {
+  let best = null, bd = 1e9;
+  for (const q of g.players) if (q.side === side) { const d = D2(p, q); if (d < bd) { bd = d; best = q; } }
+  return best;
+}
+
+function reshape(g, side) {
+  const midX = PITCH.L / 2, midY = PITCH.W / 2;
+  for (const p of g.players) {
+    const back = p.side === 0 ? -1 : 1;
+    const roleDepth = isGK(p.role) ? 46 : isDF(p.role) ? 26 : isMF(p.role) ? 10 : 4;
+    const spread = isDF(p.role) ? 9 : isMF(p.role) ? 4 : 14;
+    p.x = clamp(midX + back * roleDepth, 2, PITCH.L - 2);
+    p.y = clamp(midY + (p.y > midY ? spread : -spread) * (isGK(p.role) ? 0 : 1), 3, PITCH.W - 3);
+  }
+  const taker = g.players.find(p => p.side === side && p.role === 'MF2');
+  if (taker) { taker.x = midX; taker.y = midY; }
+}
+
+function restart(g, side, x, y, why) {
+  // a goal kick or a corner is a set piece: the teams take up shape. A throw-in is not — that is
+  // a man with his feet on the line and everybody else where he was.
+  if (why !== 'THROW IN') reshape(g, side);
+  g.ball.loose = false; g.ball.shot = false; g.ball.unguardable = false;
+  g.ball.vx = g.ball.vy = 0; g.ball.z = 0;
+  g.ball.x = x; g.ball.y = y;
+  const who = g.players.filter(p => p.side === side && !isGK(p.role))
+    .sort((a, b) => D2(a, g.ball) - D2(b, g.ball))[0];
+  if (!who) { g.ball.holder = null; g.ball.loose = true; g.phase = 'live'; return; }
+  who.x = clamp(x + (side === 0 ? -1 : 1) * 0.8, 1, PITCH.L - 1); who.y = clamp(y, 1, PITCH.W - 1);
+  g.ball.holder = who.role + ':' + side;
+  g.pos = side;
+  g.restart = { side, role: who.role, why };
+  g.phase = 'restart'; g.phaseT = 0;
+  say(g, why, 1.2);
+}
+
+function reshape(g, side) {
+  const midX = PITCH.L / 2, midY = PITCH.W / 2;
+  for (const p of g.players) {
+    const back = p.side === 0 ? -1 : 1;
+    const depth = isGK(p.role) ? 44 : isDF(p.role) ? 24 : 8;
+    const spread = isGK(p.role) ? 0 : (p.y > midY ? 1 : -1) * (isDF(p.role) ? 11 : 7);
+    p.x = clamp(midX + back * depth, 2, PITCH.L - 2);
+    p.y = clamp(midY + spread, 3, PITCH.W - 3);
+  }
+  const taker = g.players.find(p => p.side === side && p.role === 'MF2');
+  if (taker) { taker.x = midX; taker.y = midY; }
+}
+
+function restart(g, side, x, y, why) {
+  if (why !== 'THROW IN') reshape(g, side);        // a set piece has a shape; a throw-in does not
+  g.ball.loose = false; g.ball.shot = false; g.ball.unguardable = false;
+  g.ball.vx = g.ball.vy = 0; g.ball.z = 0;
+  g.ball.x = x; g.ball.y = y;
+  const who = g.players.filter(p => p.side === side && !isGK(p.role))
+    .sort((a, b) => D2(a, g.ball) - D2(b, g.ball))[0];
+  if (!who) { g.ball.loose = true; g.ball.holder = null; g.phase = 'live'; return; }
+  who.x = clamp(x + (side === 0 ? -0.8 : 0.8), 1, PITCH.L - 1); who.y = clamp(y, 1, PITCH.W - 1);
+  g.ball.holder = who.role + ':' + side;
+  g.pos = side;
+  g.restart = { side, role: who.role, why, x, y };
+  g.phase = 'restart'; g.phaseT = 0;
+  say(g, why, 1.2);
+}
+
+function goalScored(g, side) {
+  g.score[side] += 1; g.stats[side].goals += 1;
+  const scorer = g.lastShot && g.lastShot.side === side ? g.lastShot.role : 'FW2';
+  award(g, side, scorer, 'goals', 40);
+  box(g, side, scorer, 'sog');
+  const passer = g.lastPass && g.lastPass.side === side ? g.lastPass.role : null;
+  if (passer && passer !== scorer && passer !== 'GK') award(g, side, passer, 'assists', 25);
+  box(g, 1 - side, 'GK', 'ga');
+  sfx(g, 'goal'); comment(g, 'goal', TEAMS[g.teams[side]].n);
+  say(g, 'GOAL!', 2.0);
+  g.phase = 'celebrate'; g.phaseT = 0; g.conceded = 1 - side;
+}
+
+function step(g, dt, inputs) {
+  if (g.paused || g.over) return;
+  g.phaseT += dt;
+  if (g.msgT > 0) g.msgT -= dt;
+
+  // every minute and a half or so, and only when play is stopped, the booth reads a
+  // concession line. It never talks over the action.
+  g.promo = (g.promo || 0) + dt;
+  if (g.promo > 55 + g.rng() * 40 && !['live', 'pitch', 'batted', 'kick'].includes(g.phase)) {
+    g.promo = 0;
+    comment(g, 'promo');
+  }
+
+  if (g.phase === 'celebrate') {
+    if (g.phaseT > 2.2) { setup(g, g.conceded); g.phase = 'kickoff'; g.phaseT = 0; }
+    return;
+  }
+  if (g.phase === 'restart') {
+    if (g.phaseT < 0.6) return;
+    const r = g.restart, taker = g.players.find(p => p.side === r.side && p.role === r.role);
+    if (taker) {
+      const mate = pickPass(g, taker, r.side) ||
+        g.players.filter(p => p.side === r.side && p !== taker && !isGK(p.role))
+          .sort((a, b) => D2(a, taker) - D2(b, taker))[0];
+      if (mate) {
+        const dx = mate.x - g.ball.x, dy = mate.y - g.ball.y, dd = Math.hypot(dx, dy) || 1;
+        const corner = r.why === 'CORNER';
+        kick(g, taker, dx / dd, dy / dd, corner ? 40 : 30, false);
+        g.lastPass = { side: r.side, role: taker.role };
+      }
+    }
+    g.phase = 'live'; g.phaseT = 0;
+    return;
+  }
+  if (g.phase === 'restart') {
+    if (g.phaseT < 0.6) return;
+    const r = g.restart;
+    const taker = g.players.find(p => p.side === r.side && p.role === r.role);
+    if (taker) {
+      const mate = pickPass(g, taker, r.side) ||
+        g.players.filter(p => p.side === r.side && p !== taker && !isGK(p.role))
+          .sort((a, b) => D2(a, taker) - D2(b, taker))[0];
+      if (mate) {
+        const dx = mate.x - g.ball.x, dy = mate.y - g.ball.y, dd = Math.hypot(dx, dy) || 1;
+        kick(g, taker, dx / dd, dy / dd, clamp(dd * 0.95, 12, r.why === 'CORNER' ? 36 : 30), false);
+        g.lastPass = { side: r.side, role: taker.role };
+      }
+    }
+    g.phase = 'live'; g.phaseT = 0;
+    return;
+  }
+  if (g.phase === 'kickoff') {
+    if (g.phaseT < 0.8) return;                      // the referee's whistle
+    if (g.phaseT < 0.8 + 1 / 60) { sfx(g, 'whistle'); say(g, 'KICK OFF', 1.2); }
+    const k = g.kickoff;
+    if (k && !k.taken) {
+      const taker = g.players.find(p => p.side === k.side && p.role === k.taker);
+      if (taker) {
+        // back to a team-mate, the way every kick-off is actually taken
+        const mates = g.players.filter(p => p.side === k.side && p !== taker);
+        // laid back to the deepest man, the way a kick-off is actually taken
+        const deep = mates.filter(m => isDF(m.role) || isGK(m.role));
+        const mate = (deep.length ? deep : mates).sort((a, b) => D2(a, taker) - D2(b, taker))[0];
+        const dx = mate.x - g.ball.x, dy = mate.y - g.ball.y, dd = Math.hypot(dx, dy) || 1;
+        kick(g, taker, dx / dd, dy / dd, 26, false);
+        g.lastPass = { side: k.side, role: taker.role };
+        k.taken = true;
+      }
+    }
+    g.phase = 'live'; g.phaseT = 0;
+    return;
+  }
+
+  g.clock = Math.max(0, g.clock - dt);
+
+  const b = g.ball;
+
+  const holder = holderOf(g);
+  // possession, not the kick-off, decides who attacks. Reading g.pos here meant the man with
+  // the ball was driven as a defender and ran at himself: the ball sat still all half.
+  if (holder) g.pos = holder.side;
+  movePlayers(g, dt, inputs, holder);
+  aiSideActs(g, inputs, dt);        // any side without a controller thinks for itself
+  if (holder) { b.x = holder.x; b.y = holder.y; }
+
+  if (b.loose) {
+    if (b.noPick) b.noPick = Math.max(0, b.noPick - dt);
+    b.x += b.vx * dt; b.y += b.vy * dt;
+    b.vx *= 0.997; b.vy *= 0.997;   // grass, not treacle: a shot has to be able to reach the goal
+    // the keeper is a wall inside his own box
+    for (const p of g.players) {
+      if (!isGK(p.role) || b.unguardable) continue;
+      if (Math.hypot(p.x - b.x, p.y - b.y) < 1.9 && g.rng() < 0.45) {
+        b.loose = false; b.holder = 'GK:' + p.side; b.vx = b.vy = 0;
+        award(g, p.side, 'GK', 'saves', 15);
+        box(g, p.side, 'GK', 'sv');
+        if (g.lastShot && g.lastShot.side !== p.side) box(g, g.lastShot.side, g.lastShot.role, 'sog');
+        sfx(g, 'save'); comment(g, 'save');
+        break;
+      }
+      if (Math.hypot(p.x - b.x, p.y - b.y) < 2.4) {   // he comes for it
+        const dx = b.x - p.x, dy = b.y - p.y, dd = Math.hypot(dx, dy) || 1;
+        p.x += (dx / dd) * p.speed * dt; p.y += (dy / dd) * p.speed * dt;
+      }
+    }
+    // anyone close enough takes it
+    if (b.loose && !b.unguardable && !b.noPick) for (const p of g.players) {
+      if (isGK(p.role)) continue;
+      if (Math.hypot(p.x - b.x, p.y - b.y) < 1.1) { b.loose = false; b.holder = p.role + ':' + p.side; b.vx = b.vy = 0;
+        g.lastTouch = { side: p.side, role: p.role }; break; }
+    }
+    // out of play, or in the net
+    if (b.x <= 0 || b.x >= PITCH.L) {
+      const inGoal = Math.abs(b.y - PITCH.W / 2) < PITCH.goalW / 2;
+      if (inGoal && b.shot) {
+        const side = b.x >= PITCH.L ? 0 : 1;
+        goalScored(g, side);
+        return;
+      }
+      // Over the goal line and not a goal. This is a goal kick or a corner in law; the separated
+      // restart measured 0.2 goals a match against 1.0 for this, so it is parked — see SOC.md.
+      if (b.shot) comment(g, 'rowz');
+      const defender = b.x >= PITCH.L ? 1 : 0;          // the side that defends that end line
+      if (RESTARTS !== 'law') {
+        g.ball.loose = false; g.ball.holder = null;
+        setup(g, 1 - g.pos); g.phase = 'kickoff';
+        return;
+      }
+      if (g.lastTouch && g.lastTouch.side === defender) {
+        const cx = b.x >= PITCH.L ? PITCH.L - 0.6 : 0.6;
+        const cy = (b.y || PITCH.W / 2) < PITCH.W / 2 ? 0.6 : PITCH.W - 0.6;
+        restart(g, 1 - defender, cx, cy, 'CORNER');
+      } else {
+        restart(g, defender, defender === 0 ? 5 : PITCH.L - 5, PITCH.W / 2, 'GOAL KICK');
+      }
+      return;
+    }
+    if (b.y <= 0 || b.y >= PITCH.W) {
+      if (RESTARTS !== 'law') {
+        g.ball.loose = false; b.vx = b.vy = 0;
+        b.x = clamp(b.x, 1, PITCH.L - 1); b.y = clamp(b.y, 0.5, PITCH.W - 0.5);
+        setup(g, 1 - g.pos); g.phase = 'kickoff';
+        say(g, 'THROW IN', 1.0);
+        return;
+      }
+      const side = g.lastTouch ? 1 - g.lastTouch.side : 1 - g.pos;
+      b.x = clamp(b.x, 1, PITCH.L - 1);
+      restart(g, side, b.x, b.y <= 0 ? 0.6 : PITCH.W - 0.6, 'THROW IN');
+      return;
+    }
+  }
+
+
+  // a challenge: a defender arriving on the man with the ball
+  const h = holderOf(g);
+
+  // A keeper in possession does not dribble out of goal: he holds it a beat and kicks it upfield.
+  // Before this he simply stood with the ball and the nearest striker took it off him.
+  if (h && h.role === 'GK') {
+    g.gkHold = (g.gkHold || 0) + dt;
+    if (g.gkHold > 0.7) {
+      // Clear it to where the space is, not to the most advanced man. The old version picked
+      // the furthest team-mate regardless of who was standing on him, so the ball came straight
+      // back and the striker scored.
+      const upfield = goalFor(h.side).x === 100 ? 1 : -1;
+      const reach = 45 + g.rng() * 15;
+      let best = null, bestScore = -1e9;
+      for (const spot of [{ y: PITCH.W / 2 }, { y: 12 }, { y: PITCH.W - 12 }]) {
+        const tx = clamp(h.x + upfield * reach, 5, PITCH.L - 5), ty = clamp(spot.y, 6, PITCH.W - 6);
+        let nearest = 1e9, mateDist = 1e9;
+        for (const q of g.players) {
+          if (q.side === h.side) mateDist = Math.min(mateDist, Math.hypot(q.x - tx, q.y - ty));
+          else nearest = Math.min(nearest, Math.hypot(q.x - tx, q.y - ty));
+        }
+        const score = Math.min(nearest, 30) * 2 - mateDist * 0.6;
+        if (score > bestScore) { bestScore = score; best = { tx, ty }; }
+      }
+      const tx = best.tx, ty = best.ty;
+      const dx = tx - h.x, dy = ty - h.y, dd = Math.hypot(dx, dy) || 1;
+      kick(g, h, dx / dd, dy / dd, 56, false);
+      say(g, 'GOAL KICK', 1.0);
+      g.gkHold = 0;
+      return;
+    }
+  } else { g.gkHold = 0; }
+  // The contest for the ball. This used to be a *squared* distance under 1.1 — under a yard —
+  // while collision separation holds two men 0.9 apart, so a defender could stand in the man's
+  // shirt all match and never post a tackle. Now a man inside two yards may win it, the odds fall
+  // with distance, and a better tackler wins it more often.
+  g.holdT = Math.max(0, (g.holdT || 0) - dt);
+  if (h && g.holdT <= 0) {
+    const keeperHome = h.role === 'GK';        // hands on the ball: nobody takes it
+    // one weighted draw from every man who can reach the ball, rather than a walk down the array.
+    // The array starts with the home side every time, so a first-to-qualify rule quietly handed
+    // 70% of possession to whoever was listed first.
+    const cands = [];
+    let total = 0;
+    if (!keeperHome) {
+      for (const p of g.players) {
+        if (p.side === h.side || isGK(p.role)) continue;
+        const d = Math.hypot(p.x - h.x, p.y - h.y);
+        if (d > 2.0) continue;
+        const tac = p.attr ? p.attr.tackle : 1;
+        const w = Math.max(0, 0.24 - 0.06 * d) * tac;
+        if (w > 0) { cands.push({ p, w }); total += w; }
+      }
+    }
+    if (cands.length && g.rng() < Math.min(1, total * dt)) {
+      let r = g.rng() * total, pick = cands[cands.length - 1].p;
+      for (const c of cands) { r -= c.w; if (r <= 0) { pick = c.p; break; } }
+      g.ball.holder = pick.role + ':' + pick.side;
+      g.holdT = 0.75;                          // possession sticks for a moment after the challenge
+      award(g, pick.side, pick.role, 'tackles', 10);
+      if (typeof Roster !== 'undefined') { /* xp already paid by award */ }
+      sfx(g, 'tackle'); if (g.rng() < 0.25) comment(g, 'tackle');
+      say(g, 'TACKLE — ' + (pick.name || pick.role), 0.9);
+    }
+  }
+
+  if (g.clock <= 0) endHalf(g);
+}
+
+// Bodies are solid. Two men cannot occupy the same yard: they push apart, and both lose speed
+// while they are in contact — which is what makes a line of scrimmage feel like one.
+function resolveBodies(g, radius) {
+  const ps = g.players;
+  for (let i = 0; i < ps.length; i++) {
+    const a = ps[i];
+    for (let j = i + 1; j < ps.length; j++) {
+      const b = ps[j];
+      if ((a.z || 0) > 1.2 || (b.z || 0) > 1.2) continue;   // a man in the air clears the pile
+      let dx = b.x - a.x, dy = b.y - a.y;
+      let d = Math.hypot(dx, dy);
+      if (d < 1e-6) { dx = 0.01; dy = 0.01; d = 0.014; }
+      if (d >= radius) continue;
+      const push = (radius - d) * 0.5, nx = dx / d, ny = dy / d;
+      a.x -= nx * push; a.y -= ny * push;
+      b.x += nx * push; b.y += ny * push;
+      a.vx *= 0.82; a.vy *= 0.82;          // grinding, not gliding
+      b.vx *= 0.82; b.vy *= 0.82;
+      a.contact = 1; b.contact = 1;
+    }
+  }
+}
+
+function movePlayers(g, dt, inputs, holder) {
+  for (const q of g.players) q.contact = 0;
+  for (const p of g.players) {
+    const human = inputs[p.side];
+
+    // The keeper stays at his own end. He was driven by the same AI as everyone else, so when his
+    // side won the ball he trotted upfield like a midfielder and left an empty net.
+    if (isGK(p.role)) {
+      const own = goalFor(1 - p.side);
+      const nearLine = own.x === 0 ? 1.2 : PITCH.L - 1.2;
+      const farLine = own.x === 0 ? PITCH.boxD - 1 : PITCH.L - PITCH.boxD + 1;
+      const yLo = PITCH.W / 2 - PITCH.boxW / 2 + 1.5, yHi = PITCH.W / 2 + PITCH.boxW / 2 - 1.5;
+      // He owns the six-yard area and may come for anything in the box — but the box is the limit.
+      const ballInBox = Math.abs(g.ball.x - own.x) < PITCH.boxD && Math.abs(g.ball.y - PITCH.W / 2) < PITCH.boxW / 2;
+      let tx, ty = clamp(g.ball.y, yLo, yHi);
+      if (ballInBox && !g.ball.holder) {
+        tx = clamp(g.ball.x, Math.min(nearLine, farLine), Math.max(nearLine, farLine));
+        ty = clamp(g.ball.y, yLo, yHi);
+      } else {
+        // otherwise he stands on the line between the ball and his goal, a few yards out
+        const depth = clamp(2 + (Math.abs(g.ball.x - own.x) < 35 ? 6 : 1.5), 1.2, PITCH.boxD - 1);
+        tx = own.x === 0 ? depth : PITCH.L - depth;
+      }
+      const dx = tx - p.x, dy = ty - p.y, dd = Math.hypot(dx, dy) || 1;
+      const sp = p.speed * 1.05;
+      p.x = clamp(p.x + (dx / dd) * sp * dt, Math.min(nearLine, farLine), Math.max(nearLine, farLine));
+      p.y = clamp(p.y + (dy / dd) * sp * dt, yLo, yHi);
+      continue;
+    }
+
+    const chaser = g.ball.loose ? nearestTo(g, g.ball, p.side) : null;
+    const mine = human && p === (holder || chaser || nearestTo(g, g.ball, p.side));
+    let ax = 0, ay = 0, sprint = false;
+    if (mine) { ax = human.x; ay = human.y; sprint = human.sprint; }
+    else if (chaser === p) {                       // go and get it
+      const dx = g.ball.x - p.x, dy = g.ball.y - p.y, dd = Math.hypot(dx, dy) || 1;
+      ax = dx / dd; ay = dy / dd; sprint = true;
+    }
+    else if (p.side === g.pos) { const d = aiAttack(g, p, holder); ax = d.x; ay = d.y; sprint = d.sprint; }
+    else { const d = aiDefend(g, p, holder); ax = d.x; ay = d.y; sprint = d.sprint; }
+    const mag = Math.hypot(ax, ay), len = mag || 1;
+    const tired = p.stamina === undefined ? 1 : 0.62 + 0.38 * p.stamina;
+    const sp = p.speed * (p.attr ? p.attr.speed : 1) * tired * Math.min(1, mag) * (sprint ? 1.12 : 1) * (p.contact ? 0.7 : 1) * (p.hit > 0 ? .4 : 1);
+    if (typeof Roster !== 'undefined' && p.stamina !== undefined) Roster.burn(p, dt, sprint);
+    p.x = clamp(p.x + (ax / len) * sp * dt, 1, PITCH.L - 1);
+    p.y = clamp(p.y + (ay / len) * sp * dt, 1, PITCH.W - 1);
+  resolveBodies(g, 0.9);
+  if (typeof coach === 'function') coach(g, dt);
+    if (p.hit > 0) p.hit -= dt;
+  }
+
+  // Who is attacking. This used to be written only at kick-off and after a goal, so for a whole
+  // passage the side that kicked off kept running forward and the other kept sitting deep no
+  // matter who actually had the ball — 68% of possession to one side, whoever the teams were.
+  const live = holderOf(g);
+  if (live) g.pos = live.side;
+}
+
+// A coach with a bench uses it. A man under 30% takes a rest, a fresh man takes his place in the
+// same shirt, and the tired man recovers on the bench — so stamina is a resource, not a decoration.
+function coach(g, dt) {
+  if (!g.bench) return;
+  for (const side of [0, 1]) {
+    for (const p of g.players.filter(q => q.side === side && q.role !== 'GK')) {
+      if (p.stamina !== undefined && p.stamina < 0.3 && g.bench[side].length) {
+        const fresh = g.bench[side].shift();
+        const tired = { name: p.name, role: p.role, stamina: p.stamina, level: p.level, attr: p.attr, acc: p.acc || {} };
+        p.name = fresh.name; p.level = fresh.level; p.attr = fresh.attr;
+        p.stamina = 0.92; p.acc = fresh.acc || {};
+        g.bench[side].push(tired);
+        say(g, fresh.name + ' on for ' + tired.name, 1.6);
+        if (typeof Roster !== 'undefined') Roster.gain(g.book, fresh.name, 5);
+      }
+    }
+    for (const b of g.bench[side]) b.stamina = Math.min(1, b.stamina + 0.05 * dt);
+  }
+}
+
+function aiAttack(g, p, holder) {
+  const goal = goalFor(p.side);
+  if (holder === p) {
+    const d = D2(p, goal);
+    if (isGK(p.role)) {                        // clear it upfield
+      const mate = nearestTo(g, { x: p.x, y: p.y }, p.side);
+      return { x: 1, y: 0, act: 'pass' };
+    }
+    const dx = goal.x - p.x, dy = goal.y - p.y, dd = Math.hypot(dx, dy) || 1;
+    const nearest = nearestTo(g, p, 1 - p.side);
+    const away = nearest && Math.hypot(nearest.x - p.x, nearest.y - p.y) < 2.5 ? Math.sign(p.y - nearest.y) || 1 : 0;
+    return { x: dx / dd, y: dy / dd + away * .5, sprint: true };
+  }
+  // off the ball: make a run toward goal, stay spread
+  const spotX = goal.x - (p.side === 0 ? 9 : -9);
+  const spotY = PITCH.W / 2 + (isDF(p.role) ? (p.y > PITCH.W / 2 ? 10 : -10) : (p.y > PITCH.W / 2 ? 6 : -6));
+  const dx = spotX - p.x, dy = spotY - p.y, dd = Math.hypot(dx, dy) || 1;
+  return { x: dx / dd, y: dy / dd, sprint: dd > 8 };
+}
+
+// Mark a man, not the ball. All five chasing the carrier is why one end of the pitch could be
+// camped in: whoever won the first tackle kept the ball for the rest of the move.
+function aiDefend(g, p, holder) {
+  const own = goalFor(1 - p.side);
+  const mates = g.players.filter(q => q.side === p.side && q.role !== 'GK');
+  const theirs = g.players.filter(q => q.side !== p.side && q.role !== 'GK')
+    .sort((a, b) => D2(a, own) - D2(b, own));            // their most dangerous first
+  const byBall = [...mates].sort((a, b) => D2(a, g.ball) - D2(b, g.ball));
+  const first = byBall[0], second = byBall[1];
+
+  // the ball is loose: the two nearest go and get it, led by its own velocity
+  if (g.ball.loose || !holder || !g.players.includes(holder)) {
+    if (p !== first && p !== second) {
+      // everyone else drops goal-side of the ball, in case it breaks
+      const gx = own.x - g.ball.x, gy = own.y - g.ball.y, gd = Math.hypot(gx, gy) || 1;
+      const tx = g.ball.x + (gx / gd) * 4, ty = g.ball.y + (gy / gd) * 4;
+      const dx = tx - p.x, dy = ty - p.y, dd = Math.hypot(dx, dy) || 1;
+      return { x: dx / dd, y: dy / dd, sprint: dd > 4 };
+    }
+    const lead = p === first ? 0.25 : 0.12;
+    const tx = g.ball.x + (g.ball.vx || 0) * lead, ty = g.ball.y + (g.ball.vy || 0) * lead;
+    const dx = tx - p.x, dy = ty - p.y, dd = Math.hypot(dx, dy) || 1;
+    return { x: dx / dd, y: dy / dd, sprint: dd > 1.2 };
+  }
+
+  // the nearest defender presses the man on the ball, arriving on the goal side of him so a turn
+  // inside is not free; he does not stand off and admire the pass
+  if (p === first) {
+    const gx = own.x - holder.x, gy = own.y - holder.y, gd = Math.hypot(gx, gy) || 1;
+    const dist = Math.hypot(holder.x - p.x, holder.y - p.y);
+    const stand = dist > 3.5 ? 1.4 : 0.9;                 // close him down, then sit in his shirt
+    const tx = holder.x + (gx / gd) * stand, ty = holder.y + (gy / gd) * stand;
+    const dx = tx - p.x, dy = ty - p.y, dd = Math.hypot(dx, dy) || 1;
+    return { x: dx / dd, y: dy / dd, sprint: dist > 2.2 };
+  }
+
+  // the second man covers: goal-side of the presser, ready for the beaten man
+  if (p === second) {
+    const gx = own.x - first.x, gy = own.y - first.y, gd = Math.hypot(gx, gy) || 1;
+    const tx = first.x + (gx / gd) * 5, ty = first.y + (gy / gd) * 5;
+    const dx = tx - p.x, dy = ty - p.y, dd = Math.hypot(dx, dy) || 1;
+    return { x: dx / dd, y: dy / dd, sprint: dd > 3 };
+  }
+
+  // the rest mark a man, but on the ball side of him and inside arm's length — a defender who
+  // stands two yards goal-side of his man is a spectator with a good view
+  const idx = mates.indexOf(p);
+  const man = theirs[idx] || holder;
+  const bx = g.ball.x - man.x, by = g.ball.y - man.y, bd = Math.hypot(bx, by) || 1;
+  const tx = man.x + (bx / bd) * 1.7, ty = man.y + (by / bd) * 1.7;
+  const dx = tx - p.x, dy = ty - p.y, dd = Math.hypot(dx, dy) || 1;
+  return { x: dx / dd, y: dy / dd, sprint: dd > 2.5 };
+}
+
+function endHalf(g) {
+  sfx(g, 'whistle');
+  if (g.half === 1) {
+    comment(g, 'half'); say(g, 'HALF TIME', 2.0);
+    g.half = 2; g.clock = HALF_SECONDS; setup(g, 1); return;
+  }
+  for (const side of [0, 1]) {
+    const gk = (g.box || {})[side] && (g.box || {})[side].GK;
+    if (gk && !(gk.ga > 0)) box(g, side, 'GK', 'so');
+    const mine = g.score[side], theirs = g.score[1 - side];
+    box(g, side, 'GK', mine > theirs ? 'w' : mine < theirs ? 'l' : 'd');
+  }
+  comment(g, 'full', TEAMS[g.teams[g.score[0] >= g.score[1] ? 0 : 1]].n);
+  if (typeof Roster !== 'undefined' && g.book) {
+    const results = { 0: {}, 1: {} };
+    for (const p of g.players) {
+      Roster.gain(g.book, p.name, 10);          // minutes played: everyone improves a little
+      const row = results[p.side][p.name] || (results[p.side][p.name] = {});
+      for (const [k, n] of Object.entries(p.acc || {})) row[k] = (row[k] || 0) + n;
+    }
+    Roster.commit(g, results);
+  }
+  g.over = true; g.phase = 'over';
+  g.winner = g.score[0] === g.score[1] ? -1 : (g.score[0] > g.score[1] ? 0 : 1);
+}
+
+function aiSideActs(g, inputs, dt) {
+  inputs = inputs || {};
+  for (const side of [0, 1]) {
+    if (inputs[side]) continue;      // a human is holding that side
+    const holder = holderOf(g);
+    if (!holder || holder.side !== side || g.phase !== 'live') continue;
+    if (holder.role === 'GK') continue;   // the keeper distributes in his own block
+    const goal = goalFor(side);
+    const dGoal = Math.hypot(goal.x - holder.x, goal.y - holder.y);
+
+    // Shoot first when the goal is in range; pass otherwise. Both are per-second rates — the
+    // first version passed every tick under pressure and the game finished 0-0 with 3,401 passes.
+    const press = nearestTo(g, holder, 1 - side);
+    const pressured = press && Math.hypot(press.x - holder.x, press.y - holder.y) < 5.0;
+    if (dGoal < 28 && g.rng() < (pressured ? 0.7 : 1.4) * (dt || 1 / 60)) {
+      const dx = goal.x - holder.x, dy = goal.y - holder.y, dd = Math.hypot(dx, dy) || 1;
+      kick(g, holder, dx / dd + (g.rng() - .5) * .18, dy / dd + (g.rng() - .5) * .18, 52, true);
+      return;
+    }
+    // Pinned in your own half with a man on your back? Clear it upfield. Without this a side
+    // that lost the territorial battle passed sideways for ever and never crossed halfway.
+    const ownGoalX = goalFor(1 - side).x;
+    const inOwnHalf = (side === 0 ? holder.x : PITCH.L - holder.x) < 45;
+    if (pressured && inOwnHalf && g.rng() < 1.6 * (dt || 1 / 60)) {
+      const upfield = goal.x === 100 ? 1 : -1;
+      kick(g, holder, upfield, (g.rng() - .5) * 0.7, 46, false);
+      return;
+    }
+    if (g.rng() < (pressured ? 2.2 : 0.9) * (dt || 1 / 60)) {
+      const mate = pickPass(g, holder, side);
+      if (mate) {
+        const lead = 0.35;
+        const ax = mate.x + (mate.vx || 0) * lead, ay = mate.y + (mate.vy || 0) * lead;
+        const dx = ax - holder.x, dy = ay - holder.y, dd = Math.hypot(dx, dy) || 1;
+        kick(g, holder, dx / dd, dy / dd, clamp(dd * 0.95, 12, 34), false);
+        return;
+      }
+    }
+    const call = aiAttack(g, holder, holder);
+    if (g.rng() < 0.5 * (dt || 1/60)) {   // about twice a second, not sixty
+      const mate = g.players.filter(p => p.side === side && p !== holder)
+        .sort((a, b) => D2(a, goalFor(side)) - D2(b, goalFor(side)))[0];
+      if (mate) {
+        const mx = mate.x - holder.x, my = mate.y - holder.y, md = Math.hypot(mx, my) || 1;
+        kick(g, holder, mx / md, my / md, clamp(md * 0.95, 12, 32), false);
+        return;
+      }
+    }
+  }
+}
+
+function inputsSide(side) { return mode !== 'cvc' && (side === 0 || mode === 'two'); }
+
+
+// ---------------------------------------------------------------- the box score
+// Outfield and goalkeeper tables, credited at the event. A shot is a shot when it leaves the boot;
+// a save is a save when the keeper gets a hand to it; a goal is a goal when it crosses the line.
+const JERSEY = { GK: 1, DF1: 2, DF2: 5, DF3: 6, DF4: 3, MF1: 4, MF2: 8, MF3: 10,
+                 FW1: 7, FW2: 9, FW3: 11 };
+
+function box(g, side, role, field, n) {
+  const book = g.box || (g.box = { 0: {}, 1: {} });
+  const row = book[side][role] || (book[side][role] = {});
+  row[field] = (row[field] || 0) + (n === undefined ? 1 : n);
+}
+
+function award(g, side, role, field, xp) {
+  box(g, side, role, field);
+  if (typeof Roster === 'undefined') return;
+  const w = g.players.find(p => p.side === side && p.role === role);
+  if (!w) return;
+  if (!w.acc) w.acc = {};
+  w.acc[field] = (w.acc[field] || 0) + 1;
+  Roster.gain(g.book, w.name, xp);
+}
+
+function boxCSV(g) {
+  const out = [];
+  out.push('SOCCER BOX SCORE');
+  out.push('OUTFIELD');
+  out.push('Team,Player,Jersey,Pos,G,A,SH,SOG,TKL');
+  for (const side of [0, 1]) {
+    for (const [role, r] of Object.entries((g.box || {})[side] || {})) {
+      if (role === 'GK') continue;
+      out.push([TEAMS[g.teams[side]].n, role, JERSEY[role] || '', role === 'FW' ? 'FW' : role === 'MF' ? 'MF' : 'DF',
+                r.g || 0, r.a || 0, r.sh || 0, r.sog || 0, r.tackles || 0].join(','));
+    }
+  }
+  out.push('');
+  out.push('GOALKEEPERS');
+  out.push('Team,Player,Jersey,GA,SV,SV%,SO,Result');
+  for (const side of [0, 1]) {
+    const r = ((g.box || {})[side] || {}).GK;
+    if (!r) continue;
+    const sv = r.sv || 0, ga = r.ga || 0;
+    const pct = (sv + ga) ? ((100 * sv / (sv + ga)).toFixed(1) + '%') : '—';
+    const mine = g.score[side], theirs = g.score[1 - side];
+    const result = mine > theirs ? 'W' : mine < theirs ? 'L' : 'D';
+    out.push([TEAMS[g.teams[side]].n, 'GK', JERSEY.GK, ga, sv, pct, r.so || 0, result].join(','));
+  }
+  out.push('');
+  out.push('Not tracked: MIN, GS, YC/RC, KP, CMP% (minutes, starts and cards are not modelled).');
+  return out.join('\n');
+}
+
+// ---------------------------------------------------------------- rendering
+
+const cv = document.getElementById('game');
+const ctx = cv.getContext('2d');
+// ---------------------------------------------------------------- fit to the screen
+// The drawing buffer matches the shape of the window instead of being nailed to 960x600, so a
+// phone gets a canvas it can actually read rather than a 960-pixel-wide image sliding off the edge.
+function fitCanvas() {
+  const pad = 0;
+  const availW = Math.max(240, window.innerWidth - pad);
+  const availH = Math.max(180, window.innerHeight - pad);
+  const aspect = 960 / 600;
+  let w = availW, h = Math.round(w / aspect);
+  if (h > availH) { h = availH; w = Math.round(h * aspect); }
+  w = Math.min(w, 1280); h = Math.min(h, 800);
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+}
+addEventListener('resize', fitCanvas);
+addEventListener('orientationchange', () => setTimeout(fitCanvas, 120));
+fitCanvas();
+
+let VIEW = { scale: 8, camX: 50 };
+
+// The pitch has to fit between the scoreboard and the strip: 64 yards of width, whatever room
+// is left. It was sized for a full canvas and lost its bottom sideline behind the strip.
+function viewScale() { return Math.min(8, (cv.height - 116) / PITCH.W); }
+function toScreen(x, y) {
+  const s = VIEW.scale, W = cv.width, H = cv.height;
+  const midY = (H - 64) / 2;
+  return [W / 2 + (x - VIEW.camX) * s, midY + (y - PITCH.W / 2) * s];
+}
+
+function drawPitch(g) {
+  const W = cv.width, H = cv.height, s = VIEW.scale;
+  ctx.fillStyle = '#0e1a10'; ctx.fillRect(0, 0, W, H);
+  // mown stripes
+  for (let x = 0; x < PITCH.L; x += 10) {
+    const [px] = toScreen(x, 0);
+    ctx.fillStyle = (x / 10) % 2 ? '#12351b' : '#0f2d17';
+    ctx.fillRect(px, toScreen(0, 0)[1], 10 * s + 1, PITCH.W * s);
+  }
+  ctx.strokeStyle = 'rgba(235,245,235,.75)'; ctx.lineWidth = 2;
+  const [x0, y0] = toScreen(0, 0), [x1, y1] = toScreen(PITCH.L, PITCH.W);
+  ctx.strokeRect(x0, y0, x1 - x0, y1 - y0);
+  // halfway, centre circle, spot
+  const [mx] = toScreen(PITCH.L / 2, 0);
+  ctx.beginPath(); ctx.moveTo(mx, y0); ctx.lineTo(mx, y1); ctx.stroke();
+  const [cx, cy] = toScreen(PITCH.L / 2, PITCH.W / 2);
+  ctx.beginPath(); ctx.arc(cx, cy, 9 * s, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(cx, cy, 2, 0, Math.PI * 2); ctx.fill();
+  // penalty areas
+  for (const side of [0, 1]) {
+    const [bx, by] = toScreen(side === 0 ? PITCH.L - PITCH.boxD : 0, PITCH.W / 2 - PITCH.boxW / 2);
+    ctx.strokeRect(bx, by, PITCH.boxD * s, PITCH.boxW * s);
+  }
+  // goals
+  ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.lineWidth = 4;
+  const gh = PITCH.goalW * s;
+  for (const side of [0, 1]) {
+    const [gx, gy] = toScreen(side === 0 ? PITCH.L : 0, PITCH.W / 2);
+    ctx.beginPath(); ctx.moveTo(gx, gy - gh / 2); ctx.lineTo(gx, gy + gh / 2); ctx.stroke();
+  }
+  // the 1980 NASL offside line, 35 yards from goal
+  if (g.era === '1980') {
+    ctx.strokeStyle = 'rgba(255,214,102,.35)'; ctx.setLineDash([6, 6]); ctx.lineWidth = 1.5;
+    for (const side of [0, 1]) {
+      const [ox] = toScreen(side === 0 ? PITCH.L - 35 : 35, 0);
+      ctx.beginPath(); ctx.moveTo(ox, y0); ctx.lineTo(ox, y1); ctx.stroke();
+    }
+    ctx.setLineDash([]);
+  }
+}
+
+function drawPlayer(p, g) {
+  const s = VIEW.scale;
+  const [px, py] = toScreen(p.x, p.y);
+  const t = TEAMS[g.teams[p.side]];
+  const col = isGK(p.role) ? (p.side === 0 ? '#e8e2d4' : '#1a1a1a') : t.a;
+  const w = Math.round(s * 1.15), h = Math.round(s * 1.6);
+  ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(px - w / 2 + 2, py - 1, w, 3);
+  ctx.fillStyle = col; ctx.fillRect(px - w / 2, py - h, w, h);
+  ctx.fillStyle = t.b; ctx.fillRect(px - w / 2 + 1, py - h * .55, w - 2, Math.round(h * .32));
+  ctx.fillStyle = '#0b1016'; ctx.fillRect(px - w * .26, py - h - s * .34, w * .52, Math.round(s * .36));
+  if (isFinite(p.face)) {                       // a shoulder pointing where he is running
+    ctx.fillStyle = 'rgba(255,255,255,.75)';
+    ctx.fillRect(px + Math.cos(p.face) * w * 0.55 - 1, py - h * 0.62 + Math.sin(p.face) * h * 0.3 - 1, 2, 2);
+  }
+
+  // --- feet. Two boots, one lifted while the other plants, cadence following how far the man
+  // actually travelled since the last frame. Soccer never stores vx, so reading velocity here
+  // left every player standing still with his feet glued to the grass.
+  {
+    const moved = Math.hypot(p.x - (p.lastX === undefined ? p.x : p.lastX),
+                             p.y - (p.lastY === undefined ? p.y : p.lastY));
+    p.lastX = p.x; p.lastY = p.y;
+    p.gait = ((p.gait || 0) + moved * 3.2) % (Math.PI * 2);
+    const swing = moved > 0.008 ? Math.sin(p.gait) : 0;
+    const fw = Math.max(1, Math.round(w * 0.30)), fh = Math.max(1, Math.round(s * 0.22));
+    ctx.fillStyle = 'rgba(8,12,10,.9)';
+    ctx.fillRect(px - w * 0.36, py - Math.max(0, swing) * s * 0.30, fw, fh);
+    ctx.fillRect(px + w * 0.08, py - Math.max(0, -swing) * s * 0.30, fw, fh);
+    // arms, swinging against the legs: opposite limbs travel together when a man runs
+    const armW = Math.max(1, Math.round(w * 0.20)), armH = Math.max(2, Math.round(h * 0.26));
+    const armSwing = swing * h * 0.22;
+    ctx.fillStyle = col;
+    ctx.fillRect(px - w * 0.68, py - h * 0.78 + armSwing, armW, armH);
+    ctx.fillRect(px + w * 0.68 - armW, py - h * 0.78 - armSwing, armW, armH);
+  }
+  const holder = holderOf(g);
+  if (holder === p) { ctx.strokeStyle = 'rgba(255,214,102,.9)'; ctx.lineWidth = 1.5;
+                      ctx.beginPath(); ctx.arc(px, py - h / 2, w, 0, Math.PI * 2); ctx.stroke(); }
+}
+
+function drawBall(g) {
+  const [px, py] = toScreen(g.ball.x, g.ball.y);
+  ctx.fillStyle = '#f4f4ec';
+  ctx.fillRect(px - 2, py - 2 - (g.ball.z || 0) * VIEW.scale * .4, 4, 4);
+  ctx.strokeStyle = 'rgba(0,0,0,.5)'; ctx.lineWidth = 1; ctx.strokeRect(px - 2, py - 2, 4, 4);
+}
+
+function drawHUD(g) {
+  const W = cv.width;
+  ctx.fillStyle = 'rgba(6,9,13,.9)'; ctx.fillRect(0, 0, W, 40);
+  ctx.fillStyle = '#233043'; ctx.fillRect(0, 40, W, 1);
+  ctx.font = 'bold 15px ui-monospace,monospace'; ctx.textAlign = 'left';
+  ctx.fillStyle = TEAMS[g.teams[0]].a; ctx.fillText(TEAMS[g.teams[0]].n.split(' ').slice(-1)[0].toUpperCase(), 14, 26);
+  ctx.fillStyle = '#e8f0fa'; ctx.fillText(String(g.score[0]).padStart(2, '0'), 168, 26);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = TEAMS[g.teams[1]].a; ctx.fillText(TEAMS[g.teams[1]].n.split(' ').slice(-1)[0].toUpperCase(), W - 14, 26);
+  ctx.fillStyle = '#e8f0fa'; ctx.fillText(String(g.score[1]).padStart(2, '0'), W - 168, 26);
+  ctx.textAlign = 'center';
+  const mm = Math.floor(g.clock / 60), ss = String(Math.floor(g.clock % 60)).padStart(2, '0');
+  ctx.fillStyle = '#ffd666'; ctx.fillText('HALF ' + g.half + '   ' + mm + ':' + ss, W / 2, 20);
+  ctx.fillStyle = '#93a3b8'; ctx.fillText(TEAMS[g.teams[0]].lg + ' v ' + TEAMS[g.teams[1]].lg, W / 2, 34);
+
+  const barH = 64, barY = cv.height - barH;
+  const grad = ctx.createLinearGradient(0, barY - 10, 0, cv.height);
+  grad.addColorStop(0, 'rgba(6,9,13,0)'); grad.addColorStop(.35, 'rgba(6,9,13,.92)');
+  grad.addColorStop(1, 'rgba(6,9,13,.98)');
+  ctx.fillStyle = grad; ctx.fillRect(0, barY - 10, W, barH + 10);
+  ctx.fillStyle = '#1b2331'; ctx.fillRect(0, barY, W, 1);
+  ctx.textAlign = 'left'; ctx.font = 'bold 15px ui-monospace,monospace';
+  ctx.fillStyle = g.msgT > 0 ? '#fff' : 'rgba(200,211,224,.3)';
+  ctx.fillText(g.msgT > 0 ? g.msg : '', 16, barY + 19);
+  ctx.font = 'bold 12px ui-monospace,monospace';
+  const mine = g.pos === 0;
+  ctx.fillStyle = mine ? '#9ece6a' : '#e0af68';
+  ctx.fillText(mine ? 'YOUR BALL' : 'THEIR BALL', 16, barY + 36);
+  ctx.textAlign = 'right'; ctx.fillStyle = '#7aa2f7';
+  ctx.fillText(g.phase === 'live' ? (mine ? 'SPACE SHOOT · E PASS' : 'PRESS THE BALL') : '', W - 16, barY + 19);
+  if (Booth.line) {
+    ctx.textAlign = 'left';
+    ctx.font = '11px ui-monospace,monospace';
+    ctx.fillStyle = Booth.who === 'color' ? 'rgba(224,175,104,.75)' : 'rgba(170,190,215,.75)';
+    ctx.fillText((Booth.who === 'color' ? 'MADDEN' : 'COSELL') + ': ' + Booth.line.slice(0, 112), 16, barY + 56);
+  }
+  ctx.font = '10px ui-monospace,monospace'; ctx.fillStyle = 'rgba(123,135,152,.75)';
+  if (typeof document !== 'undefined' && document.fullscreenElement) {
+    ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(224,175,104,.8)';
+    ctx.fillText('ESC LEAVES FULL SCREEN', cv.width / 2, cv.height - barH - 26);
+    ctx.textAlign = 'right'; ctx.fillStyle = 'rgba(123,135,152,.75)';
+  }
+  ctx.textAlign = 'right';
+  ctx.fillText(BUILD, W - 16, barY + 36);
+  ctx.textAlign = 'left';
+}
+
+function draw(g) {
+  VIEW.scale = viewScale();
+  VIEW.camX = clamp(g.ball.x, 30, PITCH.L - 30);
+  drawPitch(g);
+  for (const p of g.players) drawPlayer(p, g);
+  drawBall(g);
+  drawHUD(g);
+}
+
+// ---------------------------------------------------------------- input
+const keys = new Set();
+cv.addEventListener('pointerdown', (e) => {          // a tap is a press
+  e.preventDefault();
+  try { Sound.ensure(); } catch (err) {}
+  onPress('Space');
+});
+cv.addEventListener('contextmenu', (e) => e.preventDefault());
+addEventListener('keydown', e => {
+  if (['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Tab'].includes(e.code)) e.preventDefault();
+  if (!e.repeat) onPress(e.code);
+  keys.add(e.code);
+});
+addEventListener('keyup', e => keys.delete(e.code));
+addEventListener('blur', () => keys.clear());
+
+function readInput(side) {
+  const map = side === 0 ? { up:'ArrowUp', down:'ArrowDown', left:'ArrowLeft', right:'ArrowRight' }
+                         : { up:'KeyW', down:'KeyS', left:'KeyA', right:'KeyD' };
+  let x = 0, y = 0;
+  if (keys.has(map.left)) x -= 1; if (keys.has(map.right)) x += 1;
+  if (keys.has(map.up)) y -= 1; if (keys.has(map.down)) y += 1;
+  const sprint = side === 0 ? (keys.has('ShiftLeft') || keys.has('ShiftRight')) : keys.has('KeyG');
+  return { x, y, sprint };
+}
+
+function onPress(code) {
+  Sound.ensure();
+  if (code === 'KeyM') { try { Sound.toggle(); } catch (e) {} return; }
+  if (code === 'KeyV') { try { Booth.toggle(); } catch (e) {} return; }
+  if (code === 'KeyX' && G) {                        // X: download the box score
+    const blob = new Blob([boxCSV(G)], { type: 'text/csv' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'soc-box-score.csv';
+    a.click();
+    return;
+  }
+  if (code === 'Escape') {
+    if (document.fullscreenElement && document.exitFullscreen) { document.exitFullscreen().catch(() => {}); }
+    else if (G) { G.paused = !G.paused; }
+    return;
+  }
+  if (code === 'KeyP') { if (G) G.paused = !G.paused; return; }
+  const side = code === 'KeyF' || code === 'KeyR' ? 1 : 0;
+  if (!(code === 'Space' || code === 'KeyE' || code === 'KeyF' || code === 'KeyR')) return;
+  if (!G || G.phase !== 'live') return;
+  const holder = holderOf(G);
+  if (!holder || holder.side !== side) return;
+  const goal = goalFor(side);
+  const dx = goal.x - holder.x, dy = goal.y - holder.y, dd = Math.hypot(dx, dy) || 1;
+  if (code === 'KeyE' || code === 'KeyR') {
+    const mate = G.players.filter(p => p.side === side && p !== holder)
+      .sort((a, b) => D2(a, goal) - D2(b, goal))[0];
+    if (mate) {
+      const mx = mate.x - holder.x, my = mate.y - holder.y, md = Math.hypot(mx, my) || 1;
+      kick(G, holder, mx / md, my / md, 34, false);
+    }
+  } else {
+    kick(G, holder, dx / dd, dy / dd, 46, true);
+  }
+}
+
+// ---------------------------------------------------------------- wiring
+let G = null, mode = 'cpu', acc = 0, last = 0;
+const overlay = document.getElementById('overlay');
+const selHome = document.getElementById('home'), selAway = document.getElementById('away');
+for (const t of TEAMS) for (const sel of [selHome, selAway]) {
+  const o = document.createElement('option'); o.value = TEAMS.indexOf(t);
+  o.textContent = t.n + '  (' + t.lg + ')'; sel.appendChild(o);
+}
+selHome.value = 0; selAway.value = 28;
+
+document.getElementById('kick').onclick = () => {
+  mode = document.getElementById('mode').value;
+  G = newGame(+selHome.value, +selAway.value, document.getElementById('era').value, (Date.now() & 0x7fffffff));
+  overlay.classList.add('hidden');
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  Sound.ensure(); Sound.crowd();
+};
+const qs = new URLSearchParams(location.search);
+if (qs.get('auto')) {
+  selHome.value = qs.get('home') || 0; selAway.value = qs.get('away') || 28;
+  document.getElementById('mode').value = qs.get('mode') || 'cpu';
+  document.getElementById('era').value = qs.get('era') || 'modern';
+  document.getElementById('kick').click();
+}
+
+
+
+
+
+
+// ---------------------------------------------------------------- the bracket screen
+function drawBracket() {
+  const W = cv.width, H = cv.height;
+  ctx.fillStyle = '#0b1016'; ctx.fillRect(0, 0, W, H);
+  ctx.textAlign = 'center';
+  ctx.font = 'bold 16px ui-monospace,monospace';
+  ctx.fillStyle = '#ffd666';
+  ctx.fillText('SOC SEASON — ' + Season.roundName, W / 2, 42);
+  ctx.font = '11px ui-monospace,monospace';
+  ctx.fillStyle = '#7b8798';
+  ctx.fillText('CPU vs CPU · winners meet winners', W / 2, 62);
+  Season.fixtures.forEach((f, i) => {
+    const y = 110 + i * 46;
+    const home = TEAMS[f.home].n, away = TEAMS[f.away].n;
+    const done = f.score !== null;
+    ctx.font = 'bold 13px ui-monospace,monospace';
+    ctx.textAlign = 'right';
+    ctx.fillStyle = done && f.winner === f.home ? '#9ece6a' : '#c8d3e0';
+    ctx.fillText(home, W / 2 - 60, y);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = done ? '#e8f0fa' : 'rgba(120,132,150,.6)';
+    ctx.fillText(done ? f.score.join('–') : 'vs', W / 2, y);
+    ctx.textAlign = 'left';
+    ctx.fillStyle = done && f.winner === f.away ? '#9ece6a' : '#c8d3e0';
+    ctx.fillText(away, W / 2 + 60, y);
+  });
+  ctx.textAlign = 'center';
+  if (Season.done) {
+    ctx.font = 'bold 18px ui-monospace,monospace';
+    ctx.fillStyle = '#ffd666';
+    ctx.fillText('CHAMPION: ' + TEAMS[Season.champion].n.toUpperCase(), W / 2, H - 70);
+  } else {
+    ctx.font = '12px ui-monospace,monospace';
+    ctx.fillStyle = 'rgba(123,135,152,.85)';
+    ctx.fillText(Season.fixtures.length + ' fixture' + (Season.fixtures.length === 1 ? '' : 's') + ' in this round', W / 2, H - 60);
+  }
+  ctx.textAlign = 'left';
+}
+
+let seasonGap = 0, seasonRecorded = false;
+
+function loop(ts) {
+  try {
+  if (!last) last = ts;
+  let dt = Math.min((ts - last) / 1000, 0.1); last = ts;
+  if (mode === 'cvc') {
+    const eraSel = (document.getElementById('era') || { value: 'modern' }).value;
+    if (!G) { Season.start(TEAMS.map((_, i) => i)); const f0 = Season.next(); if (f0) G = newGame(f.home, f.away, eraSel, (Date.now() & 0x7fffffff)); }
+    if (G && G.over) {
+      if (!seasonRecorded) {
+        Season.record(G.teams[0], G.teams[1], G.score, G.winner === 0 ? G.teams[0] : G.teams[1]);
+        seasonRecorded = true; seasonGap = 0;
+      }
+      seasonGap += dt;
+      drawBracket();
+      if (seasonGap > 3.5) {
+        const f = Season.next();
+        if (f) { G = newGame(f.home, f.away, eraSel, (Date.now() & 0x7fffffff)); seasonRecorded = false; seasonGap = 0; }
+        else { Season.start(TEAMS.map((_, i) => i)); const f2 = Season.next(); G = newGame(f2.home, f2.away, eraSel, (Date.now() & 0x7fffffff)); seasonRecorded = false; seasonGap = 0; }
+      }
+      return;
+    }
+  }
+
+  if (G) {
+    acc += dt;
+    while (acc >= DT) {
+      const inputs = {};
+      if (inputsSide(0)) inputs[0] = readInput(0);
+      if (inputsSide(1)) inputs[1] = readInput(1);
+      step(G, DT, inputs);
+      acc -= DT;
+    }
+    if (G.sfx && G.sfx.length) for (const n of G.sfx.splice(0)) Sound.play(n);
+    draw(G);
+  }
+  } finally { requestAnimationFrame(safeLoop); }
+}
+// One bad frame must not stop the picture. Any exception inside the frame — an audio call the
+// browser refuses, a missing node — used to kill requestAnimationFrame for good, and the game
+// simply froze with the players standing still.
+function safeLoop(ts) {
+  try { loop(ts); } catch (e) { if (!safeLoop.warned) { console.warn('frame error:', e); safeLoop.warned = true; } }
+}
+safeLoop.__name = 'safeLoop';
+requestAnimationFrame(safeLoop);
+
+window.SOC = { Booth, Season, drawBracket, newGame, step, kick, holderOf, TEAMS, PITCH, goalFor, draw, fitCanvas,
+               get game() { return G; }, set game(v) { G = v; } };
+
+</script>
+</body></html>

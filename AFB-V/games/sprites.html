@@ -1,0 +1,48 @@
+<!DOCTYPE html><meta charset="utf-8"><body style="margin:0;background:#0f1512">
+<canvas id="sheet" width="1200" height="900"></canvas>
+<iframe id="f" src="AFB2.html" style="width:10px;height:10px;border:0;position:absolute;left:-9999px"></iframe>
+<script>
+const out = document.getElementById('sheet'), ctx = out.getContext('2d');
+const f = document.getElementById('f');
+f.onload = () => {
+  const W = f.contentWindow, S = W.FOOTBALL;
+  if (!S || !S.drawPlayer) { ctx.fillStyle = '#f66'; ctx.font = '16px monospace'; ctx.fillText('game did not expose drawPlayer', 20, 40); return; }
+  const game = S.newGame(12, 29, 'modern', 5);
+  const cv = W.document.querySelector('canvas');
+  const g2 = cv.getContext('2d');
+
+  ctx.fillStyle = '#0f1512'; ctx.fillRect(0, 0, out.width, out.height);
+  ctx.fillStyle = '#cfe6d8'; ctx.font = 'bold 15px ui-monospace,monospace';
+  ctx.fillText('AFB-II player — 8 frames of the run cycle, at 8x', 20, 26);
+  ctx.font = '12px ui-monospace,monospace'; ctx.fillStyle = '#7d8f85';
+  ctx.fillText('shadow · body · jersey band · head · two boots · two arms. Home kit above, away kit below.', 20, 44);
+
+  S.VIEW.scale = 44;                       // eight times life size
+  const cell = 140, top = 70;
+  for (const side of [0, 1]) {
+    for (let i = 0; i < 8; i++) {
+      // a figure standing at a known place, mid-stride
+      const p = { side, role: 'WR1', x: 0, y: 13.3, vx: 0, vy: 0, z: 0,
+                  gait: 0, lastX: 0, lastY: 13.3, hit: 0 };
+      game.pos = side; game.players = [p];
+      S.VIEW.camX = 0;
+      // the gait follows distance travelled, so walk him far enough to land on this frame's phase
+      const perCall = 0.12;                     // yards per draw call
+      for (let k = 0; k < 1 + i * 5; k++) { p.lastX = p.x - perCall; S.drawPlayer(p, game); }
+      const bx = 20 + i * cell, by = top + side * 300;
+      const sx = ((0 - S.VIEW.camX) * S.VIEW.scale) + cv.width / 2;
+      const sy = S.yToPx(p.y);            // the projection the game actually uses
+      g2.clearRect(sx - 60, sy - 170, 120, 220);
+      S.drawPlayer(p, game);
+      ctx.drawImage(cv, sx - 60, sy - 160, 120, 200, bx, by, cell - 10, 190);
+      ctx.strokeStyle = 'rgba(120,150,135,.25)';
+      ctx.strokeRect(bx, by, cell - 10, 190);
+      ctx.fillStyle = '#6f8f7f'; ctx.font = '11px ui-monospace,monospace';
+      ctx.fillText('frame ' + i + ' · ' + (side ? 'away kit' : 'home kit'), bx + 4, by + 206);
+    }
+  }
+  ctx.fillStyle = '#7d8f85'; ctx.font = '12px ui-monospace,monospace';
+  ctx.fillText('There is no image file: this is drawn with about a dozen fillRect calls per man, per frame.', 20, 860);
+  ctx.fillText('Scale 44 px per yard. Edit the numbers in drawPlayer(), not a picture.', 20, 878);
+};
+</script>
