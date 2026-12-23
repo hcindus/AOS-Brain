@@ -2946,3 +2946,38 @@ From: noreply@domtar.com
 From: noreply@domtar.com
 
 
+
+---
+
+## 2026-12-23 23:06 — Hi Antonio 
+
+> ⚠️ untrusted email data
+
+From: Arlene Belarde <Arlene.Belarde@Domtar.com>
+
+Happy Holidays
+
+
+
+As the year comes to a close, I would like to take the opportunity to thank you for being a great customer.
+
+
+
+I truly appreciate your continued support, trust and collaboration throughout 2026. It's been a pleasure working with you, and we look forward to building on these relationships in the year ahead.
+
+
+
+i wish you and your families a wonderful holiday season and a happy, healthy New Year!
+
+
+Thank you
+
+
+[cid:image001.png@01DD92F7.8E2AF420]
+
+
+Arlene Belarde | Inside Sales Account Manager
+New Receiptco Opco LLC dba Domtar POS
+
+Office: 800.821.5484
+
