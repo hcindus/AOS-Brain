@@ -520,8 +520,8 @@
     "dormant_reason": ""
   },
   "mylonen": {
-    "state": "working",
-    "current_task": "Template",
+    "state": "offline",
+    "current_task": "",
     "jobs_done": [
       "Your Domain",
       "Current Status",
@@ -671,10 +671,11 @@
       "Mission Alpha: Territory Assessment",
       "Mission Beta: Pattern Recognition (Long-term)",
       "Every 2 Hours UTC",
-      "Template"
+      "Template",
+      "**Status:** \ud83d\udfe2 OK / \ud83d\udfe1 CAUTION / \ud83d\udd34 NEEDS HELP"
     ],
-    "since": "2026-12-22T09:58:00.107389+00:00",
-    "last_activity": "2026-12-23T05:10:05.297654+00:00",
+    "since": "2026-12-23T07:34:05.635389+00:00",
+    "last_activity": "2026-12-23T07:34:05.575817+00:00",
     "dormant_since": "",
     "dormant_reason": "NEEDS HELP \u2014 scout check-in protocol not running"
   },
