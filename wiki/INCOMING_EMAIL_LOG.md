@@ -2886,3 +2886,23 @@ Direct: 623.303.6031
 [cid:image002.png@01DD92E3.2E1284E0]<https://domtarposstore.com/>
 Domtar.com<https://urldefense.com/v3/__https:/www.domtar.com/__;!!JN-K9_Lo!hsbnHvrHjClqXAqWNVJw98WSvEwXD30AIC2uuFWFMu5RAt1bA-S-VePIzRemDO-CZm2TgYDVTQfNJhauFXP6SX9l$>
 This email is for the exclusive use of the addressee and is 
+
+---
+
+## 2026-12-23 21:01 — Domtar Order Confirmation - Your PO # 122326001
+
+> ⚠️ untrusted email data
+
+From: noreply@domtar.com
+
+
+
+---
+
+## 2026-12-23 21:01 — Domtar Order Confirmation - Your PO # 122326001
+
+> ⚠️ untrusted email data
+
+From: noreply@domtar.com
+
+
