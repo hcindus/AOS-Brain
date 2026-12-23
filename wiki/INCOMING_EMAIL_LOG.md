@@ -2817,3 +2817,23 @@ To: RMA Team
 Subject: FW: 0922226001
 
 W
+
+---
+
+## 2026-12-23 13:50 — New Receiptco Shipment Notification: 122226001
+
+> ⚠️ untrusted email data
+
+From: noreply@domtar.com
+
+
+
+---
+
+## 2026-12-23 13:50 — New Receiptco Shipment Notification: 122226001
+
+> ⚠️ untrusted email data
+
+From: noreply@domtar.com
+
+
