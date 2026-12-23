@@ -2857,3 +2857,32 @@ Transcript: place an order.
 From: +17075294835  |  Business: unknown
 
 Transcript: speak with antonio.
+
+---
+
+## 2026-12-23 20:40 — RE: Blind Drop PO 122326001 — Tomatina - Santa Rosa ++4160++
+
+> ⚠️ untrusted email data
+
+From: Arlene Belarde <Arlene.Belarde@Domtar.com>
+
+Hi, this will ship on Monday,
+
+We are closed tomorrow and Friday.
+
+
+
+[cid:image001.png@01DD92E3.2E1284E0]
+
+
+Arlene Belarde | Inside Sales Account Manager
+New Receiptco Opco LLC dba Domtar POS
+
+Office: 800.821.5484
+Direct: 623.303.6031
+4850 W. Jefferson St. Phx, AZ 85043
+8:00 am – 4:30pm
+
+[cid:image002.png@01DD92E3.2E1284E0]<https://domtarposstore.com/>
+Domtar.com<https://urldefense.com/v3/__https:/www.domtar.com/__;!!JN-K9_Lo!hsbnHvrHjClqXAqWNVJw98WSvEwXD30AIC2uuFWFMu5RAt1bA-S-VePIzRemDO-CZm2TgYDVTQfNJhauFXP6SX9l$>
+This email is for the exclusive use of the addressee and is 
