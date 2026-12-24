@@ -2981,3 +2981,13 @@ New Receiptco Opco LLC dba Domtar POS
 
 Office: 800.821.5484
 
+
+---
+
+## 2026-12-24 21:23 — Out of the office December 24th and 25th Re: Re: Order to go out today
+
+> ⚠️ untrusted email data
+
+From: "Karen Robie" <krobie@possupply.com>
+
+<div dir="ltr"><div>I will be out of the office December 24th and 25th for the Christmas holiday. Our offices are officially closed on the 25th.  </div><div> </div><div>I will respond to your emails and calls first thing Monday morning. </div><div><br></div><div>If you need to speak with someone on Thursday, December 24th, please call 888-431-5800 or email <a href="mailto:cs@possupply.com" target="_blank">cs@possupply.com</a>.</div><div><br></div><div>Thank you for your business. Have a wonderful holiday!</div><div><br></div></div><br/><br/>-- <br/><div dir="ltr"><div style="color:rgb(34,34,34
