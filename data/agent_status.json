@@ -183,7 +183,7 @@
     "state": "offline",
     "current_task": "",
     "jobs_done": [],
-    "since": "2026-12-23T09:32:00.251803+00:00",
+    "since": "2026-12-24T09:32:00.256489+00:00",
     "last_activity": "2026-12-17T09:48:57.323107+00:00",
     "dormant_since": "",
     "dormant_reason": ""
@@ -192,7 +192,7 @@
     "state": "offline",
     "current_task": "",
     "jobs_done": [],
-    "since": "2026-12-23T09:34:00.310065+00:00",
+    "since": "2026-12-24T09:34:00.292657+00:00",
     "last_activity": "2026-12-17T09:48:57.323107+00:00",
     "dormant_since": "",
     "dormant_reason": ""
@@ -201,14 +201,14 @@
     "state": "offline",
     "current_task": "",
     "jobs_done": [],
-    "since": "2026-12-23T09:36:00.338940+00:00",
+    "since": "2026-12-24T09:36:00.282789+00:00",
     "last_activity": "2026-12-17T09:48:57.323107+00:00",
     "dormant_since": "",
     "dormant_reason": ""
   },
   "jordan": {
-    "state": "offline",
-    "current_task": "",
+    "state": "working",
+    "current_task": "\ud83d\udd34 CRITICAL (Today - Must Complete)",
     "jobs_done": [
       "\ud83d\udd34 CRITICAL (Today - Must Complete)",
       "1. CLOSE Model Budget Line (APPROVED 2026-09-29)",
@@ -321,10 +321,11 @@
       "2. PENDING_TASKS Discipline RESTORATION",
       "3. System Health Audit Refresh",
       "4. Ollama Model Performance Baseline",
-      "| **Model Budget closure** | 64 days | Re-flagging CRITICAL daily | None \u2014 Jorda"
+      "| **Model Budget closure** | 64 days | Re-flagging CRITICAL daily | None \u2014 Jorda",
+      "\ud83d\udd34 CRITICAL (Today - Must Complete)"
     ],
-    "since": "2026-12-24T06:12:13.596089+00:00",
-    "last_activity": "2026-12-24T06:12:13.528092+00:00",
+    "since": "2026-12-24T09:38:00.191839+00:00",
+    "last_activity": "2026-12-24T09:38:00.333896+00:00",
     "dormant_since": "",
     "dormant_reason": "NEEDS HELP \u2014 PENDING_TASKS discipline lapse (147d) \u2014 needs automated triage"
   },
@@ -332,7 +333,7 @@
     "state": "offline",
     "current_task": "",
     "jobs_done": [],
-    "since": "2026-12-23T09:40:00.430977+00:00",
+    "since": "2026-12-24T09:40:00.339888+00:00",
     "last_activity": "2026-12-17T09:48:57.323107+00:00",
     "dormant_since": "",
     "dormant_reason": ""
