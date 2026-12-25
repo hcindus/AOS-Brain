@@ -207,8 +207,8 @@
     "dormant_reason": ""
   },
   "jordan": {
-    "state": "working",
-    "current_task": "4. Ollama Model Performance Baseline",
+    "state": "offline",
+    "current_task": "",
     "jobs_done": [
       "\ud83d\udd34 CRITICAL (Today - Must Complete)",
       "1. CLOSE Model Budget Line (APPROVED 2026-09-29)",
@@ -327,10 +327,11 @@
       "**Description:** Formal Q3 LLM evaluation budget was APPROVED 2026-09-29 but nev",
       "2. PENDING_TASKS Discipline RESTORATION",
       "3. System Health Audit Refresh",
-      "4. Ollama Model Performance Baseline"
+      "4. Ollama Model Performance Baseline",
+      "| **Model Budget closure** | 64 days | Re-flagging CRITICAL daily | None \u2014 Jorda"
     ],
-    "since": "2026-12-24T09:38:00.191839+00:00",
-    "last_activity": "2026-12-25T02:46:31.079880+00:00",
+    "since": "2026-12-25T06:12:13.278986+00:00",
+    "last_activity": "2026-12-25T06:12:13.205851+00:00",
     "dormant_since": "",
     "dormant_reason": "NEEDS HELP \u2014 PENDING_TASKS discipline lapse (147d) \u2014 needs automated triage"
   },
