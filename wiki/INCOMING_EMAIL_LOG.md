@@ -2991,3 +2991,51 @@ Office: 800.821.5484
 From: "Karen Robie" <krobie@possupply.com>
 
 <div dir="ltr"><div>I will be out of the office December 24th and 25th for the Christmas holiday. Our offices are officially closed on the 25th.  </div><div> </div><div>I will respond to your emails and calls first thing Monday morning. </div><div><br></div><div>If you need to speak with someone on Thursday, December 24th, please call 888-431-5800 or email <a href="mailto:cs@possupply.com" target="_blank">cs@possupply.com</a>.</div><div><br></div><div>Thank you for your business. Have a wonderful holiday!</div><div><br></div></div><br/><br/>-- <br/><div dir="ltr"><div style="color:rgb(34,34,34
+
+---
+
+## 2026-12-25 09:02 — Out of Office - Winter Break
+
+> ⚠️ untrusted email data
+
+From: Lindsay <lindsay@wendyjweissman.com>
+
+Thank you for your email. Our office is closed December 18th - January 3rd for our annual winter break as we prepare for a very busy January filled with preparing your year-end reports. I will still be handling your accounts as scheduled during this time.
+
+We will be back to regular office hours on January 4, 2027. 
+
+Have a safe and happy holiday season!
+Lindsay 
+
+
+Call/Text: 406-205-4462
+Fax: 406-216-5365
+
+
+---
+
+## 2026-12-25 09:05 — Thank you for reaching out to SF Bay Ferry
+
+> ⚠️ untrusted email data
+
+From: San Francisco Bay Ferry <customerservice@sanfranciscobayferry.com>
+
+##- Please type your reply above this line -##
+
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px; background-color:#ffffff; color:#333333;"><tr><td style="padding:20px; font-family: Arial, Helvetica, sans-serif; font-size:14px; line-height:22px; color:#333333;"><p style="margin:0 0 15px 0; text-align:center;"><strong>Thank you for reaching out to us at SF Bay Ferry!</strong></p><p style="margin:0 0 15px 0;">We have received your message and will respond within 1–2 business days. For pressing matters during normal business hours, please
+
+---
+
+## 2026-12-25 09:07 — Automatic reply: Merry Christmas from Performance Supply Depot
+
+> ⚠️ untrusted email data
+
+From: Health System Accounts Payable <healthsystemap@mednet.ucla.edu>
+
+Please note that this email address is unmonitored and is only utilized for receiving invoices.
+
+To ensure your invoice is processed without delay, it must be submitted as a single unalterable PDF file as it is the standard and most widely accepted format. For faster processing, avoid pasting invoice details directly into the email body or sending editable files like Word, Excel, or Google Docs.
+
+*** File Type: Send only as PDF. Some systems might accept XML, TIFF, or JPEG files, but PDF is universally preferred because it prevents accidental modifications.
+
+*** One File Per Invoice: Com
