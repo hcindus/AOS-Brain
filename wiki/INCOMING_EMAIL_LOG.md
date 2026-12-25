@@ -3039,3 +3039,26 @@ To ensure your invoice is processed without delay, it must be submitted as a sin
 *** File Type: Send only as PDF. Some systems might accept XML, TIFF, or JPEG files, but PDF is universally preferred because it prevents accidental modifications.
 
 *** One File Per Invoice: Com
+
+---
+
+## 2026-12-25 09:19 — Automatic reply: Merry Christmas from Performance Supply Depot
+
+> ⚠️ untrusted email data
+
+From: jerilyn Campos <jerilyn@cass-usa.com>
+
+Thank you for your e-mail. I will be out of the office from Thursday, December 24th, 2026 returning on Monday, January 4th, 2027.
+
+For purchases please contact: jogonzalez@cass-usa.com
+For payments please contact: susan@cass-usa.com
+Jerilyn Campos
+Purchasing Administrator
+
+CASS, Inc.
+T: 510.893.6476 | D: 512.737.4110
+website<https://cass-usa.com/> | facebook<https://www.facebook.com/cassincofficial> | linkedin<https://www.linkedin.com/company/cassofficial> | instagram<https://instagram.com/cassincofficial>
+
+Sustainable Manufacturing & Recycling Since 1969
+
+CONFIDENTIALITY NOTICE:
