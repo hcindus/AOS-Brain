@@ -992,3 +992,56 @@ Live `data/depot_chaos/unified.db`: leads 26,114 | ca_abc_licenses 77,390 | data
 
 ### Verdict
 Live DBs consistent; `integrity_check` = ok on both. No data corruption. Vendor status + data_class both sum exactly to vendor total; core counts move on the established cadence (vendors +448/day, work_log +89/day). No new DB drift. Standing actionable item: the miles@ Hostinger outbound block remains open (daily report riding the Mortimer relay until resolved). Operational debt otherwise unchanged: enrichment backlog (95.3% unknown), dedup backlog (55.3% duplicate), stale no-op waste-emailer cron, deprecated empty table, IDENTITY table-map drift, stale 0-byte DB artifact, two failed services, disabled society-agents + missing Minecraft — plus the standing OPEN action to extend the beta review-only policy to voice/website email flows (Captain's call).
+
+---
+
+## 2026-12-26 (Saturday) — Beets daily report
+
+**Scope:** review desk work vs record; append BUILD_LOG; cross-check DepotChaos integrity (read-only); flag drift.
+
+### Desk work reviewed (from `memory/2026-12-25.md`, git log)
+- **No `memory/2026-12-26.md` yet** (report run 07:00 UTC — today's log not yet written).
+- 12-25 close (from memory/2026-12-25.md): DataDepot Daily Collection 14:04 ✅ (2-day diff due to Christmas Eve gap — no 12-24 run; total 129,411 records, 52 net-new file numbers, 30 net-new restaurant/bar; enrichment skipped, no Google Places key; POS model stale 2026-05-18). AOS layer feeder 15:26 — **decay-rate observation**: unconscious layer dropped 1264→201 in seconds; root cause `decay_rate=0.01` linear decay vs 300s feeder interval → "persistent" layers sit empty ~2/3 of each cycle. Flag for Captain if AOS layer persistence matters.
+- Git today (12-26): Jordan office sync every ~10 min through 06:52 (latest `de6a165235`); routine heartbeat/audit (chelios) + submodule bumps. `scripts/daily_queue_report_2026-12-26.py` present (06:01). `git status` clean aside from routine churn.
+
+### DepotChaos data integrity (read-only, `PRAGMA integrity_check` = ok on both)
+Live `DepotChaos/depot_chaos.db`:
+| table | rows |
+|---|---|
+| vendors | 47,408 |
+| sales_contacts | 203 |
+| orders | 62 |
+| tickets | 47 |
+| psd_clients | 848 |
+| psd_client_products | 1,542 |
+| teriyaki_madness | 190 |
+| write_offs | 4 |
+| suppliers | 18 |
+| vendor_invoices | 2 |
+| work_log | 1,606 |
+| vendor_interactions | 0 |
+| calls_deprecated_20261205 | 0 |
+
+Live `data/depot_chaos/unified.db`: leads 26,473 | ca_abc_licenses 77,390 | datadepot_intelligence 77,390 | enriched_leads 919 | verified_leads 1 | unified_leads 1,460.
+
+### Report-vs-DB reconciliation (vs 12-25 close)
+- **vendors 47,408** (+448 from 46,960) — daily import cadence unchanged.
+- **sales_contacts 203 / orders 62 / tickets 47** (flat) | **leads 26,473** (+359) | **work_log 1,606** (+89).
+- Vendor status reconciles exactly: duplicate 25,947 + active 21,360 + new 81 + promoted 20 = 47,408. ✓
+- data_class reconciles exactly: unknown 45,217 + real 2,191 = 47,408. ✓
+
+### Flags / observations
+1. **miles@myl0nr0s.cloud outbound STILL disabled at Hostinger** (554 5.7.1) — daily queue report riding the Mortimer relay since 12-24. Captain action outstanding: re-enable miles@ outbound, or make the mortimer@ relay permanent.
+2. **NEW — AOS layer decay mismatch:** `decay_rate=0.01` linear decay empties layers in ~100s vs 300s feeder interval → "persistent" layers sit empty ~2/3 of each cycle. Feeder largely a no-op against this rate. Flag if AOS layer persistence matters (surfaced 12-25 15:26).
+3. **vendors.data_class = 95.4% "unknown"** (45,217 / 47,408; 2,191 "real"). Enrichment backlog unchanged — bulk enrichment still not applied (no Google Places key).
+4. **vendors.status = 54.7% "duplicate"** (25,947 constant across days; active 21,360, new 81, promoted 20). Dedup backlog persists.
+5. **orders: 62 vs max id 68** → 6 gaps (test fires/voids). **tickets: 47 vs max id 48** → 1 gap. **sales_contacts: 203 = max 203** (no gaps). Minor, not integrity-breaking.
+6. **`calls_deprecated_20261205` = 0 rows** — still present, candidate for drop.
+7. **`datadepot_intelligence` lives in `unified.db`, not `depot_chaos.db`** — IDENTITY table-map drift (unchanged).
+8. **Waste Emailer cron stale** — `waste_emailer.py` still DISABLED (`sys.exit(0)`); ~6 no-op firings/day. Reminder job should be retired.
+9. **Stale 0-byte `data/depot_chaos/depot_chaos.db`** (Nov 27) — still present; canonical CRM is `DepotChaos/depot_chaos.db`. Confirm nothing still points at stale path.
+10. **certbot.service + dailyaidecheck.service FAILED** (multi-week, standing). **society-agents.service disabled + dead**, **Minecraft process not found**. Disk 84%. Watch only.
+11. **Beta email scope OPEN** — voice + website flows still email customers directly while order/invoice intake is review-only. Pending Captain's call to flip.
+
+### Verdict
+Live DBs consistent; `integrity_check` = ok on both. No data corruption. Vendor status + data_class both sum exactly to vendor total; core counts move on the established cadence (vendors +448/day, work_log +89/day). No new DB drift. One new non-DB flag (AOS layer decay mismatch). Standing actionable item: the miles@ Hostinger outbound block remains open (daily report riding the Mortimer relay). Operational debt otherwise unchanged: enrichment backlog (95.4% unknown), dedup backlog (54.7% duplicate), stale no-op waste-emailer cron, deprecated empty table, IDENTITY table-map drift, stale 0-byte DB artifact, two failed services, disabled society-agents + missing Minecraft — plus the standing OPEN action to extend the beta review-only policy to voice/website email flows (Captain's call).
