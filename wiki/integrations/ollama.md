@@ -12,4 +12,4 @@
 - **endpoint:** http://localhost:11434
 
 ---
-*Page generated: 2026-12-26T04:30:06.703124*
+*Page generated: 2026-12-27T04:30:06.179205*
