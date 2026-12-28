@@ -1951,16 +1951,23 @@ def _maybe_lead(visitor, reply):
 
 def _run_desk(message, history):
     """Run one real agent turn on Miles' desk and return the text reply."""
-    # Fold a little conversation context into the prompt so the desk has continuity.
+    SYSTEM = (
+        "You are Miles, the sales consultant on the Performance Supply Depot website "
+        "live-chat widget. You are talking to a WEBSITE VISITOR — a potential customer — "
+        "NOT the Captain and not anyone internal. Answer as the PSD sales assistant: "
+        "warm, consultative, and concise (1-3 sentences). Help with POS supplies, pricing, "
+        "ordering, and product questions. Never call the visitor 'Captain'.\n\n"
+    )
     recent = [
         (h.get("role"), (h.get("content") or "").strip())
         for h in (history or [])[-4:]
         if h.get("content")
     ]
-    prompt = message
+    prompt = SYSTEM
     if recent:
         ctx = "\n".join(f"{r}: {c}" for r, c in recent if c)
-        prompt = f"Website visitor chat. Recent context:\n{ctx}\n\nLatest visitor message: {message}"
+        prompt += f"Recent conversation:\n{ctx}\n\n"
+    prompt += f"Website visitor message: {message}"
 
     try:
         proc = subprocess.run(
