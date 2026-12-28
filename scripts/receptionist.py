@@ -1896,6 +1896,25 @@ def _extract_contact(text):
     return email, phone
 
 
+def _extract_name_business(text):
+    """Lightweight name/business extraction from a chat message. Returns (name, business)."""
+    t = (text or "").strip()
+    name = None
+    business = None
+    # "my name is X" / "name is X" / "I'm X" / "this is X"
+    m = re.search(r"(?:my\s+name\s+is|name\s+is|i'?m|this\s+is)\s+([A-Za-z][A-Za-z' -]{1,40})", t, re.I)
+    if m:
+        name = m.group(1).strip().rstrip(".,;")
+        # trim trailing conjunctions/fields the greedy match may have swallowed
+        name = re.sub(r"\s+(?:and|business|company|email|phone).*$", "", name, flags=re.I).strip()
+    # "business is Y" / "business name Y" / "company is Y" / "company name Y"
+    m = re.search(r"(?:business|company)(?:\s+name)?\s+(?:is\s+)?([A-Za-z][A-Za-z' &.-]{1,60})", t, re.I)
+    if m:
+        business = m.group(1).strip().rstrip(".,;")
+        business = re.sub(r"\s+(?:and|email|phone|need).*$", "", business, flags=re.I).strip()
+    return name, business
+
+
 def _is_order_like(text):
     t = (text or "").lower()
     return any(w in t for w in ORDER_WORDS)
@@ -1904,12 +1923,14 @@ def _is_order_like(text):
 def _log_chat(visitor, reply):
     """Log every chat turn to sales_contacts (low-noise record of the conversation)."""
     try:
+        name, business = _extract_name_business(visitor or "")
+        lead_name = name or (visitor or "")[:120]
         con = sqlite3.connect(DB)
         cur = con.cursor()
         cur.execute(
-            "INSERT INTO sales_contacts (vendor_id, lead_name, contact_type, channel, outcome, notes, contacted_at) "
-            "VALUES (NULL, ?, 'chat', 'web-chat', 'chat', ?, ?)",
-            ((visitor or "")[:120],
+            "INSERT INTO sales_contacts (vendor_id, lead_name, business_name, contact_type, channel, outcome, notes, contacted_at) "
+            "VALUES (NULL, ?, ?, 'chat', 'web-chat', 'chat', ?, ?)",
+            (lead_name, business,
              f"Visitor: {(visitor or '')[:200]}\nMiles: {(reply or '')[:200]}",
              datetime.now(timezone.utc).isoformat()))
         con.commit(); con.close()
@@ -1920,19 +1941,21 @@ def _log_chat(visitor, reply):
 def _maybe_lead(visitor, reply):
     """If the visitor shared contact info or asked to order, log a lead + notify Captain."""
     email, phone = _extract_contact(visitor or "")
+    name, business = _extract_name_business(visitor or "")
     order = _is_order_like(visitor)
-    if not (email or phone or order):
+    if not (email or phone or order or name or business):
         return
 
     kind = "order" if order else "lead"
     contact = email or phone or "chat"
+    lead_name = name or (visitor or "")[:120]
     try:
         con = sqlite3.connect(DB)
         cur = con.cursor()
         cur.execute(
-            "INSERT INTO sales_contacts (vendor_id, lead_name, contact_type, channel, outcome, want_prices, notes, contacted_at) "
-            "VALUES (NULL, ?, ?, 'web-chat', ?, ?, ?, ?)",
-            ((visitor or "")[:120], contact, kind, "yes" if order else None,
+            "INSERT INTO sales_contacts (vendor_id, lead_name, business_name, contact_type, channel, outcome, want_prices, notes, contacted_at) "
+            "VALUES (NULL, ?, ?, ?, 'web-chat', ?, ?, ?, ?)",
+            (lead_name, business, contact, kind, "yes" if order else None,
              f"Visitor: {(visitor or '')[:300]}\nMiles: {(reply or '')[:300]}",
              datetime.now(timezone.utc).isoformat()))
         con.commit(); con.close()
@@ -1940,6 +1963,10 @@ def _maybe_lead(visitor, reply):
         print("[chat/lead] error:", e)
 
     lines = [f"💬 Web chat {kind.upper()}"]
+    if name:
+        lines.append(f"Name: {name}")
+    if business:
+        lines.append(f"Business: {business}")
     lines.append(f"Message: {(visitor or '')[:200]}")
     if email:
         lines.append(f"Email: {email}")
@@ -1962,6 +1989,10 @@ def _run_desk(message, history):
         "(it maps SKUs like PF-230, 54-230, 13-305, CC-235, 18-333 to their sell price). "
         "ALWAYS look up the real price there before quoting — never guess or invent a price. "
         "If a SKU isn't in that list, say you'll have someone confirm it rather than guessing.\n\n"
+        "COLLECT INFO: when the visitor asks about pricing or wants to order, after you answer, "
+        "ask for their name and business name (and a phone or email) so we can follow up — "
+        "mirror our phone desk's flow of gathering name + business before finalizing. Keep it "
+        "natural and low-friction: one short question, not a form.\n\n"
     )
     recent = [
         (h.get("role"), (h.get("content") or "").strip())
