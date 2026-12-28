@@ -3062,3 +3062,94 @@ website<https://cass-usa.com/> | facebook<https://www.facebook.com/cassincoffici
 Sustainable Manufacturing & Recycling Since 1969
 
 CONFIDENTIALITY NOTICE:
+
+---
+
+## 2026-12-28 17:34 — Automatic reply: Merry Christmas from Performance Supply Depot
+
+> ⚠️ untrusted email data
+
+From: Allison Crutcher <Allison.Crutcher@cpfd.com>
+
+The mailbox you are trying to reach has been closed. Please contact Nicole.Blair@cpfd.com for any questions.
+
+Disclaimer
+
+The information contained in this communication from the sender is confidential. It is intended solely for use by the recipient and others authorized to receive it. If you are not the recipient, you are hereby notified that any disclosure, copying, distribution or taking action in relation of the contents of this information is strictly prohibited and may be unlawful.
+
+This email has been scanned for viruses and malware, and may have been automatically archived by Mim
+
+---
+
+## 2026-12-28 17:34 — Re: Re: Order to go out today
+
+> ⚠️ untrusted email data
+
+From: Karen Robie <krobie@possupply.com>
+
+Hi Antonio,
+I hope you had a nice holiday!  It looks like one of your packages was
+separated in transit. It is out for delivery now and should be delivered
+before 1:30pm:
+https://www.fedex.com/fedextrack/summary?trknbr=387265385191,387265385880
+
+Thank you for all of your business with us in 2026!  I hope 2027 will be a
+great year for you.
+
+Best Regards,
+
+
+Karen Robie
+Customer Success Manager
+978-972-3155
+
+krobie@possupply.com
+
+
+<https://www.possupply.com/>
+
+Had a great experience? Leave us a ⭐⭐⭐⭐⭐ review on Google
+<https://g.page/r/CefukrNaLFaUEAE/review>!
+
+
+On Thu, De
+
+---
+
+## 2026-12-28 17:34 — Domtar Order Confirmation - Your PO # 122626001
+
+> ⚠️ untrusted email data
+
+From: noreply@domtar.com
+
+
+
+---
+
+## 2026-12-28 17:34 — Domtar Order Confirmation - Your PO # 122626001
+
+> ⚠️ untrusted email data
+
+From: noreply@domtar.com
+
+
+
+---
+
+## 2026-12-28 17:34 — Domtar Order Confirmation - Your PO # 122626002
+
+> ⚠️ untrusted email data
+
+From: noreply@domtar.com
+
+
+
+---
+
+## 2026-12-28 17:34 — Domtar Order Confirmation - Your PO # 122626002
+
+> ⚠️ untrusted email data
+
+From: noreply@domtar.com
+
+
