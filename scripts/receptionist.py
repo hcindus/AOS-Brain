@@ -1994,6 +1994,16 @@ CHAT_CONFIRM_RE = re.compile(
 )
 
 
+def _ambiguous_items_mentioned(text):
+    """True if the text has a quantity + generic item word (bond/thermal/paper/ribbon…)
+    that parse_order couldn't resolve to a specific SKU — signals an ambiguous order
+    that needs clarification before ringing up."""
+    t = (text or "").lower()
+    return bool(re.search(
+        r"\d+\s*(?:case|dozen|box|roll|ea|each)?\s*(?:of\s+)?(bond|thermal|paper|ribbon|ribbons|receipt|toner|ink|label)",
+        t))
+
+
 def _extract_chat_order(history):
     """Extract a structured order (cart items + customer) once the info is complete.
 
@@ -2009,6 +2019,11 @@ def _extract_chat_order(history):
     recent_text = "\n".join((h.get("content") or "") for h in history[-8:])
     items = op.parse_order(recent_text)
     if not items:
+        return None
+
+    # Safety: if the visitor asked for an item type we couldn't pin to a specific SKU
+    # (e.g. "1 case of bond", "1 case thermal"), don't ring up a partial/wrong order.
+    if _ambiguous_items_mentioned(recent_text):
         return None
 
     # Customer identity + contact + shipping address — from USER messages only,
@@ -2212,15 +2227,15 @@ def _run_desk(message, history):
         "(it maps SKUs like PF-230, 54-230, 13-305, CC-235, 18-333 to their sell price). "
         "ALWAYS look up the real price there before quoting — never guess or invent a price. "
         "If a SKU isn't in that list, say you'll have someone confirm it rather than guessing.\n\n"
-        "COLLECT INFO: when the visitor asks about pricing or wants to order, after you answer, "
-        "ask for their name and business name (and a phone or email) so we can follow up — "
-        "mirror our phone desk's flow of gathering name + business before finalizing. Keep it "
-        "natural and low-friction: one short question, not a form.\n\n"
-        "NEVER claim the order is placed, captured, confirmed, or 'ready to go'. You cannot "
-        "place orders yourself — you only gather the request and pass it along. If a visitor "
-        "asks you to place an order, acknowledge it and say a confirmation with the total and "
-        "shipping details will follow shortly. Do not invent an order number, a total, or a "
-        "completion status.\n\n"
+        "PLACING ORDERS: you ring up the order yourself — you do NOT 'hand it off' or tell "
+        "the visitor 'someone will follow up'. Once you have (a) their items as a specific "
+        "SKU + quantity, (b) their name and business, and (c) a shipping address or phone, "
+        "confirm the total and tell them you've rung it up and they can head to checkout to "
+        "just verify and pay. If an item is ambiguous — e.g. 'bond' could be one-ply 13-305 "
+        "or two-ply CC-235, 'thermal' could be 54-230 (Epson) or PF-230 (Clarion) — ask "
+        "which specific one BEFORE ringing it up, never guess. Collect name + business + "
+        "address/phone in low-friction, one-short-question steps. Never invent an order "
+        "number, a total, or a completion status.\n\n"
     )
     recent = [
         (h.get("role"), (h.get("content") or "").strip())
