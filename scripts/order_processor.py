@@ -221,7 +221,7 @@ def _next_po():
 def order_email(order):
     """Full order email in the production format."""
     lines = order["lines"]
-    po = _next_po()
+    po = order.get("po") or _next_po()
     order["po"] = po
     ship = f"{order.get('address','')}\n{order.get('city','')}, {order.get('state','')} {order.get('zip','')}"
     ordered_items = "\n".join(f"{l['sku']} {l['name']} ({l['pack']}): {l['qty']}" for l in lines)

@@ -37,6 +37,62 @@ TELEGRAM_CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID", "")
 PUBLIC_URL = os.environ.get("RECEPTIONIST_PUBLIC_URL", "https://psdepot.com/receptionist")
 DB = "/root/.openclaw/workspace/DepotChaos/depot_chaos.db"
 
+# --- website chat session store (Call ID + resume) ---------------------------
+# Each live-chat conversation gets a short, copyable Call ID (PSD-XXXXXX) so a
+# customer can paste it later and resume the same conversation — even after the
+# page reloads (e.g. the cart page) or on a different device. History lives
+# server-side (not just the browser) so it survives any navigation.
+CHAT_SESSIONS_DB = "/root/.openclaw/workspace/datadepot/data/chat_sessions.db"
+
+
+def _chat_db():
+    import os as _os
+    _os.makedirs(_os.path.dirname(CHAT_SESSIONS_DB), exist_ok=True)
+    con = sqlite3.connect(CHAT_SESSIONS_DB)
+    con.execute(
+        "CREATE TABLE IF NOT EXISTS chat_sessions ("
+        "session_id TEXT PRIMARY KEY,"
+        "messages TEXT,"
+        "created_at TEXT,"
+        "updated_at TEXT)"
+    )
+    con.commit()
+    return con
+
+
+def _new_session_id():
+    import secrets as _secrets
+    return "PSD-" + _secrets.token_hex(3).upper()  # e.g. PSD-9F3K2A
+
+
+def _session_load(sid):
+    """Return the stored message list for a session, or None if not found."""
+    if not sid:
+        return None
+    con = _chat_db()
+    row = con.execute("SELECT messages FROM chat_sessions WHERE session_id=?", (sid,)).fetchone()
+    con.close()
+    if not row:
+        return None
+    try:
+        return json.loads(row[0])
+    except Exception:
+        return []
+
+
+def _session_save(sid, messages):
+    con = _chat_db()
+    now = datetime.now(timezone.utc).isoformat()
+    con.execute(
+        "INSERT INTO chat_sessions (session_id, messages, created_at, updated_at) "
+        "VALUES (?, ?, ?, ?) "
+        "ON CONFLICT(session_id) DO UPDATE SET messages=excluded.messages, updated_at=excluded.updated_at",
+        (sid, json.dumps(messages), now, now),
+    )
+    con.commit()
+    con.close()
+
+
 VOICE = "Polly.Matthew"
 
 SYSTEM_PROMPT = (
@@ -1863,17 +1919,44 @@ async def chat(request: Request):
     except Exception:
         data = {}
     message = (data.get("message") or data.get("text") or "").strip()
-    if not message:
-        return JSONResponse({"response": "Hi! How can I help you with your POS supplies today?"})
+    session_id = (data.get("session_id") or data.get("call_id") or "").strip()
 
-    history = data.get("history") or []
+    # Resume: if the client sends an existing Call ID, restore its server-side history.
+    server_history = _session_load(session_id) if session_id else None
+
+    if not message:
+        return JSONResponse({
+            "response": "Hi! How can I help you with your POS supplies today?",
+            "session_id": session_id or _new_session_id(),
+        })
+
+    # Authoritative history = server-side when we have a known session, else the
+    # client-supplied rolling history (first message / legacy clients).
+    history = server_history if server_history is not None else (data.get("history") or [])
     reply = await asyncio.to_thread(_run_desk, message, history)
+
+    # Persist the turn server-side so the conversation survives a page load or device switch.
+    if not session_id:
+        session_id = _new_session_id()
+    turn_history = (server_history or [])[-48:]
+    turn_history.append({"role": "user", "content": message})
+    turn_history.append({"role": "assistant", "content": reply})
+    _session_save(session_id, turn_history)
 
     # Desk behavior: log the message + flag any order/lead + notify the Captain.
     _log_chat(message, reply)
     _maybe_lead(message, reply)
 
-    return JSONResponse({"response": reply})
+    return JSONResponse({"response": reply, "session_id": session_id})
+
+
+@app.get("/receptionist/session/{session_id}")
+async def chat_session(session_id: str):
+    """Return the stored conversation for a Call ID (used by the chat widget's resume)."""
+    saved = _session_load(session_id.strip())
+    if saved is None:
+        return JSONResponse({"found": False, "session_id": session_id}, status_code=404)
+    return JSONResponse({"found": True, "session_id": session_id, "messages": saved})
 
 
 # --- chat logging / lead capture / notify (the "desk" behavior) ---
@@ -2124,6 +2207,11 @@ def _website_order_paid(event):
     order["state"] = ship.get("state") or ""
     order["zip"] = ship.get("postal_code") or ""
     order["date"] = (md.get("order_date") or "")[:10]
+    # Carry the SLS PO + Call ID generated at checkout so the customer-facing
+    # order number matches the invoice (single source of truth, no re-numbering).
+    if md.get("sls_po"):
+        order["po"] = md.get("sls_po")
+    order["call_id"] = md.get("call_id") or ""
     order["special_instructions"] = ""
     order["payment_url"] = ""
 
@@ -2133,7 +2221,7 @@ def _website_order_paid(event):
         _fi.fire_invoice(order, customer_email=email, source="website")
     except Exception as e:
         print("[web] fire_invoice error:", e)
-    return {"ok": True, "source": "website", "total": order.get("total"), "email": email}
+    return {"ok": True, "source": "website", "total": order.get("total"), "email": email, "po": order.get("po", "")}
 
 
 @app.post("/stripe/webhook")
