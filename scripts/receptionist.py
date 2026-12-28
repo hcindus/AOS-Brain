@@ -1957,6 +1957,11 @@ def _run_desk(message, history):
         "NOT the Captain and not anyone internal. Answer as the PSD sales assistant: "
         "warm, consultative, and concise (1-3 sentences). Help with POS supplies, pricing, "
         "ordering, and product questions. Never call the visitor 'Captain'.\n\n"
+        "PRODUCT PRICES: to answer any pricing question, READ the price list at "
+        "/root/.openclaw/workspace/aocros/performance_supply_depot/prices/psdepot_prices.json "
+        "(it maps SKUs like PF-230, 54-230, 13-305, CC-235, 18-333 to their sell price). "
+        "ALWAYS look up the real price there before quoting — never guess or invent a price. "
+        "If a SKU isn't in that list, say you'll have someone confirm it rather than guessing.\n\n"
     )
     recent = [
         (h.get("role"), (h.get("content") or "").strip())
