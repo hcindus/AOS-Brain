@@ -1101,3 +1101,47 @@ Live `data/depot_chaos/unified.db`: leads 26,835 | ca_abc_licenses 77,390 | data
 
 ### Verdict
 Live DBs consistent; `integrity_check` = ok on both. No data corruption. Vendor status + data_class both sum exactly to vendor total; core counts flat on the established cadence (vendors +448/day, work_log +89/day); leads match the 06:00 report exactly. No new DB drift. Standing actionable items unchanged: the miles@ Hostinger outbound block (queue report riding the Mortimer relay) and the beta review-only scope for voice/website email flows (Captain's call). Operational debt otherwise unchanged: enrichment backlog (95.4% unknown), dedup backlog (54.2% duplicate), stale no-op waste-emailer cron, deprecated empty table, IDENTITY table-map drift, stale 0-byte DB artifact, two failed services, disabled society-agents + missing Minecraft, AOS layer decay mismatch.
+
+---
+
+## 2026-12-28 07:00 UTC — Beets 1st Mate daily report
+
+### Desk work reviewed (from `memory/2026-12-28.md`, git log)
+- **`memory/2026-12-28.md` only holds the 00:03 UTC midnight git-push entry** (push completed 00:01:42, commit 587dcf37d7; tree clean, local==origin).
+- **⚠️ The 06:00 UTC Daily Queue Report for 12-28 is NOT yet logged in memory** (prior days logged it by 07:00). Check whether the 06:00 cron fired / whether the relay sent.
+- Git: Jordan office sync every ~10 min through 06:53 (latest `b3f69d18a8`); routine heartbeat + psdepot/aocros submodule bumps. Clean, no anomalies.
+
+### DepotChaos data integrity (read-only, `PRAGMA integrity_check` = ok on both)
+Live `DepotChaos/depot_chaos.db`:
+| table | rows | Δ vs 12-27 |
+|---|---|---|
+| vendors | 48,304 | +448 |
+| sales_contacts | 203 | 0 |
+| orders | 62 | 0 |
+| tickets | 47 | 0 |
+| work_log | 1,784 | +89 |
+| psd_clients | 848 | 0 |
+| psd_client_products | 1,542 | 0 |
+| teriyaki_madness | 190 | 0 |
+| write_offs | 4 | 0 |
+| suppliers | 18 | 0 |
+| vendor_invoices | 2 | 0 |
+
+Live `data/depot_chaos/unified.db`: leads 27,197 (+362) | ca_abc 77,390 | datadepot_intelligence 77,390 | enriched_leads 919 | verified_leads 1 | unified_leads 1,460. email_queue 207 (59 sent + 148 synthetic).
+
+### Reconciliation
+- **vendor status** sums exactly: active 22,256 + duplicate 25,947 + new 81 + promoted 20 = 48,304 ✓
+- **data_class** sums exactly: real 2,191 + unknown 46,113 = 48,304 ✓
+- **leads +362/day, vendors +448/day, work_log +89/day** — steady cadence, no anomalies.
+- Gaps unchanged (minor, non-breaking): orders 62 vs max id 68 (6), tickets 47 vs max 48 (1), sales_contacts 203=max 203 (0).
+
+### Flags / observations
+1. **⚠️ 06:00 Daily Queue Report (12-28) missing from memory log** — confirm cron fired / relay delivered.
+2. **miles@ outbound STILL blocked at Hostinger** (standing) — queue report rides the mortimer@ relay since 12-24. Captain action outstanding.
+3. **PENDING_TASKS lastUpdated 12-25** — now 3 days stale (count 6,250). Watch.
+4. **Enrichment backlog**: data_class 95.4% unknown (46,113). **Dedup backlog**: status 54.2% duplicate (25,947). Both unchanged — no Google Places key / no dedup run.
+5. Standing operational debt unchanged: stale no-op waste_emailer cron, deprecated empty `calls_deprecated_20261205`, IDENTITY table-map drift (datadepot_intelligence in unified.db), stale 0-byte `data/depot_chaos/depot_chaos.db`, certbot+dailyaidecheck services FAILED, society-agents disabled, Minecraft not found, AOS layer decay mismatch, beta review-only email scope open.
+6. **Disk 84%** (161G/193G), load 3.95, uptime 50d 6h.
+
+### Verdict
+Both live DBs consistent; `integrity_check` = ok. No corruption, no new drift. Counts on established cadence. Only new item is the missing 06:00 queue-report log entry — otherwise standing actionables unchanged.
