@@ -1964,7 +1964,7 @@ def _run_desk(message, history):
 
     try:
         proc = subprocess.run(
-            ["openclaw", "agent", "--agent", "main", "--message", prompt, "--json"],
+            ["openclaw", "agent", "--agent", "miles-chat", "--message", prompt, "--json"],
             capture_output=True, text=True, timeout=150,
         )
         raw = proc.stdout or ""
