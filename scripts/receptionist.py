@@ -1994,14 +1994,20 @@ CHAT_CONFIRM_RE = re.compile(
 )
 
 
-def _ambiguous_items_mentioned(text):
-    """True if the text has a quantity + generic item word (bond/thermal/paper/ribbon…)
-    that parse_order couldn't resolve to a specific SKU — signals an ambiguous order
-    that needs clarification before ringing up."""
-    t = (text or "").lower()
-    return bool(re.search(
-        r"\d+\s*(?:case|dozen|box|roll|ea|each)?\s*(?:of\s+)?(bond|thermal|paper|ribbon|ribbons|receipt|toner|ink|label)",
-        t))
+def _unresolved_item_words(user_text, resolved_names):
+    """Return item-type words the customer mentioned that no resolved SKU name covers.
+
+    Empty = every mentioned item type was pinned to a specific SKU. Used to avoid
+    ringing up a partial order when e.g. the customer said 'bond' but never specified
+    13-305 vs CC-235."""
+    t = (user_text or "").lower()
+    names = [n.lower() for n in resolved_names]
+    out = []
+    for w in ("bond", "thermal", "ribbon", "ribbons", "toner", "ink", "label", "receipt"):
+        if re.search(r"\b" + re.escape(w) + r"\b", t):
+            if not any(w in n for n in names):
+                out.append(w)
+    return out
 
 
 def _extract_chat_order(history):
@@ -2015,26 +2021,22 @@ def _extract_chat_order(history):
 
     import order_processor as op
 
-    # Parse items from the recent conversation.
-    recent_text = "\n".join((h.get("content") or "") for h in history[-8:])
-    items = op.parse_order(recent_text)
-    if not items:
-        return None
-
-    # Safety: if the visitor asked for an item type we couldn't pin to a specific SKU
-    # (e.g. "1 case of bond", "1 case thermal"), don't ring up a partial/wrong order.
-    if _ambiguous_items_mentioned(recent_text):
-        return None
-
-    # Customer identity + contact + shipping address — from USER messages only,
-    # so the desk's own questions ("what name and business...") never leak in.
+    # Everything is parsed from the CUSTOMER's messages only — never the desk's own
+    # replies, which echo SKUs and offer options (e.g. "13-305 or CC-235") that would
+    # otherwise leak into the cart as ordered items.
     user_text = "\n".join(
         (h.get("content") or "") for h in history if h.get("role") == "user"
     )
-    all_text = user_text
-    name, business = _extract_name_business(all_text)
-    email, phone = _extract_contact(all_text)
-    addr = _extract_address(all_text)
+
+    # Parse items from the customer's messages.
+    items = op.parse_order(user_text)
+    if not items:
+        return None
+
+    # Customer identity + contact + shipping address.
+    name, business = _extract_name_business(user_text)
+    email, phone = _extract_contact(user_text)
+    addr = _extract_address(user_text)
 
     # Labeled address fields are more reliable than free-text; prefer them.
     if addr.get("contact"):
@@ -2052,6 +2054,12 @@ def _extract_chat_order(history):
 
     quote = op.process_order(items)
     if not quote.get("lines"):
+        return None
+
+    # Safety: if the customer mentioned an item type (bond/thermal/ribbon…) that no
+    # resolved SKU covers, don't ring up a partial/wrong order — the desk should clarify.
+    resolved_names = [l["name"] for l in quote["lines"]]
+    if _unresolved_item_words(user_text, resolved_names):
         return None
 
     cart_items = []

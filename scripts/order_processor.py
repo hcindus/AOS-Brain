@@ -348,8 +348,9 @@ NAME_ALIASES = [
 def _qty_before(text, pos):
     """Nearest quantity within ~24 chars before `pos` ('2x', '2 cases', '1cs', '1 dozen')."""
     prefix = text[max(0, pos - 24):pos].lower()
-    # strip SKU-like tokens (e.g. "PF-157", "62245", "pf230") so their digits aren't read as qty
-    prefix = _re.sub(r'\b[a-z]{1,4}[- ]?\d{2,6}\b', ' ', prefix)
+    # strip SKU-like tokens (e.g. "PF-157", "62245", "13-305", "54-230") so their
+    # digits aren't read as qty. Covers letter-prefixed AND digit-dash-digit SKUs.
+    prefix = _re.sub(r'\b(?:[a-z]{1,4}[- ]?\d{2,6}|\d{2,3}-\d{2,4}|\d{5,6})\b', ' ', prefix)
     # explicit units FIRST — "1cs" / "1 case" / "2 dozen" / "3 rolls" are unambiguous.
     m = _re.findall(r'(\d+)\s*(?:cases?|cs\b|dozen|rolls?|each|ea\b)', prefix)
     if m:
