@@ -12,7 +12,7 @@ Endpoints:
 
 Run: uvicorn receptionist:app --host 127.0.0.1 --port 8100
 """
-import os, json, sqlite3, asyncio, subprocess
+import os, json, sqlite3, asyncio, subprocess, re
 import requests
 from datetime import datetime, timezone
 from fastapi import FastAPI, Request, Response
@@ -1868,7 +1868,85 @@ async def chat(request: Request):
 
     history = data.get("history") or []
     reply = await asyncio.to_thread(_run_desk, message, history)
+
+    # Desk behavior: log the message + flag any order/lead + notify the Captain.
+    _log_chat(message, reply)
+    _maybe_lead(message, reply)
+
     return JSONResponse({"response": reply})
+
+
+# --- chat logging / lead capture / notify (the "desk" behavior) ---
+
+ORDER_WORDS = (
+    "order", "buy", "quote", "price", "pricing", "cost", "how much",
+    "case of", "dozen", "ribbon", "thermal", "toner", "paper", "need",
+)
+
+
+def _extract_contact(text):
+    email = None
+    phone = None
+    m = re.search(r"[\w.+-]+@[\w.-]+\.\w+", text)
+    if m:
+        email = m.group(0)
+    m = re.search(r"\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}", text)
+    if m:
+        phone = m.group(0)
+    return email, phone
+
+
+def _is_order_like(text):
+    t = (text or "").lower()
+    return any(w in t for w in ORDER_WORDS)
+
+
+def _log_chat(visitor, reply):
+    """Log every chat turn to sales_contacts (low-noise record of the conversation)."""
+    try:
+        con = sqlite3.connect(DB)
+        cur = con.cursor()
+        cur.execute(
+            "INSERT INTO sales_contacts (vendor_id, lead_name, contact_type, channel, outcome, notes, contacted_at) "
+            "VALUES (NULL, ?, 'chat', 'web-chat', 'chat', ?, ?)",
+            ((visitor or "")[:120],
+             f"Visitor: {(visitor or '')[:200]}\nMiles: {(reply or '')[:200]}",
+             datetime.now(timezone.utc).isoformat()))
+        con.commit(); con.close()
+    except Exception as e:
+        print("[chat/log] error:", e)
+
+
+def _maybe_lead(visitor, reply):
+    """If the visitor shared contact info or asked to order, log a lead + notify Captain."""
+    email, phone = _extract_contact(visitor or "")
+    order = _is_order_like(visitor)
+    if not (email or phone or order):
+        return
+
+    kind = "order" if order else "lead"
+    contact = email or phone or "chat"
+    try:
+        con = sqlite3.connect(DB)
+        cur = con.cursor()
+        cur.execute(
+            "INSERT INTO sales_contacts (vendor_id, lead_name, contact_type, channel, outcome, want_prices, notes, contacted_at) "
+            "VALUES (NULL, ?, ?, 'web-chat', ?, ?, ?, ?)",
+            ((visitor or "")[:120], contact, kind, "yes" if order else None,
+             f"Visitor: {(visitor or '')[:300]}\nMiles: {(reply or '')[:300]}",
+             datetime.now(timezone.utc).isoformat()))
+        con.commit(); con.close()
+    except Exception as e:
+        print("[chat/lead] error:", e)
+
+    lines = [f"💬 Web chat {kind.upper()}"]
+    lines.append(f"Message: {(visitor or '')[:200]}")
+    if email:
+        lines.append(f"Email: {email}")
+    if phone:
+        lines.append(f"Phone: {phone}")
+    lines.append(f"Miles replied: {(reply or '')[:200]}")
+    _telegram("\n".join(lines))
 
 
 def _run_desk(message, history):
