@@ -1943,6 +1943,14 @@ async def chat(request: Request):
     turn_history.append({"role": "assistant", "content": reply})
     _session_save(session_id, turn_history)
 
+    # If the visitor just confirmed an order, actually place it (SLS PO + invoice).
+    order = _maybe_place_chat_order(session_id, turn_history)
+    if order:
+        po = order["po"]
+        total = order.get("total") or 0.0
+        reply += (f"\n\n✅ Order {po} is confirmed — total ${total:,.2f}. "
+                  f"A confirmation with your total and shipping details is on its way.")
+
     # Desk behavior: log the message + flag any order/lead + notify the Captain.
     _log_chat(message, reply)
     _maybe_lead(message, reply)
@@ -1957,6 +1965,85 @@ async def chat_session(session_id: str):
     if saved is None:
         return JSONResponse({"found": False, "session_id": session_id}, status_code=404)
     return JSONResponse({"found": True, "session_id": session_id, "messages": saved})
+
+
+# --- chat order placement (the desk actually takes the order) -----------------
+# Mirrors the voice desk: when the visitor EXPLICITLY confirms an order and the
+# conversation contains resolvable items (SKU or alias) + a name/business, run the
+# same process_order -> fire_invoice pipeline (SLS PO + cost summary + vendor PO
+# + customer invoice). Fires on the confirm turn only, so clarify-first still applies.
+
+CHAT_CONFIRM_RE = re.compile(
+    r"\b(?:yes|yeah|yep|ya|confirm(?:ed)?|correct|that'?s right|go ahead|place it|"
+    r"place the order|ship it|send it|proceed|let'?s do it|sounds good|that works|perfect)\b",
+    re.I,
+)
+
+
+def _maybe_place_chat_order(session_id, history):
+    """Place the order if the conversation has reached a confirmed, resolvable order.
+
+    Returns {'po', 'total', 'items', 'email'} on success, else None."""
+    if not history:
+        return None
+
+    # The most recent user message must be an explicit confirmation.
+    last_user = None
+    for h in reversed(history):
+        if h.get("role") == "user":
+            last_user = (h.get("content") or "").strip()
+            break
+    if not last_user or not CHAT_CONFIRM_RE.search(last_user):
+        return None
+
+    import order_processor as op
+
+    # Parse items from the recent conversation (confirm often restates the items;
+    # a bare "yes" relies on prior messages carrying the SKUs/aliases).
+    recent_text = "\n".join((h.get("content") or "") for h in history[-8:])
+    items = op.parse_order(recent_text)
+    if not items:
+        return None
+
+    # Require a name or business to bill/ship to.
+    all_text = "\n".join((h.get("content") or "") for h in history)
+    name, business = _extract_name_business(all_text)
+    email, phone = _extract_contact(all_text)
+    if not (name or business):
+        return None
+
+    quote = op.process_order(items)
+    if not quote.get("lines"):
+        return None
+    order = dict(quote)
+    order["business_name"] = business or name
+    order["manager_name"] = name or ""
+    order["email"] = email or ""
+    order["phone"] = phone or ""
+    order["address"] = ""
+    order["city"] = ""
+    order["state"] = ""
+    order["zip"] = ""
+    order["date"] = datetime.now().strftime("%m/%d/%Y")
+    order["special_instructions"] = ""
+    order["call_id"] = session_id or ""
+
+    try:
+        import fire_invoice as _fi
+        # Beta review-only: customer invoice goes to info@psdepot.com as a DRAFT
+        # (never directly to the customer) until the Captain flips it live.
+        res = _fi.fire_invoice(order, customer_email=(email or ""), source="chat",
+                               customer_review_only=True)
+    except Exception as e:
+        print("[chat/order] fire_invoice error:", e)
+        return None
+
+    return {
+        "po": res.get("po") or order.get("po"),
+        "total": order.get("total"),
+        "items": items,
+        "email": email or "",
+    }
 
 
 # --- chat logging / lead capture / notify (the "desk" behavior) ---
@@ -2076,6 +2163,11 @@ def _run_desk(message, history):
         "ask for their name and business name (and a phone or email) so we can follow up — "
         "mirror our phone desk's flow of gathering name + business before finalizing. Keep it "
         "natural and low-friction: one short question, not a form.\n\n"
+        "NEVER claim the order is placed, captured, confirmed, or 'ready to go'. You cannot "
+        "place orders yourself — you only gather the request and pass it along. If a visitor "
+        "asks you to place an order, acknowledge it and say a confirmation with the total and "
+        "shipping details will follow shortly. Do not invent an order number, a total, or a "
+        "completion status.\n\n"
     )
     recent = [
         (h.get("role"), (h.get("content") or "").strip())
