@@ -1935,21 +1935,30 @@ async def chat(request: Request):
     history = server_history if server_history is not None else (data.get("history") or [])
     reply = await asyncio.to_thread(_run_desk, message, history)
 
-    # Persist the turn server-side so the conversation survives a page load or device switch.
     if not session_id:
         session_id = _new_session_id()
-    turn_history = (server_history or [])[-48:]
-    turn_history.append({"role": "user", "content": message})
-    turn_history.append({"role": "assistant", "content": reply})
-    _session_save(session_id, turn_history)
 
-    # If the visitor just confirmed an order, extract it so the chat widget can
-    # fill the on-site cart + checkout form and walk them to the payment screen.
-    order = _extract_chat_order(turn_history)
-    if order:
-        total = order.get("total") or 0.0
-        reply += (f"\n\n✅ I've rung up your order — total ${total:,.2f}. "
-                  f"Head to checkout to just verify and pay.")
+    # Build the updated history (this turn's user msg + reply).
+    updated = (server_history or [])[-48:]
+    updated.append({"role": "user", "content": message})
+    updated.append({"role": "assistant", "content": reply})
+
+    # If the order info is now complete, ring it up (fill the cart + walk to pay) —
+    # once, so we don't re-fire on every later message.
+    already_placed = any(
+        h.get("role") == "assistant" and "rung up your order" in (h.get("content") or "")
+        for h in (server_history or [])
+    )
+    order = None
+    if not already_placed:
+        order = _extract_chat_order(updated)
+        if order:
+            total = order.get("total") or 0.0
+            reply += (f"\n\n✅ I've rung up your order — total ${total:,.2f}. "
+                      f"Head to checkout to just verify and pay.")
+            updated[-1]["content"] = reply
+
+    _session_save(session_id, updated)
 
     # Desk behavior: log the message + flag any order/lead + notify the Captain.
     _log_chat(message, reply)
@@ -1986,36 +1995,44 @@ CHAT_CONFIRM_RE = re.compile(
 
 
 def _extract_chat_order(history):
-    """Extract a structured order (cart items + customer) from a confirmed chat.
+    """Extract a structured order (cart items + customer) once the info is complete.
 
-    Returns {'items': [{sku,name,price,quantity}], 'customer': {name,business,email,phone}}
-    on success, else None. Does NOT send any email or generate a PO."""
+    Fires when the conversation has resolvable items AND a name/business AND a way to
+    ship (address or phone). Returns {'items': [...], 'customer': {...}} on success,
+    else None. Does NOT send any email or generate a PO (that happens on payment)."""
     if not history:
-        return None
-
-    # The most recent user message must be an explicit confirmation.
-    last_user = None
-    for h in reversed(history):
-        if h.get("role") == "user":
-            last_user = (h.get("content") or "").strip()
-            break
-    if not last_user or not CHAT_CONFIRM_RE.search(last_user):
         return None
 
     import order_processor as op
 
-    # Parse items from the recent conversation (confirm often restates the items;
-    # a bare "yes" relies on prior messages carrying the SKUs/aliases).
+    # Parse items from the recent conversation.
     recent_text = "\n".join((h.get("content") or "") for h in history[-8:])
     items = op.parse_order(recent_text)
     if not items:
         return None
 
-    # Require a name or business to bill/ship to.
-    all_text = "\n".join((h.get("content") or "") for h in history)
+    # Customer identity + contact + shipping address — from USER messages only,
+    # so the desk's own questions ("what name and business...") never leak in.
+    user_text = "\n".join(
+        (h.get("content") or "") for h in history if h.get("role") == "user"
+    )
+    all_text = user_text
     name, business = _extract_name_business(all_text)
     email, phone = _extract_contact(all_text)
+    addr = _extract_address(all_text)
+
+    # Labeled address fields are more reliable than free-text; prefer them.
+    if addr.get("contact"):
+        name = addr["contact"]
+    if addr.get("company"):
+        business = addr["company"]
+
     if not (name or business):
+        return None
+    # Need a way to ship: an address (street+city+zip) or a phone (for the checkout
+    # phone->address auto-lookup).
+    has_address = bool(addr.get("address") and addr.get("city") and addr.get("zip"))
+    if not (has_address or phone):
         return None
 
     quote = op.process_order(items)
@@ -2039,6 +2056,10 @@ def _extract_chat_order(history):
             "business": business or "",
             "email": email or "",
             "phone": phone or "",
+            "address": addr.get("address") or "",
+            "city": addr.get("city") or "",
+            "state": addr.get("state") or "",
+            "zip": addr.get("zip") or "",
         },
         "subtotal": quote.get("subtotal"),
         "total": quote.get("total"),
@@ -2088,6 +2109,33 @@ def _extract_name_business(text):
             business = m.group(1).strip().rstrip(".,;")
             business = re.sub(r"\s+(?:and|email|phone|need|to|for).*$", "", business, flags=re.I).strip()
     return name, business
+
+
+def _extract_address(text):
+    """Extract a labeled shipping address (Company/Contact/Address/City/State/Zip).
+
+    Handles the natural chat format a customer pastes, on one line OR wrapped:
+      'Company: Tomatina Union Landing  Contact: Carlos Ramos  Address: 32155 Union
+       Landing Blvd  City: Union Landing  State: CA  Zip Code: 94587'
+    Each field stops at the NEXT label, so single-line blobs parse cleanly.
+    Returns a dict of the fields found (empty string for missing)."""
+    t = text or ""
+    _LABEL = r"(?:company|business|contact|name|attn|address|street|city|state|zip\s*code|zip|postal\s*code|postal)"
+
+    def _grab(label):
+        pat = re.compile(
+            r"(?:" + label + r")\s*:\s*((?:(?!" + _LABEL + r"\s*:)[^,\n])*)", re.I)
+        m = pat.search(t)
+        return m.group(1).strip().rstrip(".,; ") if m else ""
+
+    return {
+        "company": _grab(r"company|business"),
+        "contact": _grab(r"contact|name|attn"),
+        "address": _grab(r"address|street"),
+        "city": _grab(r"city"),
+        "state": _grab(r"state"),
+        "zip": _grab(r"zip\s*code|zip|postal\s*code|postal"),
+    }
 
 
 def _is_order_like(text):
