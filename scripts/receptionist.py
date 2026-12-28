@@ -12,7 +12,7 @@ Endpoints:
 
 Run: uvicorn receptionist:app --host 127.0.0.1 --port 8100
 """
-import os, json, sqlite3, asyncio
+import os, json, sqlite3, asyncio, subprocess
 import requests
 from datetime import datetime, timezone
 from fastapi import FastAPI, Request, Response
@@ -1852,7 +1852,12 @@ CHAT_SYSTEM_PROMPT = (
 
 @app.post("/receptionist/chat")
 async def chat(request: Request):
-    """Website chat widget endpoint: {message, history} -> {response}."""
+    """Website chat widget endpoint: {message, history} -> {response}.
+
+    Wired to Miles' *desk* (the live OpenClaw agent) via `openclaw agent`, so
+    replies carry the full persona / memory / tools — not a bare model call.
+    Falls back to the local Ollama persona if the desk is unreachable.
+    """
     try:
         data = await request.json()
     except Exception:
@@ -1861,16 +1866,53 @@ async def chat(request: Request):
     if not message:
         return JSONResponse({"response": "Hi! How can I help you with your POS supplies today?"})
 
+    history = data.get("history") or []
+    reply = await asyncio.to_thread(_run_desk, message, history)
+    return JSONResponse({"response": reply})
+
+
+def _run_desk(message, history):
+    """Run one real agent turn on Miles' desk and return the text reply."""
+    # Fold a little conversation context into the prompt so the desk has continuity.
+    recent = [
+        (h.get("role"), (h.get("content") or "").strip())
+        for h in (history or [])[-4:]
+        if h.get("content")
+    ]
+    prompt = message
+    if recent:
+        ctx = "\n".join(f"{r}: {c}" for r, c in recent if c)
+        prompt = f"Website visitor chat. Recent context:\n{ctx}\n\nLatest visitor message: {message}"
+
+    try:
+        proc = subprocess.run(
+            ["openclaw", "agent", "--agent", "main", "--message", prompt, "--json"],
+            capture_output=True, text=True, timeout=150,
+        )
+        raw = proc.stdout or ""
+        i = raw.find("{")
+        if i >= 0:
+            payload = json.loads(raw[i:])
+            text = (payload.get("result") or {}).get("payloads") or []
+            if text:
+                reply = (text[0].get("text") or "").strip()
+                if reply:
+                    return reply
+    except Exception as e:
+        print("[chat/desk] openclaw agent failed:", e)
+
+    # Fallback: local Ollama persona (the pre-desk behavior).
     messages = [{"role": "system", "content": CHAT_SYSTEM_PROMPT}]
-    for h in (data.get("history") or [])[-6:]:
+    for h in (history or [])[-6:]:
         role = h.get("role")
         content = (h.get("content") or "").strip()
         if role in ("user", "assistant") and content:
             messages.append({"role": role, "content": content})
     messages.append({"role": "user", "content": message})
-
-    reply = await asyncio.to_thread(_ollama, messages)
-    return JSONResponse({"response": reply})
+    try:
+        return _ollama(messages)
+    except Exception:
+        return "I'm having trouble connecting right now. You can reach us at 888-881-6834 or info@psdepot.com."
 
 
 @app.post("/receptionist/book")
