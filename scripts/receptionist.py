@@ -1948,8 +1948,8 @@ async def chat(request: Request):
     order = _extract_chat_order(turn_history)
     if order:
         total = order.get("total") or 0.0
-        reply += (f"\n\n✅ Got it — your order is ready. Total ${total:,.2f}. "
-                  f"I've filled your cart; head to checkout to complete payment.")
+        reply += (f"\n\n✅ I've rung up your order — total ${total:,.2f}. "
+                  f"Head to checkout to just verify and pay.")
 
     # Desk behavior: log the message + flag any order/lead + notify the Captain.
     _log_chat(message, reply)
