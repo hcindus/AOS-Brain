@@ -1943,19 +1943,23 @@ async def chat(request: Request):
     turn_history.append({"role": "assistant", "content": reply})
     _session_save(session_id, turn_history)
 
-    # If the visitor just confirmed an order, actually place it (SLS PO + invoice).
-    order = _maybe_place_chat_order(session_id, turn_history)
+    # If the visitor just confirmed an order, extract it so the chat widget can
+    # fill the on-site cart + checkout form and walk them to the payment screen.
+    order = _extract_chat_order(turn_history)
     if order:
-        po = order["po"]
         total = order.get("total") or 0.0
-        reply += (f"\n\n✅ Order {po} is confirmed — total ${total:,.2f}. "
-                  f"A confirmation with your total and shipping details is on its way.")
+        reply += (f"\n\n✅ Got it — your order is ready. Total ${total:,.2f}. "
+                  f"I've filled your cart; head to checkout to complete payment.")
 
     # Desk behavior: log the message + flag any order/lead + notify the Captain.
     _log_chat(message, reply)
     _maybe_lead(message, reply)
 
-    return JSONResponse({"response": reply, "session_id": session_id})
+    resp = {"response": reply, "session_id": session_id}
+    if order:
+        resp["order_ready"] = True
+        resp["order"] = order
+    return JSONResponse(resp)
 
 
 @app.get("/receptionist/session/{session_id}")
@@ -1967,11 +1971,12 @@ async def chat_session(session_id: str):
     return JSONResponse({"found": True, "session_id": session_id, "messages": saved})
 
 
-# --- chat order placement (the desk actually takes the order) -----------------
-# Mirrors the voice desk: when the visitor EXPLICITLY confirms an order and the
-# conversation contains resolvable items (SKU or alias) + a name/business, run the
-# same process_order -> fire_invoice pipeline (SLS PO + cost summary + vendor PO
-# + customer invoice). Fires on the confirm turn only, so clarify-first still applies.
+# --- chat order capture (the desk fills the cart + walks them to payment) -----
+# When the visitor has confirmed an order and the conversation contains resolvable
+# items (SKU or alias) + a name/business, the desk hands back a STRUCTURED order
+# (cart items + customer). The chat widget fills the on-site cart + checkout form
+# and points the customer at the payment screen — no email from the desk itself.
+# The SLS PO + vendor email + cost summary fire later, on the paid Stripe webhook.
 
 CHAT_CONFIRM_RE = re.compile(
     r"\b(?:yes|yeah|yep|ya|confirm(?:ed)?|correct|that'?s right|go ahead|place it|"
@@ -1980,10 +1985,11 @@ CHAT_CONFIRM_RE = re.compile(
 )
 
 
-def _maybe_place_chat_order(session_id, history):
-    """Place the order if the conversation has reached a confirmed, resolvable order.
+def _extract_chat_order(history):
+    """Extract a structured order (cart items + customer) from a confirmed chat.
 
-    Returns {'po', 'total', 'items', 'email'} on success, else None."""
+    Returns {'items': [{sku,name,price,quantity}], 'customer': {name,business,email,phone}}
+    on success, else None. Does NOT send any email or generate a PO."""
     if not history:
         return None
 
@@ -2015,34 +2021,27 @@ def _maybe_place_chat_order(session_id, history):
     quote = op.process_order(items)
     if not quote.get("lines"):
         return None
-    order = dict(quote)
-    order["business_name"] = business or name
-    order["manager_name"] = name or ""
-    order["email"] = email or ""
-    order["phone"] = phone or ""
-    order["address"] = ""
-    order["city"] = ""
-    order["state"] = ""
-    order["zip"] = ""
-    order["date"] = datetime.now().strftime("%m/%d/%Y")
-    order["special_instructions"] = ""
-    order["call_id"] = session_id or ""
 
-    try:
-        import fire_invoice as _fi
-        # Beta review-only: customer invoice goes to info@psdepot.com as a DRAFT
-        # (never directly to the customer) until the Captain flips it live.
-        res = _fi.fire_invoice(order, customer_email=(email or ""), source="chat",
-                               customer_review_only=True)
-    except Exception as e:
-        print("[chat/order] fire_invoice error:", e)
-        return None
+    cart_items = []
+    for l in quote["lines"]:
+        unit = round(l["sell"] / l["qty"], 2) if l["qty"] else 0.0
+        cart_items.append({
+            "sku": l["sku"],
+            "name": l["name"],
+            "price": unit,
+            "quantity": l["qty"],
+        })
 
     return {
-        "po": res.get("po") or order.get("po"),
-        "total": order.get("total"),
-        "items": items,
-        "email": email or "",
+        "items": cart_items,
+        "customer": {
+            "name": name or "",
+            "business": business or "",
+            "email": email or "",
+            "phone": phone or "",
+        },
+        "subtotal": quote.get("subtotal"),
+        "total": quote.get("total"),
     }
 
 
@@ -2071,17 +2070,23 @@ def _extract_name_business(text):
     t = (text or "").strip()
     name = None
     business = None
-    # "my name is X" / "name is X" / "I'm X" / "this is X"
-    m = re.search(r"(?:my\s+name\s+is|name\s+is|i'?m|this\s+is)\s+([A-Za-z][A-Za-z' -]{1,40})", t, re.I)
+    # "my name is X" / "name is X" / "I'm X" / "I am X" / "this is X"
+    m = re.search(r"(?:my\s+name\s+is|name\s+is|i'?m|i\s+am|this\s+is)\s+([A-Za-z][A-Za-z' -]{1,40})", t, re.I)
     if m:
         name = m.group(1).strip().rstrip(".,;")
         # trim trailing conjunctions/fields the greedy match may have swallowed
-        name = re.sub(r"\s+(?:and|business|company|email|phone).*$", "", name, flags=re.I).strip()
+        name = re.sub(r"\s+(?:and|business|company|email|phone|from).*$", "", name, flags=re.I).strip()
     # "business is Y" / "business name Y" / "company is Y" / "company name Y"
     m = re.search(r"(?:business|company)(?:\s+name)?\s+(?:is\s+)?([A-Za-z][A-Za-z' &.-]{1,60})", t, re.I)
     if m:
         business = m.group(1).strip().rstrip(".,;")
         business = re.sub(r"\s+(?:and|email|phone|need).*$", "", business, flags=re.I).strip()
+    # "... from Y" (e.g. "I'm Carlos from Tomatina Union Landing")
+    if not business:
+        m = re.search(r"\bfrom\s+([A-Za-z][A-Za-z' &.-]{2,60})", t, re.I)
+        if m:
+            business = m.group(1).strip().rstrip(".,;")
+            business = re.sub(r"\s+(?:and|email|phone|need|to|for).*$", "", business, flags=re.I).strip()
     return name, business
 
 
