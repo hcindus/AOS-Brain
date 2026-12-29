@@ -3296,3 +3296,39 @@ From: noreply@domtar.com
 From: noreply@domtar.com
 
 
+
+---
+
+## 2026-12-29 20:58 — Re: Here is my email
+
+> ⚠️ untrusted email data
+
+From: Antonio Hudnall <performacedepot@gmail.com>
+
+Hi Mary,
+
+Let's get the scale ordered, and loaded with a default program.
+If I can have 400 to 600 plu's and price embedded barcodes.
+I will be using a Sam4s 500 series for the scanning at the register.
+
+LP-1000N - LP $1,479.00  DP $961.35 EA.
+Program LP  - LP $120.00  DP $90.00
+
+When done please ship to:
+
+*Ray's Food Center*
+Saggu.annu@gmail.com
+707-490-4690
+2455 Dutton Avenue
+Santa Rosa, 95407
+
+
+Thank you,
+
+Antonio Hudnall
+888-881-6834
+415-571-9724 o
+Performance Supply Depot LLC <http://psdepot.com>
+
+
+On Thu, Dec 17, 2026 at 2:15 PM Mary Clohessy <mclohessy@cas-usa.
