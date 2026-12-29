@@ -1145,3 +1145,50 @@ Live `data/depot_chaos/unified.db`: leads 27,197 (+362) | ca_abc 77,390 | datade
 
 ### Verdict
 Both live DBs consistent; `integrity_check` = ok. No corruption, no new drift. Counts on established cadence. Only new item is the missing 06:00 queue-report log entry — otherwise standing actionables unchanged.
+
+---
+
+## 2026-12-29 07:00 UTC — Beets 1st Mate daily report
+
+### Desk work reviewed (from `memory/2026-12-29.md`, git log)
+- **06:00 UTC Daily Queue Report ✅ SENT** (live, `daily_queue_report_2026-12-29.py`; From mortimer@ relay — miles@ still Hostinger 554 outbound-disabled). Back on the 06:00 schedule.
+- **06:44 UTC Health Check** — Brain v4.5 restarted ~06:26 (was PID 1741477 @ 3d+ uptime → PID 311235); Mortimer/BHSI/Mission Control/Roblox Bridge healthy; 5 agent services ACTIVE. Standing warnings: Minecraft not found, disk 84%, society-agents disabled.
+- 06:00 key stats: Uptime 51d 5h12m | Load 3.81 🟡 | Mem 7.8Gi/15Gi 🟢 | Disk 84% | Swap 6.1Gi/29Gi 🟡 | email_queue 207 (59 SENT + 148 synthetic) | PENDING_TASKS 6,350 | leads 27,557 (+360) | vendors 48,594.
+- Git: no substantive new commits beyond routine heartbeat/submodule churn; `git status` clean.
+
+### DepotChaos data integrity (read-only, `PRAGMA integrity_check` = ok on both)
+Live `DepotChaos/depot_chaos.db`:
+| table | rows | Δ vs 12-28 |
+|---|---|---|
+| vendors | 48,752 | +448 |
+| sales_contacts | 280 | +77 |
+| orders | 62 | 0 |
+| tickets | 47 | 0 |
+| work_log | 1,873 | +89 |
+| psd_clients | 848 | 0 |
+| psd_client_products | 1,542 | 0 |
+| teriyaki_madness | 190 | 0 |
+| write_offs | 4 | 0 |
+| suppliers | 18 | 0 |
+| vendor_invoices | 2 | 0 |
+
+Live `data/depot_chaos/unified.db`: leads 27,557 (+360) | ca_abc 77,390 | datadepot_intelligence 77,390 | enriched_leads 919 | verified_leads 1 | unified_leads 1,460.
+
+### Reconciliation
+- **vendor status** sums exactly: active 22,704 + duplicate 25,947 + new 81 + promoted 20 = 48,752 ✓
+- **data_class** sums exactly: real 2,191 + unknown 46,561 = 48,752 ✓
+- **leads 27,557 / sales_contacts 280** — match the 06:00 report **exactly**. ✓
+- **vendors**: report said 48,594 @ 06:00; DB now 48,752 (+158). Timing delta — import continuing after snapshot (standing pattern).
+- Gaps unchanged (minor, non-breaking): orders 62 vs max id 68 (6), tickets 47 vs max 48 (1), sales_contacts 280 = max 280 (0).
+
+### Flags / observations
+1. **NEW — sales_contacts +77 in one day** (203 → 280). Reconciles clean (280 = max id, no gaps), so it's a bulk import, not corruption — but a sharp one-day step vs the usual +0/+1 cadence. Worth a one-line confirm of the source (likely a list import).
+2. **Brain v4.5 restarted ~06:26** (2nd restart in a week; prior 12-24 06:34). Recovered cleanly; watch if it becomes daily.
+3. **miles@ outbound STILL blocked at Hostinger** (standing) — queue report rides the mortimer@ relay. Captain action outstanding.
+4. **Enrichment backlog**: data_class 95.5% unknown (46,561). **Dedup backlog**: status 53.2% duplicate (25,947). Both unchanged.
+5. **PENDING_TASKS lastUpdated 12-28 08:08** — count 6,350 (was 6,250); fresh again, ~22h stale at report time. Watch only.
+6. Standing operational debt unchanged: stale no-op waste_emailer cron, deprecated empty `calls_deprecated_20261205`, IDENTITY table-map drift (datadepot_intelligence in unified.db), stale 0-byte `data/depot_chaos/depot_chaos.db`, certbot+dailyaidecheck services FAILED, society-agents disabled, Minecraft not found, AOS layer decay mismatch, beta review-only email scope open.
+7. **Disk 84%** (flat), **Swap 6.1Gi/29Gi 🟡** (climbed from 4.4Gi on 12-28), Load 3.81 🟡. Watch swap trend.
+
+### Verdict
+Both live DBs consistent; `integrity_check` = ok on both. No corruption. Counts on the established cadence (vendors +448/day, work_log +89/day, leads +360/day). One new flag: the +77 sales_contacts step (bulk import, clean reconciliation). Brain v4.5 restart #2 this week (watch). Swap trending up. Standing actionables otherwise unchanged.
