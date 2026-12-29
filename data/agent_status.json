@@ -1594,8 +1594,8 @@
     "dormant_reason": ""
   },
   "pulp": {
-    "state": "working",
-    "current_task": "Tomorrow's Plan",
+    "state": "offline",
+    "current_task": "",
     "jobs_done": [
       "Assigned: Food Service Equipment Sales",
       "Task 1: Review Customer Profile (30 min)",
@@ -1763,10 +1763,11 @@
       "Task 3: Coordinate with Jane (30 min)",
       "Task 4: Prepare for Lead Deployment (Ongoing)",
       "Today's Activity",
-      "Tomorrow's Plan"
+      "Tomorrow's Plan",
+      "Pipeline"
     ],
-    "since": "2026-12-28T10:22:00.236348+00:00",
-    "last_activity": "2026-12-29T04:22:02.192599+00:00",
+    "since": "2026-12-29T07:22:02.654782+00:00",
+    "last_activity": "2026-12-29T07:22:02.576965+00:00",
     "dormant_since": "",
     "dormant_reason": ""
   },
