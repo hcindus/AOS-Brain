@@ -3386,3 +3386,39 @@ Pinterest
 651 Brannan Street, San Francisco, CA, 94107
 
     Help Center: https://www.pinterest.com/email/click/?user_id=MjgwMjA4NTQ1NDc0OTM0NjU4&od=dD1lMjE0OWY5MmEyZTg0ZjNmOTY1YTMzYTVmNTM1MDU5ZSZjPUhPTUVGRUVEX0RJR0VTVF9QSU5TJnM9ZTIxNDlmOTJhMmU4NGYzZjk2NWEzM2E1ZjUzNTA1OWUmbj1kY2RiOTFlMGM5ZWU0MzE5YTkzOGM5OTZhMDU2ZTkyYw%3D%3D&target=https%3A%2F%2Fwww.pinterest.com%2F_%2F_%2Fhelp%2F%3Fsource%3Demail_footer%26utm_campaign%3Dhfdigestpins%26e_t%3De2149f92a2e84f3f965a33a5f535059e%26e_t_s%3Dfooter%26utm_source%3D31%26utm_medium%3D2
+
+---
+
+## 2026-12-30 22:23 — Re: Star Micronics: mC-Print3 Driver Inquiry
+
+> ⚠️ untrusted email data
+
+From: Don Gohore Be Huszar <antonio.hudnall@gmail.com>
+
+Hi Sebastian,
+
+I have a customer interested in a Square compatible printer.
+They are asking about the Star MCP30
+mentioned the TSP143IV usb series.
+
+Can you assist?
+
+Thank you,
+
+On Tue, Sep 29, 2026 at 3:41 PM Don Gohore Be Huszar <
+antonio.hudnall@gmail.com> wrote:
+
+> Hi Sebastian,
+>
+> I think I will want the help of you and your team.
+> We have a customer who is being asked to use the
+> Model MCP31WCBi or Or MCP31WCi.
+>
+> We have the MCP31WCi on site and the question is
+> it compatible for wireless connection?
+>
+> Thank you,
+>
+> Antonio
+>
+> On Thu, Sep 24, 2026 at 6
