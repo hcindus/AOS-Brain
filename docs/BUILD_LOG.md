@@ -1192,3 +1192,50 @@ Live `data/depot_chaos/unified.db`: leads 27,557 (+360) | ca_abc 77,390 | datade
 
 ### Verdict
 Both live DBs consistent; `integrity_check` = ok on both. No corruption. Counts on the established cadence (vendors +448/day, work_log +89/day, leads +360/day). One new flag: the +77 sales_contacts step (bulk import, clean reconciliation). Brain v4.5 restart #2 this week (watch). Swap trending up. Standing actionables otherwise unchanged.
+
+---
+
+## 2026-12-30 07:00 UTC — Beets 1st Mate daily report
+
+### Desk work reviewed (from `memory/2026-12-30.md`)
+- **06:00 UTC Daily Queue Report ✅ SENT** (live, `daily_queue_report_2026-12-30.py`; From mortimer@ relay — miles@ still Hostinger outbound-blocked).
+- **⚠️ HOST REBOOTED 2026-12-29 23:54 UTC** — first reboot after 51d uptime. Recovered clean; swap cleared (256Ki/29Gi), load back to 1.57 🟢.
+- Reboot side-effects: `dailyaidecheck` FAILED, `certbot` reset to inactive. Both standing/systemd items, not DepotChaos.
+- 06:00 key stats: leads 27,898 (+341) | ca_abc_licenses 77,390 | vendors 49,042 (+448) | sales_contacts 280 | email_queue 207 (59 SENT + 148 synthetic) | PENDING_TASKS 6,350 (~46h stale).
+
+### DepotChaos data integrity (read-only, `PRAGMA integrity_check` = ok on both)
+Live `DepotChaos/depot_chaos.db`:
+| table | rows | Δ vs 12-29 |
+|---|---|---|
+| vendors | 49,200 | +448 |
+| sales_contacts | 280 | 0 |
+| orders | 62 | 0 |
+| tickets | 47 | 0 |
+| work_log | 1,962 | +89 |
+| psd_clients | 848 | 0 |
+| psd_client_products | 1,542 | 0 |
+| teriyaki_madness | 190 | 0 |
+| write_offs | 4 | 0 |
+| suppliers | 18 | 0 |
+| vendor_invoices | 2 | 0 |
+
+Live `data/depot_chaos/unified.db`: leads 27,898 (+341) | ca_abc_licenses 77,390 | datadepot_intelligence 77,390 | enriched_leads 919 | verified_leads 1 | unified_leads 1,460 | email_queue 59 SENT + 148 synthetic.
+
+### Reconciliation
+- **vendor status** sums exactly: active 23,152 + duplicate 25,947 + new 81 + promoted 20 = 49,200 ✓
+- **data_class** sums exactly: real 2,191 + unknown 47,009 = 49,200 ✓
+- **leads 27,898 / sales_contacts 280** — match 06:00 report exactly. ✓
+- **vendors**: report 49,042 @ 06:00 → DB 49,200 now (+158, import-continuing standing pattern).
+- Gaps unchanged (minor, non-breaking): orders 62 vs max 68 (6), tickets 47 vs max 48 (1), sales_contacts 280 = max 280 (0).
+
+### Flags / observations
+1. **Host reboot (23:54 UTC)** — clean recovery, but leaves `dailyaidecheck` FAILED + `certbot` inactive. Confirm both re-enabled.
+2. **sales_contacts +77 step (12-28→12-29) now settled** at 280 — no further movement; prior bulk-import flag closed.
+3. **miles@ outbound STILL blocked at Hostinger** (standing) — queue report rides mortimer@ relay. Captain action outstanding.
+4. **Enrichment backlog**: data_class 95.5% unknown (47,009). **Dedup backlog**: status 52.7% duplicate (25,947). Both unchanged.
+5. **PENDING_TASKS lastUpdated 12-28 08:08** — count 6,350, now ~46h stale. Watch.
+6. Standing operational debt unchanged (waste_emailer no-op cron, `calls_deprecated_20261205`, IDENTITY table-map drift, stale 0-byte data/depot_chaos db, society-agents disabled, Minecraft not found, AOS layer decay mismatch, beta review-only email scope).
+7. **Disk 84%** (flat), **Swap cleared** (post-reboot), **Load 1.57 🟢** (recovered).
+
+### Verdict
+Both live DBs consistent; `integrity_check` = ok. No corruption. Counts on established cadence (vendors +448/day, work_log +89/day, leads +341/day). New event: host reboot (clean) with two service side-effects to re-enable. Standing actionables otherwise unchanged.
