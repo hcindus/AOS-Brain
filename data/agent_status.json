@@ -186,7 +186,7 @@
     "state": "offline",
     "current_task": "",
     "jobs_done": [],
-    "since": "2026-12-29T09:30:00.313668+00:00",
+    "since": "2026-12-30T09:30:00.222739+00:00",
     "last_activity": "2026-12-17T09:48:57.323107+00:00",
     "dormant_since": "",
     "dormant_reason": ""
@@ -195,7 +195,7 @@
     "state": "offline",
     "current_task": "",
     "jobs_done": [],
-    "since": "2026-12-29T09:32:00.547745+00:00",
+    "since": "2026-12-30T09:32:00.251514+00:00",
     "last_activity": "2026-12-17T09:48:57.323107+00:00",
     "dormant_since": "",
     "dormant_reason": ""
@@ -204,7 +204,7 @@
     "state": "offline",
     "current_task": "",
     "jobs_done": [],
-    "since": "2026-12-29T09:34:00.325317+00:00",
+    "since": "2026-12-30T09:34:00.412066+00:00",
     "last_activity": "2026-12-17T09:48:57.323107+00:00",
     "dormant_since": "",
     "dormant_reason": ""
@@ -213,14 +213,14 @@
     "state": "offline",
     "current_task": "",
     "jobs_done": [],
-    "since": "2026-12-29T09:36:00.363681+00:00",
+    "since": "2026-12-30T09:36:00.214277+00:00",
     "last_activity": "2026-12-17T09:48:57.323107+00:00",
     "dormant_since": "",
     "dormant_reason": ""
   },
   "jordan": {
-    "state": "offline",
-    "current_task": "",
+    "state": "working",
+    "current_task": "\ud83d\udd34 CRITICAL (Today - Must Complete)",
     "jobs_done": [
       "\ud83d\udd34 CRITICAL (Today - Must Complete)",
       "1. CLOSE Model Budget Line (APPROVED 2026-09-29)",
@@ -375,10 +375,11 @@
       "2. PENDING_TASKS Discipline RESTORATION",
       "3. System Health Audit Refresh",
       "4. Ollama Model Performance Baseline",
-      "| **Model Budget closure** | 64 days | Re-flagging CRITICAL daily | None \u2014 Jorda"
+      "| **Model Budget closure** | 64 days | Re-flagging CRITICAL daily | None \u2014 Jorda",
+      "\ud83d\udd34 CRITICAL (Today - Must Complete)"
     ],
-    "since": "2026-12-30T06:12:14.668117+00:00",
-    "last_activity": "2026-12-30T06:12:14.584430+00:00",
+    "since": "2026-12-30T09:38:00.158872+00:00",
+    "last_activity": "2026-12-30T09:38:00.218037+00:00",
     "dormant_since": "",
     "dormant_reason": "NEEDS HELP \u2014 PENDING_TASKS discipline lapse (147d) \u2014 needs automated triage"
   },
