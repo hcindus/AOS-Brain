@@ -3349,3 +3349,23 @@ Pinterest
 651 Brannan Street, San Francisco, CA, 94107
 
     Help Center: https://www.pinterest.com/email/click/?user_id=MjgwMjA4NTQ1NDc0OTM0NjU4&od=dD0yNmJlNjNhMjE3M2U0MTE1OTQyMmFjMjE0ODEyMjk5ZiZjPUhPTUVGRUVEX0RJR0VTVF9QSU5TJnM9MjZiZTYzYTIxNzNlNDExNTk0MjJhYzIxNDgxMjI5OWYmbj1jNzM4ZWRiZjJkYTE0YzQ3ODJhNmRkMzg2YzkwNzZlNA%3D%3D&target=https%3A%2F%2Fwww.pinterest.com%2F_%2F_%2Fhelp%2F%3Fsource%3Demail_footer%26utm_campaign%3Dhfdigestpins%26e_t%3D26be63a2173e41159422ac214812299f%26e_t_s%3Dfooter%26utm_source%3D31%26utm_medium%3D2
+
+---
+
+## 2026-12-30 14:34 — New Receiptco Shipment Notification: 122926001
+
+> ⚠️ untrusted email data
+
+From: noreply@domtar.com
+
+
+
+---
+
+## 2026-12-30 14:34 — New Receiptco Shipment Notification: 122926001
+
+> ⚠️ untrusted email data
+
+From: noreply@domtar.com
+
+
