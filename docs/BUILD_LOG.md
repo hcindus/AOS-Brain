@@ -1239,3 +1239,45 @@ Live `data/depot_chaos/unified.db`: leads 27,898 (+341) | ca_abc_licenses 77,390
 
 ### Verdict
 Both live DBs consistent; `integrity_check` = ok. No corruption. Counts on established cadence (vendors +448/day, work_log +89/day, leads +341/day). New event: host reboot (clean) with two service side-effects to re-enable. Standing actionables otherwise unchanged.
+
+## 2026-12-31 07:00 UTC — Beets 1st Mate daily report
+
+### Desk work reviewed
+- `memory/2026-12-31.md` does not exist yet; reviewed `memory/2026-12-30.md` + `2026-12-31_midnight_push.md`.
+- **Midnight Git push ✅** (`40e5d11`, AGI_COMPANY only) — 12 lead CSVs + CREAM docs + trend radar. Clean/sync.
+- **daily_stats.json** (`data/depot_chaos/`): last_import 12-31 03:00 UTC, total_leads 27,898, contacted 4, cream_leads 239. Note: JSON total_leads (27,898) lags live unified.db (28,230) — the stats file reflects the 06:00 baseline, not the latest import.
+
+### DepotChaos data integrity (read-only, `PRAGMA integrity_check` = ok on both)
+Live `DepotChaos/depot_chaos.db`:
+| table | rows | Δ vs 12-30 |
+|---|---|---|
+| vendors | 49,648 | +448 |
+| sales_contacts | 280 | 0 |
+| orders | 62 | 0 |
+| tickets | 47 | 0 |
+| work_log | 2,051 | +89 |
+| psd_clients | 848 | 0 |
+| psd_client_products | 1,542 | 0 |
+| teriyaki_madness | 190 | 0 |
+| write_offs | 4 | 0 |
+| suppliers | 18 | 0 |
+| vendor_invoices | 2 | 0 |
+
+Live `data/depot_chaos/unified.db`: leads 28,230 (+332) | ca_abc_licenses 77,390 | datadepot_intelligence 77,390 | enriched_leads 919 | verified_leads 1 | unified_leads 1,460 | email_queue 207 (59 SENT + 148 synthetic).
+
+### Reconciliation
+- **vendor status** sums exactly: active 23,600 + duplicate 25,947 + new 81 + promoted 20 = 49,648 ✓
+- **data_class** sums exactly: real 2,191 + unknown 47,457 = 49,648 ✓ (all +448 daily additions land in `unknown` — enrichment backlog continues to grow)
+- Gaps unchanged (non-breaking): orders 62 vs max 68 (6), tickets 47 vs max 48 (1), sales_contacts 280 = max 280 (0).
+
+### Flags / observations
+1. **Counts on established cadence** — vendors +448/day, work_log +89/day, leads ~+332/day. No anomalies.
+2. **daily_stats.json drift** — total_leads (27,898) lags live DB (28,230); minor, cosmetic.
+3. **miles@ outbound STILL blocked at Hostinger** (standing) — queue rides mortimer@ relay. Captain action outstanding.
+4. **Enrichment backlog**: data_class 95.6% unknown (47,457). **Dedup backlog**: status 52.2% duplicate (25,947). Both unchanged in proportion.
+5. **PENDING_TASKS** still ~lastUpdated 12-28 08:08 (now ~71h stale). Watch.
+6. Standing operational debt unchanged (waste_emailer no-op cron, `calls_deprecated_20261205`, IDENTITY table-map drift, stale 0-byte data/depot_chaos db, certbot + dailyaidecheck FAILED post-reboot, society-agents disabled, Minecraft not found, AOS layer decay mismatch).
+7. **Disk 84%** (flat), **Swap 512Ki** (cleared post-reboot), **Load 3.43/4.34/4.17 🟡** (crept back up from 1.57 post-reboot).
+
+### Verdict
+Both live DBs consistent; `integrity_check` = ok. No corruption. Counts steady on cadence. One cosmetic drift (daily_stats.json lagging). Swap/load returned to pre-reboot normal; load trending slightly up — watch only. Standing actionables unchanged.
