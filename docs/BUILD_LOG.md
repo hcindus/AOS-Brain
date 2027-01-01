@@ -1281,3 +1281,44 @@ Live `data/depot_chaos/unified.db`: leads 28,230 (+332) | ca_abc_licenses 77,390
 
 ### Verdict
 Both live DBs consistent; `integrity_check` = ok. No corruption. Counts steady on cadence. One cosmetic drift (daily_stats.json lagging). Swap/load returned to pre-reboot normal; load trending slightly up — watch only. Standing actionables unchanged.
+
+## 2027-01-01 07:00 UTC — Beets 1st Mate daily report
+
+### Desk work reviewed
+- **No `memory/2027-01-01.md` yet** (report run 07:00 UTC — today's log not written).
+- **No `daily_queue_report_2027-01-01.py` yet** — last live report script is `2026-12-31.py`; 06:00 queue report for today not yet generated (consistent with the ~06:00–09:41 firing window).
+- 12-31 close (from `memory/2026-12-31.md`): Daily Email Check 13:10 ✅ (imap.hostinger.com OK, no new inbox mail); Evening Git Push 16:05 ✅ (AOS-Brain `cee995abf7`, 5 heartbeat triggers + chelios audit; psdepot/.sync clean).
+- Git today (01-01): Jordan office sync every ~10 min through 06:56 (latest `251e1cb745`); routine heartbeat/audit (chelios `audit_2027-01-01.txt`) + submodule (aocros, psdepot) bumps. `git status` clean aside from routine churn.
+
+### DepotChaos data integrity (read-only, `PRAGMA integrity_check` = ok on both)
+Live `DepotChaos/depot_chaos.db`:
+| table | rows | Δ vs 12-31 |
+|---|---|---|
+| vendors | 50,096 | +448 |
+| sales_contacts | 280 | 0 |
+| orders | 62 | 0 |
+| tickets | 47 | 0 |
+| work_log | 2,140 | +89 |
+| psd_clients | 848 | 0 |
+| psd_client_products | 1,542 | 0 |
+| teriyaki_madness | 190 | 0 |
+| write_offs | 4 | 0 |
+| suppliers | 18 | 0 |
+| vendor_invoices | 2 | 0 |
+
+Live `data/depot_chaos/unified.db`: leads 28,576 (+346) | ca_abc_licenses 77,390 | datadepot_intelligence 77,390 | enriched_leads 919 | verified_leads 1 | unified_leads 1,460.
+
+### Reconciliation
+- **vendor status** sums exactly: active 24,048 + duplicate 25,947 + new 81 + promoted 20 = 50,096 ✓
+- **data_class** sums exactly: real 2,191 + unknown 47,905 = 50,096 ✓ (all +448 daily additions still landing in `unknown` — enrichment backlog keeps growing)
+- Gaps unchanged (non-breaking): orders 62 vs max 68 (6), tickets 47 vs max 48 (1), sales_contacts 280 = max 280 (0).
+
+### Flags / observations
+1. **Counts on established cadence** — vendors +448/day, work_log +89/day, leads ~+346/day. No anomalies.
+2. **PENDING_TASKS** lastUpdated 2026-12-31 08:08 UTC, count 6,450 (was 6,350) — fresh again, ~23h stale at report time. Watch only.
+3. **miles@ outbound STILL blocked at Hostinger** (standing) — queue report rides the mortimer@ relay since 12-24. Captain action outstanding.
+4. **Enrichment backlog**: data_class 95.6% unknown (47,905). **Dedup backlog**: status 51.8% duplicate (25,947). Both unchanged in proportion.
+5. Standing operational debt unchanged (waste_emailer no-op cron, `calls_deprecated_20261205`, IDENTITY table-map drift, stale 0-byte data/depot_chaos db, certbot + dailyaidecheck FAILED, society-agents disabled, Minecraft not found, AOS layer decay mismatch, beta review-only email scope).
+
+### Verdict
+Both live DBs consistent; `integrity_check` = ok. No corruption. Counts steady on cadence. No new drift. Standing actionables unchanged.
