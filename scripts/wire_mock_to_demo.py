@@ -15,7 +15,8 @@ import os
 import sqlite3
 from datetime import datetime, timezone
 
-DB = "/root/.openclaw/workspace/data/depot_chaos/unified.db"
+DB = "/root/.openclaw/workspace/data/depot_chaos/unified_demo.db"
+LIVE_DB = "/root/.openclaw/workspace/data/depot_chaos/unified.db"
 QUEUE_FILE = "/root/.openclaw/workspace/data/PENDING_TASKS.json"
 DEMO_TABLE = "datadepot_intelligence_demo"
 SOURCE_TAG = "CA_SOS_MOCK"  # clearly synthetic, never confused with real CA_ABC
@@ -80,8 +81,19 @@ def main():
 
     conn.commit()
     demo_count = c.execute(f"SELECT COUNT(*) FROM {DEMO_TABLE}").fetchone()[0]
-    live_count = c.execute("SELECT COUNT(*) FROM datadepot_intelligence").fetchone()[0]
     conn.close()
+
+    # LIVE table lives in a separate DB since the LIVE/DEMO split
+    live_count = "n/a"
+    if os.path.exists(LIVE_DB):
+        lconn = sqlite3.connect(LIVE_DB)
+        try:
+            live_count = lconn.execute(
+                "SELECT COUNT(*) FROM datadepot_intelligence"
+            ).fetchone()[0]
+        except sqlite3.OperationalError:
+            pass
+        lconn.close()
 
     print(f"Inserted {inserted} synthetic rows → {DEMO_TABLE} (now {demo_count:,})")
     print(f"Skipped {skipped} (dupes / missing name)")
