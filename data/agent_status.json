@@ -941,7 +941,7 @@
   },
   "mylsixs": {
     "state": "working",
-    "current_task": "Test Location",
+    "current_task": "Your Task",
     "jobs_done": [
       "Test Location",
       "Your Task",
@@ -1111,10 +1111,11 @@
       "Midday (12:00 UTC)",
       "Evening (18:00 UTC)",
       "Night (23:59 UTC)",
-      "Test Location"
+      "Test Location",
+      "Your Task"
     ],
     "since": "2027-01-01T10:02:00.267114+00:00",
-    "last_activity": "2027-01-01T10:02:00.469162+00:00",
+    "last_activity": "2027-01-01T13:27:42.602983+00:00",
     "dormant_since": "",
     "dormant_reason": ""
   },
@@ -1785,7 +1786,7 @@
   },
   "pulp": {
     "state": "working",
-    "current_task": "Assigned: Food Service Equipment Sales",
+    "current_task": "Task 1: Review Customer Profile (30 min)",
     "jobs_done": [
       "Assigned: Food Service Equipment Sales",
       "Task 1: Review Customer Profile (30 min)",
@@ -1979,10 +1980,11 @@
       "Today's Activity",
       "Tomorrow's Plan",
       "Pipeline",
-      "Assigned: Food Service Equipment Sales"
+      "Assigned: Food Service Equipment Sales",
+      "Task 1: Review Customer Profile (30 min)"
     ],
     "since": "2027-01-01T10:22:00.190794+00:00",
-    "last_activity": "2027-01-01T10:22:00.362498+00:00",
+    "last_activity": "2027-01-01T13:22:00.623580+00:00",
     "dormant_since": "",
     "dormant_reason": ""
   },
