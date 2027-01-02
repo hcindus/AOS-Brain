@@ -1322,3 +1322,43 @@ Live `data/depot_chaos/unified.db`: leads 28,576 (+346) | ca_abc_licenses 77,390
 
 ### Verdict
 Both live DBs consistent; `integrity_check` = ok. No corruption. Counts steady on cadence. No new drift. Standing actionables unchanged.
+
+## 2027-01-02 07:00 UTC — Beets 1st Mate daily report
+
+### Desk work reviewed
+- **No `memory/2027-01-02.md` yet** (report run 07:00 UTC — today's log not written).
+- **06:00 queue-report script present** (`scripts/daily_queue_report_2027-01-02.py`, 06:01) but **not yet confirmed sent** — 01-01's report fired at 09:43 UTC (not 06:00); today's is still in the window.
+- 01-01 close (from `memory/2027-01-01.md`): Daily Queue Report ✅ 09:43 (From mortimer@ relay); evening push 16:07 ✅ (psdepot ledger settle + AOS-Brain agent_status); morning push 08:03 clean (nothing to push).
+- Git today (01-02): Jordan office sync every ~10 min through 07:01 (latest `116bd7c2bd`); routine heartbeat/audit (chelios) + submodule bumps. `git status` clean.
+
+### DepotChaos data integrity (read-only, `PRAGMA integrity_check` = ok on both)
+Live `DepotChaos/depot_chaos.db`:
+| table | rows | Δ vs 01-01 |
+|---|---|---|
+| vendors | 50,544 | +448 |
+| sales_contacts | 280 | 0 |
+| orders | 62 | 0 |
+| tickets | 47 | 0 |
+| work_log | 2,229 | +89 |
+| psd_clients | 848 | 0 |
+| psd_client_products | 1,542 | 0 |
+| teriyaki_madness | 190 | 0 |
+| write_offs | 4 | 0 |
+| suppliers | 18 | 0 |
+| vendor_invoices | 2 | 0 |
+
+Live `data/depot_chaos/unified.db`: leads 28,910 (+334) | ca_abc_licenses 77,390 | datadepot_intelligence 77,390 | enriched_leads 919 | verified_leads 1 | unified_leads 1,460 | email_queue 207 (59 SENT + 148 synthetic).
+
+### Reconciliation
+- **vendor status** sums exactly: active 24,496 + duplicate 25,947 + new 81 + promoted 20 = 50,544 ✓
+- **data_class** sums exactly: real 2,191 + unknown 48,353 = 50,544 ✓ (all +448 daily additions still landing in `unknown`)
+- Gaps unchanged (non-breaking): orders 62 vs max 68 (6), tickets 47 vs max 48 (1), sales_contacts 280 = max 280 (0).
+
+### Flags / observations
+1. **Counts on established cadence** — vendors +448/day, work_log +89/day, leads ~+334/day. No anomalies.
+2. **miles@ outbound STILL blocked at Hostinger** (standing) — queue report rides the mortimer@ relay since 12-24. Captain action outstanding.
+3. **Enrichment backlog**: data_class 95.7% unknown (48,353). **Dedup backlog**: status 51.3% duplicate (25,947). Both unchanged in proportion.
+4. Standing operational debt unchanged (waste_emailer no-op cron, `calls_deprecated_20261205`, IDENTITY table-map drift, stale 0-byte data/depot_chaos db, certbot + dailyaidecheck FAILED, society-agents disabled, Minecraft not found, AOS layer decay mismatch, beta review-only email scope).
+
+### Verdict
+Both live DBs consistent; `integrity_check` = ok. No corruption. Counts steady on cadence. No new drift. Standing actionables unchanged.
