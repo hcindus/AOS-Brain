@@ -957,8 +957,8 @@
     "dormant_reason": ""
   },
   "mylsixs": {
-    "state": "working",
-    "current_task": "Evening (18:00 UTC)",
+    "state": "offline",
+    "current_task": "",
     "jobs_done": [
       "Test Location",
       "Your Task",
@@ -1133,10 +1133,11 @@
       "Success Criteria",
       "Morning (06:00 UTC)",
       "Midday (12:00 UTC)",
-      "Evening (18:00 UTC)"
+      "Evening (18:00 UTC)",
+      "Night (23:59 UTC)"
     ],
-    "since": "2027-01-01T10:02:00.267114+00:00",
-    "last_activity": "2027-01-02T03:10:31.035792+00:00",
+    "since": "2027-01-02T06:36:13.288349+00:00",
+    "last_activity": "2027-01-02T06:36:13.202562+00:00",
     "dormant_since": "",
     "dormant_reason": ""
   },
